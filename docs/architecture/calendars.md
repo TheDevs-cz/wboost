@@ -1320,8 +1320,10 @@ Waste rhythms follow ISO week parity (so they shift across a 53-week year).
   Stage: `bandAt(pt, geometry)` (`editor/geometry.js`) is tested before the
   part rules wherever `hitTest` answers `cal` or `bg` (the band in the bleed
   lies outside the frame): a press on a drawn band selects
-  `{el:'cal', frame, part:'numBg'}` — unless the Kalendárium was already
-  selected and the press is on a part (a number on the band → Číslo dne); a
+  `{el:'cal', frame, part:'numBg'}` where the band shows — on bare band or on a
+  day number; texts and icons a widened band lies under keep their clicks
+  (block first, then the part), and with the Kalendárium already selected
+  every part does (a number on the band → Číslo dne); a
   drag from a band not yet selected moves the whole block, a press on the
   selected band moves nothing. While selected, `parts-overlay.js` draws the
   outline `.cal-bandsel` and the bars `[data-band-bar="inner|outer|bottom"]`

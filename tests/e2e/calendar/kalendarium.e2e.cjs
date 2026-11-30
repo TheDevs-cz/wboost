@@ -424,6 +424,19 @@ module.exports = {
             assert.ok(await exists('[data-part-row="numBg"]'), 'Pozadí čísel in Vrstvy › Kalendárium');
             await click('[data-cal-action="band-select"]');
             await bandSelected();
+            // a widened band under the day names: the names keep their clicks (block, then the part)
+            await restoreBand(week.design, { grow: 30 }, (l) => { l.boxes.cal = { ...PROD_CAL }; });
+            const wide = (await geometry()).frames[0].numberBand;
+            const under = Object.values(await partRects('day'))[0];
+            assert.ok(under.x > wide.x, 'the day name lies on the band');
+            await e.clickMm(page, h, e.centre(under));
+            assert.deepEqual(await e.selection(page, h), { el: 'cal', frame: 0 }, 'a day name on the band → the Kalendárium');
+            await e.clickMm(page, h, e.centre(under));
+            assert.equal((await e.selection(page, h)).part, 'day');
+            await page.keyboard.press('Escape');
+            await page.keyboard.press('Escape');
+            await e.clickMm(page, h, e.centre(Object.values(await partRects('num'))[0]));
+            await bandSelected();
         });
 
         await check('K5c the inner edge is dragged on the page: Rozšíření live in 0.5 mm steps, slider in sync, one undo step, arrows; outer and lower edge into the bleed; saved', async () => {
@@ -498,7 +511,8 @@ module.exports = {
             const [band4] = await bandRects();
             assert.ok(near(band4.x + band4.w, W + B, 0.05) && near(band4.y + band4.h, H + B, 0.05), 'drawn after the reload');
             // screenshots: 1440 + 390, both themes
-            await e.clickMm(page, h, { x: band4.x + 0.7, y: f.box.y + f.box.h / 2 });
+            // the band is 12.5 mm wider now: a day name may lie on its inner edge — click a number
+            await e.clickMm(page, h, e.centre(Object.values(await partRects('num'))[0]));
             await bandSelected();
             for (const name of ['light', 'dark']) {
                 await theme(name);

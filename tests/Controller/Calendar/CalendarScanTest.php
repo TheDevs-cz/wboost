@@ -603,7 +603,7 @@ final class CalendarScanTest extends WebTestCase
             ['op' => 'layout', 'styles' => [
                 'photo' => ['effects' => [$shadow, $band]],
                 'logo' => ['effects' => [$glow + ['blend' => 'screen']]],
-                'cal' => ['numBg' => ['color' => '#E4E5E4', 'opacity' => 100, 'grow' => 18]],
+                'cal' => ['numBg' => ['color' => '#E4E5E4', 'opacity' => 100, 'grow' => 18, 'toEdge' => true]],
             ]],
         ];
 
@@ -617,6 +617,7 @@ final class CalendarScanTest extends WebTestCase
         self::assertSame(['dropShadow', 'gradient'], array_column(self::listOf(self::dig($layout, 'styles', 'photo', 'effects')), 'kind'));
         self::assertSame(['outerGlow'], array_column(self::listOf(self::dig($layout, 'styles', 'logo', 'effects')), 'kind'));
         self::assertSame(18, self::dig($layout, 'styles', 'cal', 'numBg', 'grow'));
+        self::assertTrue(self::dig($layout, 'styles', 'cal', 'numBg', 'toEdge'), 'K5c: the band runs on to the page edge');
 
         $answer = $this->post(self::DESIGNED, $scanId, 'accept', ['features' => []]);
         self::assertTrue($answer['ok'], (string) json_encode($answer));
@@ -637,7 +638,7 @@ final class CalendarScanTest extends WebTestCase
             self::dig($stored, 'styles', 'logo', 'effects', 0, 'opacity'),
             self::dig($stored, 'styles', 'logo', 'effects', 0, 'size'),
         ]);
-        self::assertEquals(['color' => '#E4E5E4', 'opacity' => 100, 'grow' => 18, 'toEdge' => false, 'toBottom' => false], self::dig($stored, 'styles', 'cal', 'numBg'));
+        self::assertEquals(['color' => '#E4E5E4', 'opacity' => 100, 'grow' => 18, 'toEdge' => true, 'toBottom' => false], self::dig($stored, 'styles', 'cal', 'numBg'));
 
         // A blend mode a PDF cannot keep is refused by the model: no candidate.
         $refusedScan = self::start(self::PROJECT, kind: AiScanKind::Calendar, calendarId: self::EMPTY)->toString();

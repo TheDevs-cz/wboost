@@ -53,6 +53,8 @@ const HINT_BAND = 'Táhněte za vnitřní okraj (šířka, šipky ← →) · vn
 const STACKED = '(max-width: 960px)';
 // parts whose offset falls back to the offset of Ikony until they get their own (§E.6.8)
 const FOLLOWS_ICON = ['waste', 'moon'];
+// the parts a click on the band reaches through to the band (K5c)
+const NUMBER_PARTS = ['num', 'numSat', 'numSun', 'numHol'];
 const UI_KEYS = ['selection', 'zoom', 'guides', 'panelCollapsed', 'stagePage'];
 const HINT_LAYERS_ONLY = 'Na této straně upravujete jen vlastní vrstvy — obsah strany se nastavuje v kroku 4';
 
@@ -334,12 +336,14 @@ export function mountStage(root, ctx, opts = {}) {
         const calWasSelected = Boolean(selection && selection.el === 'cal');
 
         // „Pozadí čísel“ (K5c) is a target of its own: a press on the band — inside the frame or where
-        // it runs on into the bleed — selects the band, unless the Kalendárium is already selected and
-        // the press is on one of its parts (a number on the band → Číslo dne, as before). The band
-        // itself does not move (its edges do, `parts-overlay.js`); a drag from the band selected only
-        // now moves the whole Kalendárium, as a drag of any unselected element does.
+        // it runs on into the bleed — selects the band where it shows: on bare band or on a number.
+        // Texts and icons a widened band lies under keep their clicks (block first, then the part),
+        // and with the Kalendárium already selected every part does (a number → Číslo dne, as
+        // before). The band itself does not move (its edges do, `parts-overlay.js`); a drag from the
+        // band selected only now moves the whole Kalendárium, as a drag of any unselected element does.
         const bandFrame = (target.el === 'cal' || target.el === 'bg') && !(inside && selection.el !== 'cal') ? bandAt(pt, store.geometry(sample)) : null;
-        if (bandFrame !== null && !(calWasSelected && partAt(pt, store.geometry(sample)))) {
+        const onPart = bandFrame !== null ? partAt(pt, store.geometry(sample)) : null;
+        if (bandFrame !== null && (!onPart || (!calWasSelected && NUMBER_PARTS.includes(onPart.part)))) {
             const wasBand = Boolean(selection && selection.el === 'cal' && selection.part === 'numBg');
             select({ el: 'cal', frame: bandFrame, part: 'numBg' });
             if (wasBand || target.el !== 'cal') return;
