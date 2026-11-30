@@ -289,6 +289,10 @@ module.exports = {
             assert.equal(await exists(client, `${M} [data-cal-action="feature-on"]`), false, 'the feature is on: no notice');
             await client.click(`${M} [data-waste-tab="bio"]`);
             assert.equal((await h.state(client)).content.wasteKinds.bio.on, false);
+            // K10c: an off kind shows its icon to the client too — read-only, with the hint
+            assert.equal(await exists(client, `${M} [data-waste-off-hint]`), true);
+            assert.equal(await exists(client, `${M} [data-waste-icon]`), true);
+            assert.equal(await exists(client, `${M} [data-waste-icon] input[type="file"], ${M} [data-waste-icon-add], ${M} [data-waste-icon-reset]`), false);
             await client.click(`${M} label:has([data-waste-on])`);
             await client.waitForSelector(`${M} [data-weekday="${wasteWeekday}"]`);
             // K10a: the icon is the designer's (design + an `icon` upload) — the client sees it, nothing to upload
