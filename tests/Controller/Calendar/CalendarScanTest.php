@@ -637,7 +637,7 @@ final class CalendarScanTest extends WebTestCase
             self::dig($stored, 'styles', 'logo', 'effects', 0, 'opacity'),
             self::dig($stored, 'styles', 'logo', 'effects', 0, 'size'),
         ]);
-        self::assertEquals(['color' => '#E4E5E4', 'opacity' => 100, 'grow' => 18], self::dig($stored, 'styles', 'cal', 'numBg'));
+        self::assertEquals(['color' => '#E4E5E4', 'opacity' => 100, 'grow' => 18, 'toEdge' => false, 'toBottom' => false], self::dig($stored, 'styles', 'cal', 'numBg'));
 
         // A blend mode a PDF cannot keep is refused by the model: no candidate.
         $refusedScan = self::start(self::PROJECT, kind: AiScanKind::Calendar, calendarId: self::EMPTY)->toString();

@@ -37,7 +37,7 @@ import { isBuiltInEditable, stagePageChoices, stagePageOf } from '../../editor/s
 import { isLayerKey } from '../../model/layers.js';
 import { renderPage } from '../../render/page.js';
 import { beginDrag, dragTo } from '../../editor/drag.js';
-import { containsPoint, hitTest, partAt } from '../../editor/geometry.js';
+import { bandAt, containsPoint, hitTest, partAt } from '../../editor/geometry.js';
 import { dragPartOffset } from '../../editor/parts.js';
 import { fitScale, zoomIn, zoomOut } from '../../editor/zoom.js';
 import { h, icon, selectField } from '../dom.js';
@@ -49,6 +49,7 @@ const LINK_TIP = 'Zapnuto: změna velikosti prvku posune i prvky, které s ním 
 const HINT_ELEMENT = 'Klikněte na prvek, táhněte ho a měňte velikost za úchyty · změna platí pro všechny strany';
 const HINT_BLOCK = 'Klikněte znovu na část kalendária — číslo, den, jmeniny, svátek… — a nastavte její styl';
 const HINT_PART = 'Táhněte pro posun ve všech řádcích · Esc = zpět na celé kalendárium';
+const HINT_BAND = 'Táhněte za vnitřní okraj (šířka, šipky ← →) · vnější a spodní okraj pustíte do spadávky · Esc = zpět na celé kalendárium';
 const STACKED = '(max-width: 960px)';
 // parts whose offset falls back to the offset of Ikony until they get their own (§E.6.8)
 const FOLLOWS_ICON = ['waste', 'moon'];
@@ -230,9 +231,14 @@ export function mountStage(root, ctx, opts = {}) {
         const part = selection && selection.el === 'cal' ? selection.part || null : null;
         const moved = Boolean(part && state.doc.design.layout.styles.offsets[part]);
         const layersOnly = !isBuiltInEditable(sample);
-        const key = layersOnly ? 'layers' : selection && selection.el === 'cal' ? (part ? `part:${moved}` : 'block') : 'element';
+        const band = part === 'numBg';
+        const key = layersOnly ? 'layers' : selection && selection.el === 'cal' ? (band ? 'band' : part ? `part:${moved}` : 'block') : 'element';
         if (key === hintKey) return;
         hintKey = key;
+        if (band && !layersOnly) {
+            hint.replaceChildren(HINT_BAND);
+            return;
+        }
         if (!part || layersOnly) {
             hint.replaceChildren(key === 'layers' ? HINT_LAYERS_ONLY : key === 'block' ? HINT_BLOCK : HINT_ELEMENT);
             return;
@@ -326,6 +332,21 @@ export function mountStage(root, ctx, opts = {}) {
         const selectedKey = selectedBoxKey(design, selection, sample);
         const inside = Boolean(selectedKey && containsPoint(design.layout.boxes[selectedKey], pt));
         const calWasSelected = Boolean(selection && selection.el === 'cal');
+
+        // „Pozadí čísel“ (K5c) is a target of its own: a press on the band — inside the frame or where
+        // it runs on into the bleed — selects the band, unless the Kalendárium is already selected and
+        // the press is on one of its parts (a number on the band → Číslo dne, as before). The band
+        // itself does not move (its edges do, `parts-overlay.js`); a drag from the band selected only
+        // now moves the whole Kalendárium, as a drag of any unselected element does.
+        const bandFrame = (target.el === 'cal' || target.el === 'bg') && !(inside && selection.el !== 'cal') ? bandAt(pt, store.geometry(sample)) : null;
+        if (bandFrame !== null && !(calWasSelected && partAt(pt, store.geometry(sample)))) {
+            const wasBand = Boolean(selection && selection.el === 'cal' && selection.part === 'numBg');
+            select({ el: 'cal', frame: bandFrame, part: 'numBg' });
+            if (wasBand || target.el !== 'cal') return;
+            gesture = { ...base, kind: 'move', key: boxKeyOfTarget(design, target), calWasSelected: false, band: true };
+            capture(event);
+            return;
+        }
 
         if (calWasSelected && target.el === 'cal') {
             // a press on the selected part moves that part in every row; anything else moves the block
@@ -450,7 +471,8 @@ export function mountStage(root, ctx, opts = {}) {
             store.commitChange();
             return;
         }
-        if (g.kind === 'resize') return;
+        // a click on the band: it was selected on pointer down
+        if (g.kind === 'resize' || g.band) return;
         // a click: the topmost element under the pointer; on the already selected Kalendárium the part
         const state = store.getState();
         const selection = state.ui.selection;
@@ -493,6 +515,12 @@ export function mountStage(root, ctx, opts = {}) {
         const target = hitTest(pointOf(event), state.doc.design, state.ui.selection, sample);
         const selectedKey = selectedBoxKey(state.doc.design, state.ui.selection, sample);
         const onSelected = Boolean(selectedKey && containsPoint(state.doc.design.layout.boxes[selectedKey], pointOf(event)));
+        // the selected band does not move — only its edges (the bars of parts-overlay.js) do
+        const sel = state.ui.selection;
+        if (sel && sel.part === 'numBg' && bandAt(pointOf(event), store.geometry(sample)) !== null) {
+            canvas.style.cursor = '';
+            return;
+        }
         canvas.style.cursor = onSelected || (target && target.el !== 'bg') ? 'move' : '';
     }
 

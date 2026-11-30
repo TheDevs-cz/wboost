@@ -95,23 +95,28 @@ function union(a, b) {
  * `grow` (mm, `cal.numBg.grow`, K5b) moves the inner edge that much further in, towards the day
  * names — never past the frame's other edge; in the middle it widens both sides by half. 0 = the
  * band of K5 exactly.
+ * `reach` (K5c, both off by default = the band of K5b exactly): `toEdge` runs the outer edge on to
+ * the page edge + bleed even when the frame stops short of the trim (not for numbers in the
+ * middle); `toBottom` runs the lower edge on to the page bottom + bleed (`H`).
  */
-export function numberBandOf(box, numCol, side, W, B, grow = 0) {
+export function numberBandOf(box, numCol, side, W, B, grow = 0, reach = null, H = null) {
     const g = Math.max(0, Number(grow) || 0);
+    const toEdge = Boolean(reach && reach.toEdge);
     let x0 = numCol.x - K.NUM_BAND_PAD;
     let x1 = numCol.x + numCol.w + K.NUM_BAND_PAD;
     if (side === 'end') {
         const edge = box.x + box.w;
-        x1 = edge >= W - K.LINK_TOL ? W + B : edge;
+        x1 = toEdge || edge >= W - K.LINK_TOL ? W + B : edge;
         if (g > 0) x0 = Math.max(Math.min(x0, box.x), x0 - g);
     } else if (side === 'start') {
-        x0 = box.x <= K.LINK_TOL ? 0 - B : box.x;
+        x0 = toEdge || box.x <= K.LINK_TOL ? 0 - B : box.x;
         if (g > 0) x1 = Math.min(Math.max(x1, box.x + box.w), x1 + g);
     } else if (g > 0) {
         x0 = Math.max(Math.min(x0, box.x), x0 - g / 2);
         x1 = Math.min(Math.max(x1, box.x + box.w), x1 + g / 2);
     }
-    return { x: x0, y: box.y, w: Math.max(0, x1 - x0), h: box.h };
+    const y1 = reach && reach.toBottom && H !== null ? Math.max(box.y + box.h, H + B) : box.y + box.h;
+    return { x: x0, y: box.y, w: Math.max(0, x1 - x0), h: y1 - box.y };
 }
 
 const anchorX = (col, anchor) => (anchor === 'start' ? col.x : anchor === 'end' ? col.x + col.w : col.x + col.w / 2);
@@ -623,7 +628,8 @@ function layoutFrame(c, f) {
         holWrap,
         iconZone: keys.length ? { x: zoneSpan.x + iconOffset.x, w: iconsW, cols, cellW } : null,
         numberColumn: { x: numCol.x, w: numCol.w },
-        numberBand: numberBandOf(box, numCol, side, W, bleedOf(design.print), S.cal.numBg.grow),
+        numberSide: side,
+        numberBand: numberBandOf(box, numCol, side, W, bleedOf(design.print), S.cal.numBg.grow, S.cal.numBg, H),
         evOffset: { ...offsetOf('ev') },
         textWidest,
         namesWidest,

@@ -158,7 +158,7 @@ module.exports = {
             assert.equal(await text(page, '[data-frame-tag]'), 'Kalendárium › Svátek');
             assert.deepEqual(
                 await page.$$eval('[data-part-row]', (n) => n.map((x) => x.dataset.partRow)),
-                ['num', 'numSat', 'numSun', 'numHol', 'day', 'name', 'hol', 'line', 'moon', 'icon'],
+                ['num', 'numSat', 'numSun', 'numHol', 'numBg', 'day', 'name', 'hol', 'line', 'moon', 'icon'],
                 'parts of the default features (moon on; events, shifts, waste, time off)',
             );
             assert.equal(await text(page, '.cal-pgrp'), 'Číslo dne');

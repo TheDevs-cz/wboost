@@ -39,6 +39,9 @@ export const PARTS = Object.freeze([
     { key: 'numSat', label: 'Číslo — sobota', group: 'Číslo dne' },
     { key: 'numSun', label: 'Číslo — neděle', group: 'Číslo dne' },
     { key: 'numHol', label: 'Číslo — svátky', group: 'Číslo dne' },
+    // „Pozadí čísel“ (K5c): the band behind the number column — a part of its own, selectable on the
+    // stage and listed even while the band is off (its panel switches it on); no text style, no offset
+    { key: 'numBg', label: 'Pozadí čísel', band: true },
     { key: 'day', label: 'Den v týdnu' },
     { key: 'name', label: 'Jména' },
     { key: 'hol', label: 'Svátek' },
@@ -159,7 +162,7 @@ export function linkBoxKeys(design, page = null) {
 
 export function availableParts(design) {
     const f = design.features || {};
-    const out = ['num', 'numSat', 'numSun', 'numHol', 'day', 'name', 'hol', 'line'];
+    const out = ['num', 'numSat', 'numSun', 'numHol', 'numBg', 'day', 'name', 'hol', 'line'];
     if (f.moon) out.push('moon');
     if (f.timeChange || f.seasons) out.push('time');
     if (f.events) out.push('ev');

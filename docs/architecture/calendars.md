@@ -1282,7 +1282,7 @@ Waste rhythms follow ISO week parity (so they shift across a 53-week year).
   labels). Coordinates are computed on a **flow axis** from the zone edge, so
   the mirrored frame is the same code. Holiday names are **never truncated** —
   they wrap; a compact row first drops the name day, then widens the wrap.
-- **Pozadí čísel** (`cal.numBg {color|null, opacity, grow}`, `numberBandOf` →
+- **Pozadí čísel** (`cal.numBg {color|null, opacity, grow, toEdge, toBottom}`, `numberBandOf` →
   `frame.numberBand`, drawn first in the frame as `rect[data-band="numbers"]`,
   above `cal.bg`, below the rows; off = `color: null`, the default). A band over the
   whole frame height (`box.y … box.y + box.h`) from `K.NUM_BAND_PAD` (2 mm)
@@ -1306,6 +1306,37 @@ Waste rhythms follow ISO week parity (so they shift across a 53-week year).
   K5 width. The band stays a BACKGROUND — the day names, name days and holiday
   texts are drawn over it (the designer picks the colour + Krytí for contrast);
   slider „Rozšíření“ under Krytí in both panels.
+  **Reach** (K5c; `toEdge`, `toBottom`, booleans, default `false` = the K5b
+  band exactly): `toEdge` runs the OUTER edge on to the page edge + bleed even
+  when the frame stops short of the trim (prod 01a1e129: frame edge 296.3 on a
+  310 mm page — the K5 rule alone left the band 13.7 mm short of the bleed);
+  ignored for numbers in the middle. `toBottom` runs the LOWER edge to the
+  page bottom + bleed (`H + B`). No top reach: the header lies above the frame.
+  The band stays in the Kalendárium's group, so elements above the Kalendárium
+  in `order` (photo, Číslo týdne…) are drawn over the part that leaves the frame.
+  **The band as a part** (K5c, editor only): `numBg` is a Kalendárium part
+  (`PARTS`, `availableParts` — always listed, so its panel can switch it on;
+  no text style, no offset — never enters the part-offset drag / reset).
+  Stage: `bandAt(pt, geometry)` (`editor/geometry.js`) is tested before the
+  part rules wherever `hitTest` answers `cal` or `bg` (the band in the bleed
+  lies outside the frame): a press on a drawn band selects
+  `{el:'cal', frame, part:'numBg'}` — unless the Kalendárium was already
+  selected and the press is on a part (a number on the band → Číslo dne); a
+  drag from a band not yet selected moves the whole block, a press on the
+  selected band moves nothing. While selected, `parts-overlay.js` draws the
+  outline `.cal-bandsel` and the bars `[data-band-bar="inner|outer|bottom"]`
+  (`data-frame`, `data-side`): inner → `grow` via `dragBandGrow` (physical dx,
+  drawn side `frame.numberSide`, 0.5 mm steps, clamped to 0–60 and to
+  `bandGrowMax` = where the inner edge meets the frame edge, middle = ×2 per
+  edge); outer → `toEdge`, lower → `toBottom` via `bandReachOf` (a 4 mm pull,
+  `K.BAND_REACH_PULL`, at most half the way, flips the value; one undo step);
+  the outer bar is `.fixed` (dotted, not draggable) while `bandEdgeLinked` —
+  the frame edge on the trim, the band is in the bleed anyway. Keys: ← / →
+  move the inner edge one step (Shift ×10), one undo step each. Panels: the
+  band's own panel and the „Pozadí čísel“ section of the block and Číslo dne
+  panels (+ „Upravit na stránce“ → the band) hold colour, Krytí, Rozšíření,
+  „K okraji stránky až do spadávky“ (hidden in the middle and while the frames
+  reach the trim) and „Dolů až do spadávky“.
 - **Event box**: default = one page-wide box in the free area beside the widest
   *weekday / name-day line* of the page (both 14-day frames share it, so they
   mirror exactly; `frame.evDefault`). A row whose holiday or time text is wider

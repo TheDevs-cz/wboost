@@ -43,10 +43,11 @@
 import Sortable from 'sortablejs';
 import { BUILTIN_WASTE, LIMITS, clampLimit } from '../../model/defaults.js';
 import { newId, nextPos, sorted } from '../../model/content.js';
-import { ICON_CATEGORIES, activeIconCategories, addableIconCategories, elementLabel, partLabel } from '../../model/elements.js';
+import { ICON_CATEGORIES, activeIconCategories, addableIconCategories, boxKeysOf, elementLabel, partLabel } from '../../model/elements.js';
 import { MOON_PHASES, SEASONS } from '../../generate/czech.js';
 import { wasteKindColor } from '../../generate/day.js';
 import { defaultOperation } from '../../generate/shifts.js';
+import { bandEdgeLinked } from '../../editor/parts.js';
 import { binIcon, clockIcon, moonIcon, seasonIcon, starIcon } from '../../render/icons.js';
 import { checkRow, formatNumber, h, icon, onOutside, parseNumber, switchRow } from '../dom.js';
 import { alignControl, sideControl, valignControl } from '../controls/align.js';
@@ -611,15 +612,38 @@ export function mountKalProps(root, ctx) {
 
     // ---- panels -------------------------------------------------------------------------------
 
-    /** „Pozadí čísel“ — the band behind the number column (`cal.numBg`, `numberBandOf`); Rozšíření = `grow` (K5b). */
-    function numberBand(kit) {
+    /** Does every frame's outer edge already lie on the trim (the band then runs into the bleed without `toEdge`)? */
+    function bandEdgeOnTrim() {
+        const design = getDesign();
+        const side = design.layout.styles.cal.numberSide;
+        // the second 14-day frame is drawn mirrored: its number side is the other one
+        const drawn = (frame) => (frame === 1 ? { start: 'end', end: 'start' }[side] || side : side);
+        return boxKeysOf('cal', design).every((key, frame) => Boolean(design.layout.boxes[key]) && bandEdgeLinked({ box: design.layout.boxes[key], numberSide: drawn(frame) }, design.page.width));
+    }
+
+    /** Selects the band itself (K5c) — its edges are dragged on the page. */
+    function selectBand() {
+        const now = store.getState().ui.selection;
+        store.setUi({ selection: { el: 'cal', frame: (now && now.el === 'cal' && now.frame) || 0, part: 'numBg' } });
+    }
+
+    /**
+     * „Pozadí čísel“ — the band behind the number column (`cal.numBg`, `numberBandOf`); Rozšíření =
+     * `grow` (K5b); the two reach switches `toEdge` / `toBottom` and the band as a part of its own (K5c).
+     * `own` = the band's own panel (no link to itself).
+     */
+    function numberBand(kit, own = false) {
         const on = (st) => Boolean(st.cal.numBg.color);
+        const select = own ? null : h('button', { type: 'button', class: 'btn xs btn-ghost cal-add', 'data-cal-action': 'band-select', onClick: selectBand }, icon('edit', 's14'), 'Upravit na stránce');
         return section(
             'Pozadí čísel',
             kit.color('cal.numBg.color', 'Pozadí čísel', true),
             kit.when(kit.slider('cal.numBg.opacity', 'percent', '%', 'Krytí'), on),
             kit.when(kit.slider('cal.numBg.grow', 'numBandGrow', 'mm', 'Rozšíření'), on),
-            kit.when(note('Pruh za čísly vede přes celou výšku kalendária. U okraje stránky sahá až do spadávky. Rozšířením ho protáhnete dovnitř, k názvům dnů — texty zůstanou nad ním.'), on),
+            kit.when(kit.toggle('cal.numBg.toEdge', 'K okraji stránky až do spadávky'), (st) => on(st) && st.cal.numberSide !== 'middle' && !bandEdgeOnTrim()),
+            kit.when(kit.toggle('cal.numBg.toBottom', 'Dolů až do spadávky'), on),
+            kit.when(note('Šedé pozadí chytíte a roztáhnete přímo na stránce. Rozšířením ho protáhnete dovnitř, k názvům dnů — texty zůstanou nad ním.'), on),
+            select ? kit.when(select, on) : null,
         );
     }
 
@@ -672,6 +696,8 @@ export function mountKalProps(root, ctx) {
     }
 
     const PART_PANELS = {
+        numBg: (kit) => [numberBand(kit, true)],
+
         number: (kit) => [section('Zarovnání (všechna čísla)', kit.align('cal.numAlign', 'Zarovnání (všechna čísla)', () => styles().cal.numAlign || numberSide())), ...kit.textBlock(part), numberBand(kit)],
 
         day: (kit) => [...kit.textBlock('day', 'Barva — všední dny'), section('Sobota', kit.color('cal.satColor', 'Sobota')), section('Neděle a státní svátky', kit.color('cal.sunColor', 'Neděle a státní svátky'))],

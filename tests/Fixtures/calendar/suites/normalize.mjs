@@ -88,8 +88,8 @@ export default async function (t, load) {
         assert.equal(out.styles.moon.size, 9);
         assert.deepEqual(out.styles.moon.phases, [false, true, true, true]);
         assert.equal(out.styles.month.pad, 0);
-        assert.deepEqual(out.styles.cal.numBg, { color: '#EEEEEE', opacity: 100, grow: 60 });
-        assert.deepEqual(defaults.cal.numBg, { color: null, opacity: 100, grow: 0 }, 'Pozadí čísel is off by default, at the width of K5');
+        assert.deepEqual(out.styles.cal.numBg, { color: '#EEEEEE', opacity: 100, grow: 60, toEdge: false, toBottom: false });
+        assert.deepEqual(defaults.cal.numBg, { color: null, opacity: 100, grow: 0, toEdge: false, toBottom: false }, 'Pozadí čísel is off by default, at the width of K5, inside the frame (K5c)');
         assert.equal(out.styles.bg.gradient.stops.length, 2);
         assert.deepEqual(out.styles.offsets, { name: { x: 1.3, y: 0 } });
         assert.deepEqual(out.styles.ev.box, { x: 1, y: 2, w: D.K.EVBOX_MIN_W, h: D.K.EVBOX_MIN_H });

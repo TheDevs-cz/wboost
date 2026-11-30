@@ -131,10 +131,12 @@ readonly final class SetCalendarLayoutTool
      * - cal: numberSide "start"|"end" (day number left / right of the row),
      *   numAlign, dayFormat "full"|"short"|"auto" (auto = full where they fit, else short), dayPosition "side"|"above",
      *   dayAlign, satColor, sunColor, bg {color|null, opacity}, numBg
-     *   {color|null, opacity, grow} (a band behind the day numbers over the
-     *   frame height; at a frame edge on the trim it runs into the bleed;
-     *   grow = mm 0–60 it reaches further in towards the day names, 0 = just
-     *   the number column), iconSize (mm
+     *   {color|null, opacity, grow, toEdge, toBottom} (a band behind the day
+     *   numbers over the frame height; at a frame edge on the trim it runs
+     *   into the bleed; grow = mm 0–60 it reaches further in towards the day
+     *   names, 0 = just the number column; toEdge true = the outer edge runs
+     *   on to the page edge + bleed even when the frame stops short of it;
+     *   toBottom true = it runs down to the page bottom + bleed), iconSize (mm
      *   1.5–12), iconGrid "4"|"2x2"|"1+2"|"2+1", iconCellW (mm|null),
      *   iconCells (per grid, per cell), placeLabels, emptyIconSlot.
      * - lines: {on, width (pt 0.1–5), style "solid"|"dash"|"dot", color} —

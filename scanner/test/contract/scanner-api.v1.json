@@ -3388,7 +3388,9 @@
             "numBg": {
              "color": null,
              "opacity": 100,
-             "grow": 0
+             "grow": 0,
+             "toEdge": false,
+             "toBottom": false
             },
             "satColor": "#2F78B7",
             "sunColor": "#BE3A2E",
@@ -3882,7 +3884,9 @@
         "numBg": {
          "color": null,
          "opacity": 100,
-         "grow": 0
+         "grow": 0,
+         "toEdge": false,
+         "toBottom": false
         },
         "satColor": "#2F78B7",
         "sunColor": "#BE3A2E",

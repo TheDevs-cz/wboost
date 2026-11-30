@@ -366,6 +366,197 @@ module.exports = {
             assert.equal((await styles()).cal.numBg.grow, 15, 'Rozšíření saved');
         });
 
+        // K5c: the band is a part of its own — clicked on the page, its edges dragged. The shape of prod
+        // 01a1e129: a 7-day page, numbers right, the frame 13.7 mm short of the trim, band on at 40 %.
+        const PROD_CAL = { x: 197, y: 25.3, w: 99.3, h: 106.8 };
+        const bandRects = () => page.$$eval('.cal-cv svg[data-page] [data-el="cal"] rect[data-band="numbers"]', (n) => n.map((r) => ['x', 'y', 'width', 'height'].reduce((o, a, i) => ({ ...o, [['x', 'y', 'w', 'h'][i]]: Number(r.getAttribute(a)) }), {})));
+        const theme = (name) => page.evaluate((t) => ['data-theme', 'data-bs-theme'].forEach((a) => document.documentElement.setAttribute(a, t)), name);
+        async function restoreBand(design, numBg, more) {
+            const layout = JSON.parse(JSON.stringify(design.layout));
+            if (more) more(layout);
+            layout.styles.cal.numBg = { color: '#6E6977', opacity: 40, grow: 0, toEdge: false, toBottom: false, ...numBg };
+            await e.restore(page, h, { ...design, layout });
+        }
+        const bandSelected = async (frame = 0) => assert.deepEqual(await e.selection(page, h), { el: 'cal', frame, part: 'numBg' });
+
+        await check('K5c Pozadí čísel is selected on the page: a click on the grey band selects the band, not the whole Kalendárium; the rows keep their clicks', async () => {
+            await restoreBand(week.design, {}, (l) => { l.boxes.cal = { ...PROD_CAL }; });
+            const d = await h.state(page);
+            const B = d.design.print.bleed ? d.design.print.bleedMm : 0;
+            const f = (await geometry()).frames[0];
+            assert.ok(near(f.numberBand.x + f.numberBand.w, 296.3, 0.05), 'the prod shape: the band stops at the frame, short of the trim');
+            assert.equal(await e.selection(page, h), null);
+            // nothing selected: a click on the grey band (beside the digits) selects the band
+            const blank = { x: f.numberBand.x + 0.7, y: f.box.y + f.box.h / 2 };
+            await e.clickMm(page, h, blank);
+            await bandSelected();
+            await page.waitForSelector('[data-kal-panel="numBg"]', { timeout: 5000 });
+            assert.equal(await title(), 'Pozadí čísel');
+            assert.match(await page.$eval('.cal-hint', (el) => el.textContent), /vnitřní okraj/);
+            assert.ok(await shown('.cal-bandsel'), 'the band is outlined');
+            assert.equal((await page.$$('[data-band-bar]')).length, 3, 'inner + outer + bottom bar');
+            assert.match(await page.$eval('[data-kal-panel="numBg"]', (el) => el.textContent), /Šedé pozadí chytíte a roztáhnete přímo na stránce/);
+            // a digit on the band, with the band selected → Číslo dne (the Kalendárium is selected)
+            const num = Object.values(await partRects('num'))[0];
+            await e.clickMm(page, h, e.centre(num));
+            assert.equal((await e.selection(page, h)).part, 'num', 'a number on the band → its part');
+            // back on the blank band → the band again
+            await e.clickMm(page, h, blank);
+            await bandSelected();
+            // Esc → block, Esc → nothing; a click on a day name still selects the Kalendárium, a second one the part
+            await page.keyboard.press('Escape');
+            assert.deepEqual(await e.selection(page, h), { el: 'cal', frame: 0 });
+            await page.keyboard.press('Escape');
+            const day = Object.values(await partRects('day'))[0];
+            await e.clickMm(page, h, e.centre(day));
+            assert.deepEqual(await e.selection(page, h), { el: 'cal', frame: 0 }, 'a day name → the whole Kalendárium, as before');
+            await e.clickMm(page, h, e.centre(day));
+            assert.equal((await e.selection(page, h)).part, 'day', 'second click → Den v týdnu');
+            // a press on the band and a drag moves the whole Kalendárium (as any unselected element)
+            await page.keyboard.press('Escape');
+            await page.keyboard.press('Escape');
+            await h.dragMm(page, blank, { x: blank.x - 3, y: blank.y }, { alt: true });
+            assert.ok(near((await h.state(page)).design.layout.boxes.cal.x, PROD_CAL.x - 3, 0.11), 'the block moved 3 mm');
+            await undo();
+            assert.ok(near((await h.state(page)).design.layout.boxes.cal.x, PROD_CAL.x), 'undone');
+            // Vrstvy › Kalendárium lists the band
+            await selectBlock();
+            assert.ok(await exists('[data-part-row="numBg"]'), 'Pozadí čísel in Vrstvy › Kalendárium');
+            await click('[data-cal-action="band-select"]');
+            await bandSelected();
+        });
+
+        await check('K5c the inner edge is dragged on the page: Rozšíření live in 0.5 mm steps, slider in sync, one undo step, arrows; outer and lower edge into the bleed; saved', async () => {
+            await restoreBand(week.design, {}, (l) => { l.boxes.cal = { ...PROD_CAL }; });
+            const d = await h.state(page);
+            const W = d.design.page.width;
+            const H = d.design.page.height;
+            const B = d.design.print.bleed ? d.design.print.bleedMm : 0;
+            const f = (await geometry()).frames[0];
+            await e.clickMm(page, h, { x: f.numberBand.x + 0.7, y: f.box.y + f.box.h / 2 });
+            await bandSelected();
+            const [band0] = await bandRects();
+            // the inner (left) edge, 12.3 mm to the left → 12.5 (0.5 mm steps); live while held
+            await dragBy('[data-band-bar="inner"][data-frame="0"]', -12.3, 0, { hold: true });
+            assert.equal((await styles()).cal.numBg.grow, 12.5, 'live, snapped to 0.5 mm');
+            assert.equal(Number(await page.$eval(prop('cal.numBg.grow'), (el) => el.value)), 12.5, 'the slider follows the drag');
+            await page.mouse.up();
+            await h.sleep(60);
+            const [band1] = await bandRects();
+            assert.ok(near(band1.x, band0.x - 12.5, 0.05) && near(band1.x + band1.w, band0.x + band0.w, 0.05), 'only the inner edge moved');
+            await h.shot(page, 'kal-05c-band-drag');
+            await undo();
+            assert.equal((await styles()).cal.numBg.grow, 0, 'ONE undo step puts the drag back');
+            await redo();
+            assert.equal((await styles()).cal.numBg.grow, 12.5);
+            // the arrows nudge the width (← wider for numbers on the right), one undo step each
+            await page.keyboard.press('ArrowLeft');
+            assert.equal((await styles()).cal.numBg.grow, 13);
+            await page.keyboard.press('ArrowRight');
+            await page.keyboard.press('ArrowRight');
+            assert.equal((await styles()).cal.numBg.grow, 12);
+            await undo();
+            assert.equal((await styles()).cal.numBg.grow, 12.5);
+            assert.ok(near((await h.state(page)).design.layout.boxes.cal.x, PROD_CAL.x), 'the arrows did not move the block');
+            // never further than the frame edge (and the slider's 60 mm)
+            await dragBy('[data-band-bar="inner"][data-frame="0"]', -200, 0);
+            const max = (await styles()).cal.numBg.grow;
+            assert.ok(max <= 60 && max >= Math.min(60, f.numberColumn.x - 2 - f.box.x) - 0.5, `clamped (${max})`);
+            const [bandMax] = await bandRects();
+            assert.ok(bandMax.x >= f.box.x - 0.01, 'not past the frame edge');
+            await dragBy('[data-band-bar="inner"][data-frame="0"]', 10, 0);
+            assert.ok((await styles()).cal.numBg.grow < max, 'dragging back answers at once');
+            await slide(prop('cal.numBg.grow'), 12.5);
+            // the outer edge: dragged out → on to the page edge + bleed (toEdge), the switch follows
+            assert.equal(await page.$eval('[data-band-bar="outer"]', (el) => el.classList.contains('fixed')), false, 'the frame stops short: the outer edge is draggable');
+            assert.equal(await shown(prop('cal.numBg.toEdge')), true);
+            await dragBy('[data-band-bar="outer"][data-frame="0"]', 11, 0);
+            assert.equal((await styles()).cal.numBg.toEdge, true);
+            const [band2] = await bandRects();
+            assert.ok(near(band2.x + band2.w, W + B, 0.05), 'into the right bleed');
+            assert.equal(await page.$eval(prop('cal.numBg.toEdge'), (el) => el.checked), true, 'the switch follows');
+            // the lower edge → the page bottom + bleed
+            await dragBy('[data-band-bar="bottom"][data-frame="0"]', 0, 10);
+            assert.equal((await styles()).cal.numBg.toBottom, true);
+            const [band3] = await bandRects();
+            assert.ok(near(band3.y + band3.h, H + B, 0.05), 'into the bottom bleed');
+            // a click on the band where it lies in the bleed (outside the frame) selects the band too
+            await page.keyboard.press('Escape');
+            await page.keyboard.press('Escape');
+            await e.clickMm(page, h, { x: W + B / 2, y: f.box.y + 20 });
+            await bandSelected();
+            await h.shot(page, 'kal-05c-band-bleed');
+            // dragging the outer edge back in → off again
+            await dragBy('[data-band-bar="outer"][data-frame="0"]', -12, 0);
+            assert.equal((await styles()).cal.numBg.toEdge, false);
+            await undo();
+            assert.equal((await styles()).cal.numBg.toEdge, true);
+            await h.save(page);
+            await h.reload(page);
+            const saved = (await styles()).cal.numBg;
+            assert.deepEqual(saved, { color: '#6E6977', opacity: 40, grow: 12.5, toEdge: true, toBottom: true }, 'saved');
+            const [band4] = await bandRects();
+            assert.ok(near(band4.x + band4.w, W + B, 0.05) && near(band4.y + band4.h, H + B, 0.05), 'drawn after the reload');
+            // screenshots: 1440 + 390, both themes
+            await e.clickMm(page, h, { x: band4.x + 0.7, y: f.box.y + f.box.h / 2 });
+            await bandSelected();
+            for (const name of ['light', 'dark']) {
+                await theme(name);
+                await page.$eval('.cal-cv', (el) => el.scrollIntoView({ block: 'center' }));
+                await h.shot(page, `kal-05c-band-1440-${name}`);
+            }
+            await page.setViewport({ width: 390, height: 844 });
+            await h.sleep(300);
+            const widths = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: window.innerWidth }));
+            assert.ok(widths.doc <= widths.win + 1, `no horizontal page scroll (${widths.doc} > ${widths.win})`);
+            for (const name of ['dark', 'light']) {
+                await theme(name);
+                await page.$eval('.cal-cv', (el) => el.scrollIntoView({ block: 'center' }));
+                await h.shot(page, `kal-05c-band-stage-390-${name}`);
+                await page.$eval('[data-kal-panel]', (el) => el.scrollIntoView({ block: 'start' }));
+                await h.shot(page, `kal-05c-band-panel-390-${name}`);
+            }
+            await page.setViewport({ width: 1440, height: 900 });
+            await h.sleep(200);
+        });
+
+        await check('K5c numbers left and in the middle: the inner edge is the right one / both, symmetric', async () => {
+            await restoreBand(week.design, {}, (l) => { l.boxes.cal = { ...PROD_CAL }; l.styles.cal.numberSide = 'start'; });
+            const W = (await h.state(page)).design.page.width;
+            const B = 5;
+            let f = (await geometry()).frames[0];
+            await e.clickMm(page, h, { x: f.numberBand.x + f.numberBand.w - 0.7, y: f.box.y + f.box.h / 2 });
+            await bandSelected();
+            const [l0] = await bandRects();
+            await dragBy('[data-band-bar="inner"][data-frame="0"]', 8, 0);
+            assert.equal((await styles()).cal.numBg.grow, 8);
+            const [l1] = await bandRects();
+            assert.ok(near(l1.x, l0.x, 0.05) && near(l1.w, l0.w + 8, 0.05), 'numbers left: 8 mm to the right, the left edge stays');
+            await page.keyboard.press('ArrowRight');
+            assert.equal((await styles()).cal.numBg.grow, 8.5, '→ wider for numbers on the left');
+            await dragBy('[data-band-bar="outer"][data-frame="0"]', -30, 0);
+            assert.equal((await styles()).cal.numBg.toEdge, true);
+            assert.ok(near((await bandRects())[0].x, -B, 0.05), 'into the left bleed');
+            await h.shot(page, 'kal-05c-band-left');
+            // in the middle: two inner bars, no outer one; each widens both sides
+            await restoreBand(week.design, {}, (l) => { l.boxes.cal = { ...PROD_CAL }; l.styles.cal.numberSide = 'middle'; });
+            f = (await geometry()).frames[0];
+            await e.clickMm(page, h, { x: f.numberBand.x + 0.7, y: f.box.y + f.box.h / 2 });
+            await bandSelected();
+            assert.equal((await page.$$('[data-band-bar="inner"]')).length, 2);
+            assert.equal((await page.$$('[data-band-bar="outer"]')).length, 0);
+            assert.equal(await shown(prop('cal.numBg.toEdge')), false, 'no „K okraji stránky“ in the middle');
+            const [m0] = await bandRects();
+            await dragBy('[data-band-bar="inner"][data-side="end"][data-frame="0"]', 3, 0);
+            assert.equal((await styles()).cal.numBg.grow, 6);
+            const [m1] = await bandRects();
+            assert.ok(near(m1.x, m0.x - 3, 0.05) && near(m1.w, m0.w + 6, 0.05), 'symmetric');
+            await dragBy('[data-band-bar="inner"][data-side="start"][data-frame="0"]', -2, 0);
+            assert.equal((await styles()).cal.numBg.grow, 10, 'the left edge too');
+            await h.shot(page, 'kal-05c-band-middle');
+            assert.ok(W > 0);
+        });
+
         await check('Velikosti: one slider per enabled text kind; the Čísla slider sets all four number styles and is ONE undo step', async () => {
             await e.restore(page, h, week.design);
             await selectBlock();
@@ -1163,6 +1354,42 @@ module.exports = {
             assert.ok(near(wide[1][0] + wide[1][1], W + B, 0.05) && near(wide[1][0], bands[1][0] - 10, 0.05), 'week 2: right bleed edge kept, 10 mm wider');
             assert.ok(near(wide[1][0], W - (wide[0][0] + wide[0][1]), 0.1), 'still mirrored');
             await h.shot(page, 'kal-14b-number-band-fortnight-wide');
+        });
+
+        await check('K5c 14 days: the band of either column is selected on the page; its inner edge drags the shared value, both columns mirror; the outer edges on the trim are fixed', async () => {
+            const layout = JSON.parse(JSON.stringify(fort.design.layout));
+            layout.styles.cal.numBg = { color: '#CBC7D1', opacity: 100, grow: 0, toEdge: false, toBottom: false };
+            await e.restore(page, h, { ...fort.design, layout });
+            const W = fort.design.page.width;
+            const [f1, f2] = (await geometry()).frames;
+            await e.clickMm(page, h, { x: f2.numberBand.x + 0.7, y: f2.box.y + f2.box.h / 2 });
+            assert.deepEqual(await e.selection(page, h), { el: 'cal', frame: 1, part: 'numBg' }, 'the band of week 2');
+            assert.equal(await page.$$eval('[data-band-bar="outer"]', (n) => n.every((el) => el.classList.contains('fixed'))), true, 'frames on the trim: outer edges fixed');
+            assert.equal(await shown(prop('cal.numBg.toEdge')), false, 'no switch while the frames reach the trim');
+            const [a1, a2] = await bandRects();
+            // frame 2 has its numbers on the right: its inner edge dragged left widens both columns
+            await dragBy('[data-band-bar="inner"][data-frame="1"]', -6, 0);
+            assert.equal((await styles()).cal.numBg.grow, 6);
+            const [b1, b2] = await bandRects();
+            assert.ok(near(b1.w, a1.w + 6, 0.05) && near(b2.w, a2.w + 6, 0.05), 'both 6 mm wider');
+            assert.ok(near(b2.x, W - (b1.x + b1.w), 0.1), 'still mirrored');
+            // dragging a fixed outer edge changes nothing and does not move the block
+            const boxes = JSON.stringify((await h.state(page)).design.layout.boxes);
+            await dragBy('[data-band-bar="outer"][data-frame="0"]', 6, 0);
+            assert.equal((await styles()).cal.numBg.toEdge, false);
+            assert.equal(JSON.stringify((await h.state(page)).design.layout.boxes), boxes);
+            // the band of week 1 too
+            await page.keyboard.press('Escape');
+            await page.keyboard.press('Escape');
+            await e.clickMm(page, h, { x: f1.numberBand.x + f1.numberBand.w - 0.7, y: f1.box.y + f1.box.h / 2 });
+            assert.deepEqual(await e.selection(page, h), { el: 'cal', frame: 0, part: 'numBg' }, 'the band of week 1');
+            await dragBy('[data-band-bar="inner"][data-frame="0"]', 2, 0);
+            assert.equal((await styles()).cal.numBg.grow, 8, 'week 1 (numbers left): dragged right → wider');
+            await dragBy('[data-band-bar="bottom"][data-frame="0"]', 0, 12);
+            assert.equal((await styles()).cal.numBg.toBottom, true);
+            const [c1, c2] = await bandRects();
+            assert.ok(near(c1.y + c1.h, c2.y + c2.h, 0.05) && near(c1.y + c1.h, fort.design.page.height + 5, 0.05), 'both columns down into the bleed');
+            await h.shot(page, 'kal-14c-band-fortnight');
         });
 
         await check('step 4 › Styl stránek: the same panels and part chrome (same module, same undo stack)', async () => {

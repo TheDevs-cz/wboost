@@ -556,9 +556,10 @@ module.exports = {
             // ---- 14 days ------------------------------------------------------------------------
             await check('14-day calendar: page count = page list, print size, month and week number per column', async () => {
                 const two = await buildCalendar(page, h, { type: 'fortnight', photos: 2, bigWidth: 3600, width: 2400, name: 'Čtrnáctidenní' });
-                // K5 / K5b: Pozadí čísel, widened by 12 mm — into the bleed at both outer page edges
+                // K5 / K5b: Pozadí čísel, widened by 12 mm — into the bleed at both outer page edges;
+                // K5c: and down into the bottom bleed (toBottom)
                 const layout = (await h.state(page)).design.layout;
-                layout.styles.cal.numBg = { color: '#CBC7D1', opacity: 100, grow: 12 };
+                layout.styles.cal.numBg = { color: '#CBC7D1', opacity: 100, grow: 12, toEdge: false, toBottom: true };
                 await h.seed(page, { design: { layout } });
                 const d = (await h.state(page)).design;
                 const bands = await page.$$eval('.cal-ws[data-cal-shown-step="5"] svg[data-page]', (svgs) => {
@@ -596,6 +597,12 @@ module.exports = {
                 assert.ok(bandAt(d.page.width + d.print.bleedMm / 2, bands[1]), 'week 2: the band in the right bleed');
                 assert.ok(bandAt(bands[1][0] + 0.6, bands[1]), 'week 2: the band from its widened inner edge');
                 assert.ok(!bandAt(bands[1][0] - 0.6, bands[1]), 'week 2: paper before the inner edge');
+                // K5c toBottom: below the frames, down to the bottom bleed edge
+                const lowAt = (xMm, yMm) => grey(pixelAt(file, first, inset + xMm, inset + yMm));
+                const below = d.page.height + d.print.bleedMm / 2;
+                assert.ok(bands.every((b) => Math.abs(b[1] + b[3] - (d.page.height + d.print.bleedMm)) < 0.05), 'step 5: the bands end on the bottom bleed edge');
+                assert.ok(lowAt(-d.print.bleedMm / 2, below), 'week 1: the band in the bottom-left bleed corner');
+                assert.ok(lowAt(d.page.width + d.print.bleedMm / 2, below), 'week 2: the band in the bottom-right bleed corner');
                 png(file, two.pages.findIndex((p) => p.key === two.big) + 1, 'pdf-fortnight-print-photo', 110);
                 await h.deleteCalendar(page, two.id);
             });

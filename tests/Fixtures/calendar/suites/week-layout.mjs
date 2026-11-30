@@ -629,6 +629,95 @@ export default async function (t, load) {
         near(assert, b2.numberBand.x, 310 - (b1.numberBand.x + b1.numberBand.w), 'the bands still mirror', 1e-6);
     });
 
+    t.test('Pozadí čísel K5c: a frame short of the trim (prod 01a1e129) — toEdge / toBottom run the band on into the bleed', async () => {
+        const prod = (l) => {
+            l.boxes.cal = { x: 197, y: 25.3, w: 99.3, h: 106.8 };
+        };
+        const frames = async (numBg, more) => geo(await makeDoc(load, { styles: (l) => { prod(l); if (more) more(l); l.styles.cal.numBg = { color: '#6E6977', opacity: 40, ...numBg }; } })).frames;
+        // stored without the K5c keys: they normalise to off and the band is the K5b one, ending at the frame
+        const old = await makeDoc(load, { styles: (l) => { prod(l); l.styles.cal.numBg = { color: '#6E6977', opacity: 40, grow: 0 }; } });
+        assert.deepEqual(old.design.layout.styles.cal.numBg, { color: '#6E6977', opacity: 40, grow: 0, toEdge: false, toBottom: false });
+        const [f0] = geo(old).frames;
+        assert.equal(f0.numberSide, 'end');
+        near(assert, f0.numberBand.x + f0.numberBand.w, 296.3, 'stops at the frame edge, 13.7 mm short of the trim', 1e-9);
+        assert.deepEqual([f0.numberBand.y, f0.numberBand.h], [25.3, 106.8]);
+        const [fe] = await frames({ toEdge: true });
+        near(assert, fe.numberBand.x, f0.numberBand.x, 'the inner edge stays', 1e-9);
+        near(assert, fe.numberBand.x + fe.numberBand.w, 315, 'toEdge: on to the right bleed edge', 1e-9);
+        const [fb] = await frames({ toBottom: true });
+        near(assert, fb.numberBand.y + fb.numberBand.h, 150, 'toBottom: down to the bleed edge', 1e-9);
+        near(assert, fb.numberBand.x + fb.numberBand.w, 296.3, 'toBottom alone keeps the outer edge', 1e-9);
+        // numbers left: toEdge runs to the left bleed edge
+        const [fl] = await frames({ toEdge: true }, (l) => { l.styles.cal.numberSide = 'start'; });
+        near(assert, fl.numberBand.x, -5, 'numbers left → left bleed edge', 1e-9);
+        // numbers in the middle: toEdge means nothing
+        const [fm0] = await frames({}, (l) => { l.styles.cal.numberSide = 'middle'; });
+        const [fm] = await frames({ toEdge: true }, (l) => { l.styles.cal.numberSide = 'middle'; });
+        assert.deepEqual(fm.numberBand, fm0.numberBand);
+        // 14 days: both frames reach their own outer edge and still mirror
+        const short = (l) => { l.boxes.cal = { ...l.boxes.cal, x: l.boxes.cal.x + 8, w: l.boxes.cal.w - 8 }; l.boxes.cal2 = { ...l.boxes.cal2, w: l.boxes.cal2.w - 8 }; };
+        const two = async (numBg) => geo(await makeDoc(load, { type: 'fortnight', styles: (l) => { short(l); l.styles.cal.numBg = { color: '#EEEEEE', opacity: 100, ...numBg }; } })).frames;
+        const [a1, a2] = await two({});
+        assert.ok(a1.numberBand.x > 0 && a2.numberBand.x + a2.numberBand.w < 310, 'short frames: the bands stop at the frames');
+        const [b1, b2] = await two({ toEdge: true, toBottom: true });
+        near(assert, b1.numberBand.x, -5, 'frame 1 → left bleed edge', 1e-9);
+        near(assert, b2.numberBand.x + b2.numberBand.w, 315, 'frame 2 → right bleed edge', 1e-9);
+        near(assert, b1.numberBand.y + b1.numberBand.h, 150, 'frame 1 down', 1e-9);
+        near(assert, b2.numberBand.y + b2.numberBand.h, 150, 'frame 2 down', 1e-9);
+        // no bleed: to the trim
+        const nb = geo(await makeDoc(load, { print: { bleed: false }, styles: (l) => { prod(l); l.styles.cal.numBg = { color: '#EEEEEE', opacity: 100, grow: 0, toEdge: true, toBottom: true }; } })).frames[0].numberBand;
+        assert.deepEqual([Math.round((nb.x + nb.w) * 1e6) / 1e6, Math.round((nb.y + nb.h) * 1e6) / 1e6], [310, 145]);
+    });
+
+    t.test('Pozadí čísel K5c: dragging the band edges on the stage (editor/parts.js)', async () => {
+        const G = await load('editor/geometry.js');
+        const frameOfDoc = async (side, numBg = {}, type) => geo(await makeDoc(load, { type, styles: (l) => { l.boxes.cal = { x: 197, y: 25.3, w: 99.3, h: 106.8 }; l.styles.cal.numberSide = side; l.styles.cal.numBg = { color: '#EEEEEE', opacity: 100, ...numBg }; } }));
+        const g = await frameOfDoc('end');
+        const f = g.frames[0];
+        const max = P.bandGrowMax(f);
+        near(assert, max, f.numberColumn.x - K.NUM_BAND_PAD - f.box.x, 'end: room to the frame start', 1e-9);
+        // numbers right: dragging the inner (left) edge to the left widens; 0.5 mm steps
+        assert.equal(P.dragBandGrow(0, f, 'start', -10), 10);
+        assert.equal(P.dragBandGrow(0, f, 'start', -3.3), 3.5);
+        assert.equal(P.dragBandGrow(5, f, 'start', 2), 3);
+        assert.equal(P.dragBandGrow(2, f, 'start', 9), 0, 'never below 0');
+        assert.equal(P.dragBandGrow(0, f, 'start', -500), Math.min(60, Math.ceil(max / 0.5) * 0.5), 'clamped at the frame edge / the slider maximum');
+        // a stored value past the frame edge: dragging back moves at once (no dead zone)
+        assert.equal(P.dragBandGrow(60, f, 'start', 1), Math.min(60, Math.ceil(max / 0.5) * 0.5) - 1);
+        // numbers left: the inner edge is the right one
+        const fl = (await frameOfDoc('start')).frames[0];
+        assert.equal(P.dragBandGrow(0, fl, 'end', 7), 7);
+        assert.equal(P.dragBandGrow(0, fl, 'end', -7), 0);
+        // numbers in the middle: either edge, twice the movement (half on each side)
+        const fm = (await frameOfDoc('middle')).frames[0];
+        assert.equal(P.dragBandGrow(0, fm, 'end', 3), 6);
+        assert.equal(P.dragBandGrow(0, fm, 'start', -3), 6);
+        // the outer edge: linked to the trim or not; the snap between the frame edge and the bleed edge
+        assert.equal(P.bandEdgeLinked(f, 310), false, 'prod frame stops 13.7 mm short');
+        assert.equal(P.bandEdgeLinked({ ...f, box: { ...f.box, w: 113 } }, 310), true);
+        assert.equal(P.bandEdgeLinked(fm, 310), false, 'middle has no outer edge');
+        assert.equal(P.bandReachOf(false, 296.3, 315, 300), false, 'a pull under 4 mm');
+        assert.equal(P.bandReachOf(false, 296.3, 315, 300.5), true, 'pulled 4.2 mm out → into the bleed');
+        assert.equal(P.bandReachOf(true, 296.3, 315, 312), true, 'pushed 3 mm in: still in the bleed');
+        assert.equal(P.bandReachOf(true, 296.3, 315, 310.5), false, 'pushed 4.5 mm in → back to the frame');
+        assert.equal(P.bandReachOf(false, 197, -5, 192), true, 'numbers left, far from the edge: a short pull is enough');
+        assert.equal(P.bandReachOf(false, 150, 150.4, 150.3), true, 'a frame next to the trim: half the way');
+        // hit-testing: only a drawn band (with a colour) is a target, in the bleed too
+        const fe = await frameOfDoc('end', { toEdge: true });
+        assert.equal(G.bandAt({ x: 312, y: 60 }, fe), 0, 'in the bleed');
+        assert.equal(G.bandAt({ x: 312, y: 60 }, g), null, 'beyond the frame without toEdge');
+        assert.equal(G.bandAt({ x: f.numberBand.x + 1, y: 60 }, g), 0);
+        assert.equal(G.bandAt({ x: f.numberBand.x - 1, y: 60 }, g), null);
+        const off = await frameOfDoc('end', { color: null });
+        assert.equal(G.bandAt({ x: f.numberBand.x + 1, y: 60 }, off), null, 'off: no band to hit');
+        // 14 days: frame 2 is mirrored, so its number side is the other one — the same value grows both
+        const two = await frameOfDoc('start', {}, 'fortnight');
+        assert.deepEqual(two.frames.map((x) => x.numberSide), ['start', 'end']);
+        const [t1, t2] = two.frames;
+        assert.equal(P.dragBandGrow(0, t1, 'end', 4), 4);
+        assert.equal(P.dragBandGrow(0, t2, 'start', -4), 4, 'the mirrored frame: its inner edge dragged left');
+    });
+
     t.test('weekday colours, time texts with the text or on their own', async () => {
         const doc = await makeDoc(load, { features: { timeChange: true, seasons: true } });
         const g = geo(doc, '2027-03-28');

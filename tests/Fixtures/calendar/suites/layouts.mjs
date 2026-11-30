@@ -293,9 +293,9 @@ export default async function (t, load) {
         assert.equal(E.partLabel('hol'), 'Svátek');
         assert.equal(E.PARTS.filter((p) => p.group === 'Číslo dne').length, 4);
         const design = { type: 'week', features: { ...DEFAULT_FEATURES }, layout: L.defaultLayout('photoLeft', PAGE, 5, ENV) };
-        assert.deepEqual(E.availableParts(design), ['num', 'numSat', 'numSun', 'numHol', 'day', 'name', 'hol', 'line', 'moon', 'icon']);
+        assert.deepEqual(E.availableParts(design), ['num', 'numSat', 'numSun', 'numHol', 'numBg', 'day', 'name', 'hol', 'line', 'moon', 'icon']);
         design.features = { ...design.features, moon: false, seasons: true, events: true, shifts: true, waste: true };
-        assert.deepEqual(E.availableParts(design), ['num', 'numSat', 'numSun', 'numHol', 'day', 'name', 'hol', 'line', 'time', 'ev', 'shift', 'waste', 'icon']);
+        assert.deepEqual(E.availableParts(design), ['num', 'numSat', 'numSun', 'numHol', 'numBg', 'day', 'name', 'hol', 'line', 'time', 'ev', 'shift', 'waste', 'icon']);
         assert.deepEqual(E.activeIconCategories(design), ['waste']);
         assert.deepEqual(E.addableIconCategories(design), ['ev', 'season']);
     });

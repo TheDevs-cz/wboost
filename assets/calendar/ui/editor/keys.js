@@ -3,7 +3,8 @@
 // `mountKeys(ctx): { destroy() }` — one `keydown` listener on `window` while the editor is mounted:
 //   arrows            move the selected element by `K.NUDGE` mm, with Shift by `K.NUDGE_BIG` mm; one
 //                     undo step per key press; never links, never snaps; nothing while a
-//                     Kalendárium part or Pozadí is selected
+//                     Kalendárium part or Pozadí is selected — except „Pozadí čísel“ (K5c): ← / →
+//                     move its inner edge by one slider step (Shift: 10 steps), one undo step each
 //   Esc               the open Nahrát layout menu → the part → the element → nothing
 //   Ctrl/⌘+Z          undo;  Ctrl/⌘+Shift+Z and Ctrl/⌘+Y  redo
 //   Delete, Backspace  deletes the selected OWN layer (K20; one undo step, so no confirm); built-in
@@ -12,8 +13,11 @@
 // is open — there the keys belong to the field or the dialog. Ctrl+S is NOT handled here: the
 // workspace controller owns it.
 
-import { K, bleedOf } from '../../model/defaults.js';
+import { K, LIMITS, bleedOf } from '../../model/defaults.js';
 import { nudge } from '../../editor/drag.js';
+import { dragBandGrow } from '../../editor/parts.js';
+import { setStyle } from '../controls/bind.js';
+import { stagePageOf } from '../../editor/stage-page.js';
 import { selectedBoxKey } from './overlay.js';
 import { isLayerKey, layerIdOf, removeLayer } from '../../model/layers.js';
 
@@ -66,6 +70,21 @@ export function mountKeys(ctx) {
         const arrow = ARROWS[key];
         if (!arrow) return;
         const selection = state.ui.selection;
+        if (selection && selection.el === 'cal' && selection.part === 'numBg') {
+            if (!arrow[0]) return;
+            const geometry = store.geometry(stagePageOf(state.doc, store.pages(), state.ui));
+            const frame = geometry && (geometry.frames.find((f) => f.index === (selection.frame || 0)) || geometry.frames[0]);
+            const numBg = design.layout.styles.cal.numBg;
+            if (!frame || !numBg.color) return;
+            event.preventDefault();
+            // the inner edge follows the arrow; in the middle → widens, ← narrows
+            const step = (event.shiftKey ? 10 : 1) * LIMITS.numBandGrow.step;
+            const edge = frame.numberSide === 'start' ? 'end' : frame.numberSide === 'end' ? 'start' : 'end';
+            const dx = (arrow[0] * step) / (frame.numberSide === 'middle' ? 2 : 1);
+            const grow = dragBandGrow(numBg.grow, frame, edge, dx);
+            if (grow !== numBg.grow) store.change((layout) => setStyle(layout, 'cal.numBg.grow', grow));
+            return;
+        }
         if (!selection || selection.part) return;
         const boxKey = selectedBoxKey(design, selection);
         if (!boxKey) return;

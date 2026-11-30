@@ -29,9 +29,19 @@
 //     (snaps back to its place within `K.PART_SNAP_BACK` unless Alt is held)
 //   - an icon cell bar changes `styles.cal.iconCellW`, a wrap bar `styles.hol.wrapWidth`; dragging a
 //     bar away from the middle of its zone makes it wider
+//
+// part `numBg` („Pozadí čísel“, K5c) — only while the band is on, in each frame:
+//   `.cal-bandsel` the dashed outline of the band (no pointer events)
+//   `[data-band-bar="inner"]` (`data-side` start|end = the left / right edge) on the inner edge —
+//     two with the numbers in the middle; drags `styles.cal.numBg.grow` (`dragBandGrow`: 0.5 mm
+//     steps, clamped like the slider and at the frame edge; one value for both 14-day frames)
+//   `[data-band-bar="outer"]` on the outer edge (not in the middle): snaps `cal.numBg.toEdge`
+//     between the frame edge and the page edge + bleed (`bandReachOf`: a pull of 4 mm flips it); `.fixed` (not draggable) while the frame
+//     itself reaches the trim — the band then runs into the bleed anyway
+//   `[data-band-bar="bottom"]` on the lower edge: snaps `cal.numBg.toBottom` the same way
 
-import { K, roundMm } from '../../model/defaults.js';
-import { defaultEventBox, dragPartOffset, resizeEventBox, resizeHolWrap, resizeIconCell } from '../../editor/parts.js';
+import { K, bleedOf, roundMm } from '../../model/defaults.js';
+import { bandEdgeLinked, bandReachOf, defaultEventBox, dragBandGrow, dragPartOffset, resizeEventBox, resizeHolWrap, resizeIconCell } from '../../editor/parts.js';
 import { setStyle } from '../controls/bind.js';
 import { h } from '../dom.js';
 
@@ -50,6 +60,7 @@ export function mountPartsOverlay(overlayRoot, ctx) {
     const boxes = [];
     const cells = [];
     const bars = [];
+    const bandBoxes = [];
     let last = { geometry: null, scale: 0, selection: null };
     let gesture = null;
 
@@ -147,22 +158,53 @@ export function mountPartsOverlay(overlayRoot, ctx) {
                 barSpecs.push({ kind: 'holwrap', side: 'end', frame, x: frame.holWrap.x + frame.holWrap.w, ...span });
             }
         }
+        // „Pozadí čísel“ (K5c)
+        const bandRects = [];
+        if (part === 'numBg') {
+            const design = store.getState().doc.design;
+            for (const frame of frames) {
+                const band = frame.numberBand;
+                if (!band || !frame.styles.cal.numBg.color) continue;
+                bandRects.push({ rect: band, frame });
+                const span = { y: band.y, h: band.h };
+                const left = { x: band.x, ...span };
+                const right = { x: band.x + band.w, ...span };
+                const side = frame.numberSide;
+                if (side !== 'end') barSpecs.push({ kind: side === 'start' ? 'bandedge' : 'bandgrow', side: 'start', frame, ...left });
+                if (side !== 'start') barSpecs.push({ kind: side === 'end' ? 'bandedge' : 'bandgrow', side: 'end', frame, ...right });
+                if (side === 'end') barSpecs.push({ kind: 'bandgrow', side: 'start', frame, ...left });
+                if (side === 'start') barSpecs.push({ kind: 'bandgrow', side: 'end', frame, ...right });
+                for (const spec of barSpecs) if (spec.frame === frame && spec.kind === 'bandedge') spec.fixed = bandEdgeLinked(frame, design.page.width);
+                barSpecs.push({ kind: 'bandbottom', side: 'bottom', frame, x: band.x, y: band.y + band.h, w: band.w, hz: true });
+            }
+        }
+        pool(bandBoxes, bandRects.length, () => h('span', { class: 'cal-bandsel', 'data-band-box': '' })).forEach((node, i) => {
+            place(node, bandRects[i].rect, scale);
+            node.dataset.frame = String(bandRects[i].frame.index);
+        });
+
+        const BAR_DATA = { iconcell: 'iconcellBar', holwrap: 'holwrapBar', bandgrow: 'bandBar', bandedge: 'bandBar', bandbottom: 'bandBar' };
+        const BAND_BAR = { bandgrow: 'inner', bandedge: 'outer', bandbottom: 'bottom' };
+        const BAR_TITLE = {
+            bandgrow: 'Táhněte — šířka pozadí čísel (Rozšíření)',
+            bandedge: 'Táhněte ven — pozadí čísel až do spadávky',
+            bandbottom: 'Táhněte dolů — pozadí čísel až do spadávky',
+        };
         pool(bars, barSpecs.length, makeBar).forEach((node, i) => {
             const spec = barSpecs[i];
             node.style.left = px(spec.x * scale);
             node.style.top = px(spec.y * scale);
-            node.style.height = px(spec.h * scale);
-            node.className = `cal-pbar cal-pbar-${spec.kind}`;
+            node.style.height = spec.hz ? '' : px(spec.h * scale);
+            node.style.width = spec.hz ? px(spec.w * scale) : '';
+            node.className = `cal-pbar cal-pbar-${spec.kind}${spec.hz ? ' hz' : ''}${spec.fixed ? ' fixed' : ''}`;
             node.dataset.kind = spec.kind;
             node.dataset.side = spec.side;
             node.dataset.frame = String(spec.frame.index);
-            if (spec.kind === 'iconcell') {
-                node.dataset.iconcellBar = spec.side;
-                delete node.dataset.holwrapBar;
-            } else {
-                node.dataset.holwrapBar = spec.side;
-                delete node.dataset.iconcellBar;
-            }
+            for (const key of new Set(Object.values(BAR_DATA))) delete node.dataset[key];
+            node.dataset[BAR_DATA[spec.kind]] = BAND_BAR[spec.kind] || spec.side;
+            if (spec.fixed) node.title = 'Kalendárium sahá k okraji stránky — pozadí čísel tu vede do spadávky samo';
+            else if (BAR_TITLE[spec.kind]) node.title = BAR_TITLE[spec.kind];
+            else node.removeAttribute('title');
         });
     }
 
@@ -194,6 +236,26 @@ export function mountPartsOverlay(overlayRoot, ctx) {
         } else if (g.kind === 'holwrap') {
             g.base = frame.holWrap.w;
             g.max = roundMm(frame.textColumn.w);
+        } else if (g.kind === 'bandgrow') {
+            g.base = layout.styles.cal.numBg.grow;
+            g.frame = frame;
+        } else if (g.kind === 'bandedge' || g.kind === 'bandbottom') {
+            // the outer edge of a frame on the trim is fixed: the press only must not move the block
+            if (node.classList.contains('fixed')) return;
+            const design = store.getState().doc.design;
+            const B = bleedOf(design.print);
+            const band = frame.numberBand;
+            g.base = g.kind === 'bandbottom' ? layout.styles.cal.numBg.toBottom : layout.styles.cal.numBg.toEdge;
+            if (g.kind === 'bandbottom') {
+                g.frameEdge = frame.box.y + frame.box.h;
+                g.pageEdge = design.page.height + B;
+                g.from = band.y + band.h;
+            } else {
+                const end = frame.numberSide === 'end';
+                g.frameEdge = end ? frame.box.x + frame.box.w : frame.box.x;
+                g.pageEdge = end ? design.page.width + B : -B;
+                g.from = end ? band.x + band.w : band.x;
+            }
         } else {
             return;
         }
@@ -225,6 +287,9 @@ export function mountPartsOverlay(overlayRoot, ctx) {
             else delete offsets.ev;
             return setStyle(layout, 'offsets', offsets);
         }
+        if (g.kind === 'bandgrow') return setStyle(layout, 'cal.numBg.grow', dragBandGrow(g.base, g.frame, g.side, dx));
+        if (g.kind === 'bandedge') return setStyle(layout, 'cal.numBg.toEdge', bandReachOf(g.base, g.frameEdge, g.pageEdge, g.from + dx));
+        if (g.kind === 'bandbottom') return setStyle(layout, 'cal.numBg.toBottom', bandReachOf(g.base, g.frameEdge, g.pageEdge, g.from + dy));
         // a bar dragged outwards makes its zone wider
         const wider = g.side === 'end' ? dx : -dx;
         if (g.kind === 'iconcell') return setStyle(layout, 'cal.iconCellW', resizeIconCell(g.base, g.cols, wider));
@@ -294,7 +359,7 @@ export function mountPartsOverlay(overlayRoot, ctx) {
         destroy() {
             cancel();
             unsubscribe();
-            for (const list of [boxes, cells, bars]) for (const node of list.splice(0)) node.remove();
+            for (const list of [boxes, cells, bars, bandBoxes]) for (const node of list.splice(0)) node.remove();
         },
     };
 }

@@ -44,6 +44,7 @@ export const K = Object.freeze({
     ROW_PAD: 5,
     NUM_GAP: 3,
     NUM_BAND_PAD: 2,
+    BAND_REACH_PULL: 4,
     ROW_SLACK: 2,
     COMPACT_BELOW: 11.8,
     COMPACT_BASE: 9.3,

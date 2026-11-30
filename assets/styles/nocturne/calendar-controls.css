@@ -156,7 +156,8 @@
      .cal-mph/.cal-mphc    one row per moon phase / season
      .cal-icgr/.cal-icmap/.cal-icset        icon layout picker, cell diagram, cell settings
      .cal-icadd/.cal-icmenu                 add button with its menu
-   Stage: .cal-evb (+ .cal-evbar-*) event box · .cal-icell icon cell · .cal-pbar side bar.
+   Stage: .cal-evb (+ .cal-evbar-*) event box · .cal-icell icon cell · .cal-pbar side bar
+   (.hz = a bar on a lower edge, .fixed = shown, not draggable) · .cal-bandsel the selected band.
    ========================================================================== */
 
 .cal-props-more { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
@@ -273,6 +274,15 @@
 .cal-pbar::before { content: ''; position: absolute; left: 5px; top: 0; bottom: 0; border-left: 1.5px dashed var(--lav); }
 .cal-pbar::after { content: ''; position: absolute; left: 2px; top: 50%; box-sizing: border-box; width: 7px; height: 22px; max-height: 60%; transform: translateY(-50%); border: 1.5px solid var(--lav); border-radius: 4px; background: #fff; }
 .cal-pbar:hover::before, .cal-pbar.drag::before { border-left-style: solid; }
+/* „Pozadí čísel“ (K5c): the band's outline, its edge bars (inner = width, outer / bottom = into the bleed) */
+.cal-ovl-parts > .cal-bandsel { position: absolute; z-index: 1; box-sizing: border-box; border: 1.5px dashed var(--lav); background: color-mix(in srgb, var(--lav) 10%, transparent); pointer-events: none; }
+.cal-pbar.hz { width: auto; height: 11px; margin-left: 0; margin-top: -5.5px; cursor: ns-resize; }
+.cal-pbar.hz::before { left: 0; right: 0; top: 5px; bottom: auto; border-left: 0; border-top: 1.5px dashed var(--lav); }
+.cal-pbar.hz::after { left: 50%; top: 2px; width: 22px; max-width: 60%; height: 7px; max-height: none; transform: translateX(-50%); }
+.cal-pbar.hz:hover::before, .cal-pbar.hz.drag::before { border-top-style: solid; }
+.cal-pbar.fixed { cursor: default; }
+.cal-pbar.fixed::after { display: none; }
+.cal-pbar.fixed::before, .cal-pbar.fixed:hover::before { border-left-style: dotted; opacity: .7; }
 
 @media (prefers-reduced-motion: reduce) {
     .cal-ordb > .i, .cal-icp { transition: none; }

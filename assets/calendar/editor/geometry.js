@@ -122,3 +122,13 @@ export function partAt(pt, geometry) {
     }
     return null;
 }
+
+/** Frame index whose „Pozadí čísel“ band (K5c; drawn only with a colour) contains the point, or null. */
+export function bandAt(pt, geometry) {
+    if (!geometry) return null;
+    for (const frame of geometry.frames) {
+        const band = frame.numberBand;
+        if (band && frame.styles.cal.numBg.color && containsPoint(band, pt)) return frame.index;
+    }
+    return null;
+}

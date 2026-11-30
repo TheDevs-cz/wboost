@@ -69,7 +69,7 @@ export function defaultStyles(env = {}) {
         specialPhoto: { effects: [] },
         cal: {
             bg: { color: null, opacity: 100 },
-            numBg: { color: null, opacity: 100, grow: 0 },
+            numBg: { color: null, opacity: 100, grow: 0, toEdge: false, toBottom: false },
             satColor: sat,
             sunColor: red,
             numberSide: 'end',
