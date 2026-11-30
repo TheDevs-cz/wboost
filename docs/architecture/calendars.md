@@ -102,7 +102,11 @@ order entries are the own layers (§ "Own layers").
   the step-4 tool Odpady („Nahrát ikonu“ / „Původní“, designer only: it is
   design and an `icon` upload; a client sees it read-only. Any kind has one,
   an own kind added in step 4 too. An uploaded SVG / PNG prints as uploaded,
-  never tinted by the kind's colour — K10a),
+  never tinted by the kind's colour — K10a. The step-4 panel of a kind that
+  is switched off (the seeded built-ins start off) still shows the card head
+  — icon, name, place — with the hint „Druh se v kalendáři nezobrazuje —
+  zapněte ho, aby šlo vybrat dny svozu.“; only the collection days wait for
+  the switch, and its chip says „vypnuto“ — K10c),
   `offsets[part]` (part nudges, mm), `ev.box` (the event box, **flow-anchored**:
   `x` from the text column's zone-side edge — so it needs no change when the
   layout is mirrored). A text style's `family` is exactly

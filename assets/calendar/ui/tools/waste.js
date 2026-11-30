@@ -13,7 +13,8 @@
 // `[data-waste-name]`, `[data-waste-place]`, `[data-waste-mode] button[data-value]`,
 // `[data-weekday="0…6"]`, `[data-waste-interval]`, `[data-waste-from]`, `[data-waste-to]`,
 // `[data-waste-total]`, `[data-date="<iso>"]` (month grid), `[data-month="1…12"][data-count]`,
-// `[data-waste-count]`, `[data-waste-clear]`, `[data-waste-remove]`, `[data-waste-icon]` (the kind's
+// `[data-waste-count]`, `[data-waste-clear]`, `[data-waste-remove]`, `[data-waste-off]` (the chip's
+// „vypnuto“), `[data-waste-off-hint]` (the panel of an off kind), `[data-waste-icon]` (the kind's
 // icon in the card head: an upload tile `label.cal-icp` with a file input for the designer, a plain
 // picture for the client), `[data-waste-icon-add]` (label of the same input), `[data-waste-icon-reset]`.
 //
@@ -83,8 +84,10 @@ export function mountWasteTool(root, ctx) {
     const tabsEl = h('div', { class: 'cal-wtab-list' });
     const tabs = keyedList(tabsEl, (id) => {
         let bin = h('span', { class: 'cal-bin', 'aria-hidden': 'true' });
-        const name = h('span');
-        const button = h('button', { type: 'button', role: 'tab', class: 'cal-wtab', 'data-waste-tab': id, onClick: () => select(id) }, bin, name);
+        const name = h('span', { class: 'cal-wtab-n' });
+        // „vypnuto“ (K10c): an off kind is not in the calendar — the chip says so, not only by dimming
+        const off = h('small', { class: 'cal-wtab-off', 'data-waste-off': '' }, 'vypnuto');
+        const button = h('button', { type: 'button', role: 'tab', class: 'cal-wtab', 'data-waste-tab': id, onClick: () => select(id) }, bin, name, off);
         button.update = (kind) => {
             const key = markKey(id, kind);
             if (button.dataset.mark !== key) {
@@ -96,6 +99,7 @@ export function mountWasteTool(root, ctx) {
             name.textContent = kind.name || 'Bez názvu';
             button.classList.toggle('on', id === selected);
             button.classList.toggle('off', !kind.on);
+            off.hidden = Boolean(kind.on);
             button.setAttribute('aria-selected', String(id === selected));
             button.tabIndex = id === selected ? 0 : -1;
         };
@@ -391,20 +395,36 @@ export function mountWasteTool(root, ctx) {
         };
     }
 
+    /**
+     * The panel of the selected kind. A kind that is off (the seeded built-ins start off) keeps its
+     * card head — icon („Nahrát ikonu“ / „Původní“), name, place — so it can be prepared before it is
+     * switched on (K10c: the panel used to show only the switch, so a built-in kind's icon could not
+     * be changed). Only the collection days wait for the switch; a hint under it says so. Selecting a
+     * chip never switches a kind on: the switch is right there.
+     */
     function buildPanel(id, kind) {
         const on = switchRow({ label: 'Zobrazovat v kalendáři', checked: kind.on, attrs: { 'data-waste-on': '' }, onChange: (checked) => put(id, { on: checked }) });
         const remove = h('button', { type: 'button', class: 'btn sm ghost danger', 'data-waste-remove': '', onClick: () => removeKind(id) }, icon('trash', 's16'), 'Odebrat druh');
         const head = h('div', { class: 'cal-wph' }, on, remove);
-        if (!kind.on) {
-            panelEl.replaceChildren(head);
-            return { update: (next) => on.setChecked(next.on) };
-        }
         const iconField = buildIcon(id);
         const title = kind.builtin ? h('b') : null;
         const name = kind.builtin
             ? null
             : textField({ value: kind.name, label: 'Název druhu odpadu', maxLength: 30, cls: 'cal-wnm', attrs: { 'data-waste-name': '' }, onInput: (value) => put(id, { name: value }) });
         const place = textField({ value: kind.place, placeholder: 'Místo svozu (nepovinné)', label: 'Místo svozu', maxLength: 40, cls: 'cal-wpl', attrs: { 'data-waste-place': '' }, onInput: (value) => put(id, { place: value }) });
+        const cardHead = h('div', { class: 'cal-wch' }, iconField.node, title, name, place);
+        const updateHead = (next) => {
+            on.setChecked(next.on);
+            iconField.update(next);
+            if (title) title.textContent = next.name;
+            if (name) name.setValue(next.name);
+            place.setValue(next.place);
+        };
+        if (!kind.on) {
+            const hint = h('p', { class: 'cap cal-woff', 'data-waste-off-hint': '' }, 'Druh se v kalendáři nezobrazuje — zapněte ho, aby šlo vybrat dny svozu.');
+            panelEl.replaceChildren(head, hint, h('div', { class: 'cal-wcard' }, cardHead));
+            return { update: updateHead };
+        }
         const mode = segmented({
             options: [
                 { value: 'rule', label: 'Pravidelně' },
@@ -416,14 +436,10 @@ export function mountWasteTool(root, ctx) {
             onChange: (value) => put(id, { mode: value }),
         });
         const body = kind.mode === 'dates' ? buildDates(id) : buildRule(id);
-        panelEl.replaceChildren(head, h('div', { class: 'cal-wcard' }, h('div', { class: 'cal-wch' }, iconField.node, title, name, place), mode, body.node));
+        panelEl.replaceChildren(head, h('div', { class: 'cal-wcard' }, cardHead, mode, body.node));
         return {
             update(next) {
-                on.setChecked(next.on);
-                iconField.update(next);
-                if (title) title.textContent = next.name;
-                if (name) name.setValue(next.name);
-                place.setValue(next.place);
+                updateHead(next);
                 mode.setValue(next.mode);
                 body.update(next);
             },

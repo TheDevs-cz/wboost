@@ -130,13 +130,15 @@ module.exports = {
             }, vzor);
             assert.deepEqual([answer.status, answer.type], [200, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
             assert.match(answer.disposition, /odpady-vzor-\d{4}\.xlsx/);
-            assert.deepEqual(await page.$$eval(`${M} [data-waste-tab]`, (els) => els.map((el) => el.textContent.trim())), ['Komunální odpad', 'Bio odpad', 'Plast', 'Papír']);
+            assert.deepEqual(await page.$$eval(`${M} [data-waste-tab] .cal-wtab-n`, (els) => els.map((el) => el.textContent.trim())), ['Komunální odpad', 'Bio odpad', 'Plast', 'Papír']);
             assert.deepEqual(await page.$$eval(`${M} [data-waste-add] option`, (els) => els.map((el) => el.textContent)), ['+ Přidat druh', 'Sklo', 'Vlastní druh…']);
         });
 
         await check('C4 Bio odpad every Thursday, weekly, 1 April – 30 November', async () => {
             await page.click(`${M} [data-waste-tab="bio"]`);
-            assert.equal(await exists(page, `${M} [data-weekday]`), false, 'a hidden kind shows only the switch');
+            assert.equal(await exists(page, `${M} [data-weekday]`), false, 'a hidden kind shows no collection days');
+            assert.equal(await page.$eval(`${M} [data-waste-off-hint]`, (el) => el.textContent), 'Druh se v kalendáři nezobrazuje — zapněte ho, aby šlo vybrat dny svozu.');
+            assert.equal(await page.$eval(`${M} [data-waste-tab="bio"] [data-waste-off]`, (el) => !el.hidden && el.textContent), 'vypnuto', 'K10c: the chip of an off kind says „vypnuto“');
             await page.click(`${M} label:has([data-waste-on])`);
             await page.waitForSelector(`${M} [data-weekday="3"]`);
             await page.click(`${M} [data-weekday="3"]`);
@@ -222,7 +224,7 @@ module.exports = {
             let kinds = (await h.state(page)).content.wasteKinds;
             const own = Object.keys(kinds).find((key) => kinds[key].builtin === null);
             assert.deepEqual([kinds[own].name, kinds[own].place, kinds[own].on, kinds.sklo.builtin], ['Textil', 'U hřiště', true, 'sklo']);
-            assert.equal(await page.$eval(`${M} [data-waste-tab="${own}"]`, (el) => el.textContent.trim()), 'Textil');
+            assert.equal(await page.$eval(`${M} [data-waste-tab="${own}"] .cal-wtab-n`, (el) => el.textContent.trim()), 'Textil');
             assert.equal(await page.evaluate(() => document.activeElement.matches('[data-waste-place]')), true, 'typing keeps the focus in the field');
             // dates + Vymazat vše on the custom kind
             await page.click(`${M} [data-waste-mode] button[data-value="dates"]`);
@@ -306,6 +308,67 @@ module.exports = {
             assert.match(String(again), /^[0-9a-f-]{36}$/);
             kept.wasteIcon = again;
             await h.shot(page, 'waste-icon-1440-dark');
+            await closeTool(page);
+        });
+
+        await check('K10c waste: a built-in kind that is OFF takes an own icon too (hint, „vypnuto“ chip); switched on, the icon shows in the tab and the day rows', async () => {
+            await openTool(page, 'waste');
+            const id = 'papir';
+            assert.equal((await h.state(page)).content.wasteKinds[id].on, false, 'Papír is still the seeded, switched-off kind');
+            await page.click(`${M} [data-waste-tab="${id}"]`);
+            await page.waitForSelector(`${M} [data-waste-off-hint]`);
+            assert.equal(await page.$eval(`${M} [data-waste-off-hint]`, (el) => el.offsetParent !== null && el.textContent), 'Druh se v kalendáři nezobrazuje — zapněte ho, aby šlo vybrat dny svozu.');
+            assert.equal(await page.$eval(`${M} [data-waste-tab="${id}"] [data-waste-off]`, (el) => !el.hidden && el.offsetParent !== null), true, 'the chip says „vypnuto“');
+            assert.equal(await exists(page, `${M} [data-waste-mode]`), false, 'no collection days while off');
+            assert.equal(await page.$eval(`${M} [data-waste-icon-add]`, (el) => el.offsetParent !== null && el.textContent.trim()), 'Nahrát ikonu', 'the icon row shows for an off kind');
+            assert.equal((await h.state(page)).content.wasteKinds[id].on, false, 'selecting the chip does not switch the kind on');
+            const file = path.join(os.tmpdir(), `wboost-e2e-waste-icon-off-${process.pid}.png`);
+            fs.writeFileSync(file, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR4nGM4YRNAEmIY1TCqYfhqAAA5l1QQO0NBsAAAAABJRU5ErkJggg==', 'base64'));
+            try {
+                const input = await page.$(`${M} label[data-waste-icon] input[type="file"]`);
+                await input.uploadFile(file);
+                await page.waitForFunction((sel, k) => document.querySelector(`${sel} [data-waste-tab="${k}"] .cal-bin.own img`), { timeout: 10000 }, M, id);
+            } finally {
+                fs.rmSync(file, { force: true });
+            }
+            let s = await h.state(page);
+            const asset = s.design.layout.styles.waste.kinds[id].icon;
+            assert.match(String(asset), /^[0-9a-f-]{36}$/);
+            assert.equal(s.content.wasteKinds[id].on, false, 'uploading does not switch it on');
+            assert.equal(await page.$eval(`${M} [data-waste-icon-reset]`, (el) => el.hidden), false, 'Původní is offered while off too');
+            await h.shot(page, 'waste-off-icon-1440-dark');
+            const theme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+            await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+            await sleep(500); // the theme transition
+            await h.shot(page, 'waste-off-icon-1440-light');
+            await page.evaluate((t) => (t ? document.documentElement.setAttribute('data-theme', t) : document.documentElement.removeAttribute('data-theme')), theme);
+            // switch it on: the hint and „vypnuto“ go, the days appear, the icon stays
+            await page.click(`${M} label:has([data-waste-on])`);
+            await page.waitForSelector(`${M} [data-waste-mode]`);
+            assert.equal(await exists(page, `${M} [data-waste-off-hint]`), false);
+            assert.equal(await page.$eval(`${M} [data-waste-tab="${id}"] [data-waste-off]`, (el) => el.hidden), true);
+            assert.equal(await page.$eval(`${M} [data-waste-tab="${id}"] img`, (el) => el.naturalWidth > 0), true, 'the tab shows the own icon');
+            assert.equal(await exists(page, `${M} label[data-waste-icon] img`), true, 'the card head shows the own icon');
+            await page.click(`${M} [data-waste-mode] button[data-value="dates"]`);
+            await page.waitForSelector(`${M} .cal-dpg`);
+            await page.click(`${M} [data-month="6"]`);
+            await page.click(`${M} [data-date="${isoOf(Y, 6, 9)}"]`);
+            const icons = await h.cal(page, (c, date) => {
+                for (const [index, p] of c.pages().entries()) {
+                    if (p.kind !== 'week') continue;
+                    const g = c.geometry(index);
+                    for (const frame of (g && g.frames) || []) for (const row of frame.rows) if (row.date === date) return row.info.icons.filter((i) => i.category === 'waste');
+                }
+                return null;
+            }, isoOf(Y, 6, 9));
+            assert.ok(icons && icons.some((i) => i.kindId === id && i.asset === asset), 'the day row carries the own icon');
+            // back to the seeded state for the import check below (the icon is design and stays)
+            await page.click(`${M} [data-date="${isoOf(Y, 6, 9)}"]`);
+            await page.click(`${M} [data-waste-mode] button[data-value="rule"]`);
+            await page.click(`${M} label:has([data-waste-on])`);
+            await page.waitForSelector(`${M} [data-waste-off-hint]`);
+            s = await h.state(page);
+            assert.deepEqual([s.content.wasteKinds[id].on, s.content.wasteKinds[id].mode, s.content.wasteKinds[id].dates], [false, 'rule', []]);
             await closeTool(page);
         });
 
@@ -606,7 +669,7 @@ module.exports = {
             await page.click(`${M} [data-waste-tab="bio"]`);
             assert.deepEqual([await value(page, `${M} [data-waste-from]`), await value(page, `${M} [data-waste-to]`)], [isoOf(Y, 4, 1), isoOf(Y, 11, 30)]);
             assert.deepEqual(await page.$$eval(`${M} [data-weekday][aria-pressed="true"]`, (els) => els.map((el) => el.dataset.weekday)), ['3']);
-            assert.equal(await page.$eval(`${M} [data-waste-tab="${kept.own}"]`, (el) => el.textContent.trim()), 'Textil');
+            assert.equal(await page.$eval(`${M} [data-waste-tab="${kept.own}"] .cal-wtab-n`, (el) => el.textContent.trim()), 'Textil');
             assert.equal(after.design.layout.styles.waste.kinds[kept.own].icon, kept.wasteIcon, 'K10a: the own icon is saved');
             await page.click(`${M} [data-waste-tab="${kept.own}"]`);
             await page.waitForFunction((sel) => { const img = document.querySelector(`${sel} label[data-waste-icon] img`); return img && img.naturalWidth > 0; }, { timeout: 8000 }, M);
@@ -766,6 +829,18 @@ module.exports = {
                             await phone.$eval(`${M} [data-waste-tab="plast"]`, (el) => el.click());
                             await sleep(100);
                             await h.shot(phone, `waste-dates-390-${theme}`);
+                            // K10c: an off kind (hint, „vypnuto“, the icon row) fits too — switched back on after
+                            await phone.$eval(`${M} label:has([data-waste-on])`, (el) => el.click());
+                            await phone.waitForSelector(`${M} [data-waste-off-hint]`);
+                            const fitOff = await phone.$eval(`${M} .modal-body`, (el) => {
+                                const wide = [...el.querySelectorAll('*')].filter((n) => n.getBoundingClientRect().right > window.innerWidth + 0.5 || n.getBoundingClientRect().left < -0.5);
+                                return { scroll: el.scrollWidth - el.clientWidth, wide: wide.slice(0, 3).map((n) => n.className || n.tagName) };
+                            });
+                            assert.ok(fitOff.scroll <= 1, `waste off: body scrolls sideways by ${fitOff.scroll}px`);
+                            assert.deepEqual(fitOff.wide, [], 'waste off: elements leave the screen');
+                            await h.shot(phone, `waste-off-390-${theme}`);
+                            await phone.$eval(`${M} label:has([data-waste-on])`, (el) => el.click());
+                            await phone.waitForSelector(`${M} [data-waste-mode]`);
                         }
                         // K10b: the import review fits the phone too (cancelled — nothing written)
                         const table = { waste: 'odpady-radky.xlsx', events: 'akce.xlsx' }[key];
