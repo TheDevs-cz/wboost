@@ -5,14 +5,18 @@ the Wantoo Design business portfolio) for **Advanced Access**, then switch it
 to Live. Technical background: `docs/architecture/social-publishing.md`,
 dashboard setup: `docs/instagram-setup.md`.
 
+**Status (2026-12-02): submitted for App Review** (submission 2000956104579517,
+all five permissions below; Meta says most reviews take up to 20 days).
+Business Verification of Wantoo Design passed the same day.
+
 ## Before submitting (checklist)
 
-- [ ] **Business Verification** of Wantoo Design: submitted 2026-11-27, "Probíhá kontrola" (about 2 working days).
-- [ ] **Tech provider**: on the app dashboard, the box "Staňte se poskytovatelem technické podpory".
+- [x] **Business Verification** of Wantoo Design: the first attempt (2026-11-27) was declined without a stated reason. Passed 2026-12-02: Meta matched the public business-register record (website `https://www.wantoo.cz/`), and the connection was confirmed with a code sent to info@wantoo.cz. Use the `www` address: the bare `wantoo.cz` had a stale AAAA record pointing at the old Savana hosting.
+- [x] **Tech provider**: on the app dashboard, the box "Staňte se poskytovatelem technické podpory".
 - [x] **Privacy policy** (`https://wboost.cz/ochrana-osobnich-udaju`) covers Meta data, including an English paragraph (2026-11-27).
 - [x] **App settings → Basic**: privacy policy URL, terms URL, data deletion URL, app domain. Also add a 1024 × 1024 **app icon** and a **category** if missing.
-- [ ] **Testing**: every permission needs ≥ 1 successful API call in the last 30 days (Testing page). Real publishes from wboost.cz count. Publish once to Instagram and once to Facebook within 30 days before submitting, then wait up to 24 h for the counters.
-- [ ] **Screencasts** recorded (scripts below).
+- [x] **Testing**: every permission needs ≥ 1 successful API call in the last 30 days (Testing page). Real publishes from wboost.cz count. Publish once to Instagram and once to Facebook within 30 days before submitting, then wait up to 24 h for the counters.
+- [x] **Screencasts** recorded (scripts below).
 
 ## Permissions to request (Advanced Access)
 
