@@ -31,7 +31,7 @@
 //     Pozadí) are hit and selected, a selected built-in is dropped. A selected own layer that is
 //     not on the page shown moves the stage to the first page it is on (`showLayerOnStage`).
 
-import { K, bleedOf } from '../../model/defaults.js';
+import { K, bleedOf, roundMm } from '../../model/defaults.js';
 import { boxKeysOf, frameOfBox, isElementVisible, linkBoxKeys, visibleBoxKeys } from '../../model/elements.js';
 import { isBuiltInEditable, stagePageChoices, stagePageOf } from '../../editor/stage-page.js';
 import { isLayerKey } from '../../model/layers.js';
@@ -53,6 +53,8 @@ const HINT_BAND = 'Táhněte za vnitřní okraj (šířka, šipky ← →) · vn
 const STACKED = '(max-width: 960px)';
 // parts whose offset falls back to the offset of Ikony until they get their own (§E.6.8)
 const FOLLOWS_ICON = ['waste', 'moon'];
+// the parts drawn in the icon zone: with Ikony selected a press on any of them moves the zone (K26)
+const ICON_PARTS = ['icon', 'waste', 'moon'];
 // the parts a click on the band reaches through to the band (K5c)
 const NUMBER_PARTS = ['num', 'numSat', 'numSun', 'numHol'];
 const UI_KEYS = ['selection', 'zoom', 'guides', 'panelCollapsed', 'stagePage'];
@@ -78,6 +80,26 @@ function chromeMarkup(page, B, id) {
         `<rect x="0" y="0" width="${W}" height="${H}" fill="none" stroke="#D9486A" stroke-width="1" stroke-dasharray="5 4" vector-effect="non-scaling-stroke" data-chrome="trim"/>` +
         '</svg>'
     );
+}
+
+/**
+ * The icon zone under a point (K26): `{ frame }` when it lies on an icon (bins and the moon included,
+ * wherever their own offset put them) or in an icon cell — in row mode (compact rows) anywhere in
+ * the zone of a row — else null.
+ */
+function iconZoneAt(pt, geometry) {
+    if (!geometry) return null;
+    const hit = partAt(pt, geometry);
+    if (hit && ICON_PARTS.includes(hit.part)) return { frame: hit.frame };
+    for (const frame of geometry.frames) {
+        const zone = frame.iconZone;
+        if (!zone) continue;
+        for (const row of frame.rows) {
+            const inCell = row.iconCells.length ? row.iconCells.some((cell) => containsPoint(cell, pt)) : containsPoint({ x: zone.x, y: row.y, w: zone.w, h: row.h }, pt);
+            if (inCell) return { frame: frame.index };
+        }
+    }
+    return null;
 }
 
 let instances = 0;
@@ -366,7 +388,11 @@ export function mountStage(root, ctx, opts = {}) {
         if (calWasSelected && target.el === 'cal') {
             // a press on the selected part moves that part in every row; anything else moves the block
             const hit = partAt(pt, store.geometry(sample));
-            if (selection.part && hit && hit.part === selection.part) {
+            // with Ikony selected the whole icon zone moves, bins and moon included (K26)
+            const zoneHit = selection.part === 'icon' ? iconZoneAt(pt, store.geometry(sample)) : null;
+            if (zoneHit) {
+                gesture = { ...base, kind: 'part', part: 'icon', frame: zoneHit.frame, calWasSelected };
+            } else if (selection.part && hit && hit.part === selection.part) {
                 gesture = { ...base, kind: 'part', part: hit.part, frame: hit.frame, calWasSelected };
             } else {
                 gesture = { ...base, kind: 'move', key: inside ? selectedKey : boxKeyOfTarget(design, target), calWasSelected };
@@ -402,6 +428,9 @@ export function mountStage(root, ctx, opts = {}) {
             const offsets = design.layout.styles.offsets;
             g.startOffset = offsets[g.part] || (FOLLOWS_ICON.includes(g.part) && offsets.icon) || null;
             g.keepZero = FOLLOWS_ICON.includes(g.part) && Boolean(offsets.icon);
+            // the zone of Ikony (K26) takes along the bins / moon that were moved on their own: they
+            // keep their place relative to the zone
+            g.followers = g.part === 'icon' ? Object.fromEntries(FOLLOWS_ICON.filter((part) => offsets[part]).map((part) => [part, offsets[part]])) : {};
             const geometry = store.geometry(sample);
             const frame = geometry ? geometry.frames.find((f) => f.index === g.frame) : null;
             g.mirrored = Boolean(frame && frame.mirrored);
@@ -462,6 +491,9 @@ export function mountStage(root, ctx, opts = {}) {
                 const offsets = { ...layout.styles.offsets };
                 if (offset) offsets[g.part] = offset;
                 else delete offsets[g.part];
+                const s = g.startOffset || { x: 0, y: 0 };
+                const o = offset || { x: 0, y: 0 };
+                for (const [part, start] of Object.entries(g.followers || {})) offsets[part] = { x: roundMm(start.x + o.x - s.x), y: roundMm(start.y + o.y - s.y) };
                 return { ...layout, styles: { ...layout.styles, offsets } };
             });
             return;
@@ -566,6 +598,11 @@ export function mountStage(root, ctx, opts = {}) {
         const sel = state.ui.selection;
         if (sel && sel.part === 'numBg' && bandAt(pointOf(event), store.geometry(sample)) !== null) {
             canvas.style.cursor = '';
+            return;
+        }
+        // Ikony selected: the icons and their cells can be grabbed (K26)
+        if (sel && sel.el === 'cal' && sel.part === 'icon' && iconZoneAt(pointOf(event), store.geometry(sample))) {
+            canvas.style.cursor = 'grab';
             return;
         }
         canvas.style.cursor = onSelected || (target && target.el !== 'bg') ? 'move' : '';

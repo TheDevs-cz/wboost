@@ -1310,6 +1310,22 @@ Waste rhythms follow ISO week parity (so they shift across a 53-week year).
   `keydown` / `keyup`, next to the Esc cancel). A resize ignores Shift. The
   hints of the element and the part say „Shift = jen vodorovně / svisle · Alt =
   bez přichytávání“. e2e: `editor-move` K30.
+- **The icon zone is grabbed with Ikony selected** (K26, `ui/editor/stage.js`
+  `iconZoneAt`): while Vrstvy › Kalendárium › Ikony is the selection, a press
+  on any icon (`partAt` answers `icon`, `waste` or `moon`), on an icon cell
+  (`row.iconCells`) or — in a packed row — anywhere in the zone of that row
+  drags `offsets.icon` (the part gesture, Shift / Alt / Esc as for every part)
+  instead of moving the block; the pointer shows `grab` there (the two cell
+  bars `[data-iconcell-bar]` at the zone's edges lie over the outer icons and
+  win there — at the fit scale of a 14-day page that is most of an outer
+  bin). A bin or moon
+  moved on its own (`offsets.waste` / `offsets.moon`) moves along by the same
+  delta in the same live update, so it keeps its place in the zone. With
+  Odpady / Fáze měsíce selected a bin / the moon still drags its own offset
+  (`FOLLOWS_ICON`: it starts from `offsets.icon` when it has none). The
+  numeric „Posun“ X / Y of Ikony is the panel's (`props-kal.js`). e2e:
+  `editor-parts` K26 (incl. the designers' 14-day set-up: grid 4, icons 3 mm
+  in 2 mm cells, a stored `offsets.moon`).
 - **Link** ("Propojit prvky", `link.js`, handoff §7 is authoritative): only a
   *resize* links; a visible neighbour whose edge coincides (≤ 0.15 mm,
   collinear is enough) with a moved edge of A follows by being **resized,

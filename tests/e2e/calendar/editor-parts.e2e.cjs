@@ -38,9 +38,25 @@ function assertShift(before, after, dx, dy, label) {
 
 const firstRect = (rects) => rects[Object.keys(rects)[0]];
 
+/** One drawn item (a single bin, the moon…) of a part — `partRects` are unions, whose centre may lie on another icon. */
+const itemRect = (page, h, part, frame = 0, nth = 0) =>
+    h.cal(
+        page,
+        (c, key, f, n) => {
+            for (const row of c.geometry().frames[f].rows) {
+                const items = (row.items || []).filter((i) => i.part === key);
+                if (items.length > n) return items[n].rect;
+            }
+            return null;
+        },
+        part,
+        frame,
+        nth,
+    );
+
 module.exports = {
     name: 'editor-parts',
-    checks: ['E14', '14-day frames'],
+    checks: ['E14', 'K26', '14-day frames'],
     async run({ page, h, check }) {
         const created = [];
         let cal = null;
@@ -141,6 +157,90 @@ module.exports = {
             assert.deepEqual(await offsets(page, h), { numSat: { x: -5, y: 0 } });
         });
 
+        await check('K26 with Ikony selected a press on a bin, the moon or an icon cell moves the whole icon zone; with Odpady selected a bin drag moves the bins only', async () => {
+            await e.restore(page, h, cal.design);
+            const days = await h.cal(page, (c) => c.pages().find((p) => p.kind === 'week').week.days);
+            const kind = (name, builtin, pos) => ({ builtin, name, on: true, place: '', mode: 'rule', weekdays: [0, 1, 2, 3, 4, 5, 6], interval: 'w', from: `${cal.design.year - 1}-12-01`, to: null, dates: [], pos });
+            await page.waitForNetworkIdle({ idleTime: 200, timeout: 8000 }).catch(() => null);
+            await h.seed(page, { design: { features: { ...cal.design.features, waste: true, moon: true }, step: 3 }, content: [{ c: 'wasteKinds', id: 'bio', v: kind('Bio odpad', 'bio', 0) }, { c: 'wasteKinds', id: 'plast', v: kind('Plast', 'plast', 1) }] });
+            await page.waitForSelector('.cal-ws[data-cal-shown-step="3"]', { timeout: 10000 });
+            assert.ok(days.length === 7);
+            const boxes = await e.allBoxes(page, h);
+            const bins = await partRects(page, h, 'waste');
+            const moons = await partRects(page, h, 'moon');
+            const nums = await partRects(page, h, 'num');
+            assert.equal(Object.keys(bins).length, 7, 'a bin in every row');
+            assert.ok(Object.keys(moons).length >= 1, 'the sample week has a moon phase');
+
+            // Odpady selected: a bin drag writes offsets.waste, the moon stays
+            await page.click('[data-layer="cal"]');
+            await page.click('[data-part-row="waste"]');
+            let from = e.centre(await itemRect(page, h, 'waste'));
+            await h.dragMm(page, from, { x: from.x - 2, y: from.y + 1 });
+            assert.deepEqual(await offsets(page, h), { waste: { x: -2, y: 1 } }, 'Odpady: the bins only');
+            assert.deepEqual(await e.selection(page, h), { el: 'cal', frame: 0, part: 'waste' });
+            assertShift(bins, await partRects(page, h, 'waste'), -2, 1, 'bins');
+            assertShift(moons, await partRects(page, h, 'moon'), 0, 0, 'moon stays');
+            await e.pressMod(page, 'z');
+            assert.deepEqual(await offsets(page, h), {});
+
+            // Ikony selected: a press on a bin moves offsets.icon — bins and moon follow, the block stays
+            await page.click('[data-layer="cal"]');
+            await page.click('[data-part-row="icon"]');
+            assert.deepEqual(await e.selection(page, h), { el: 'cal', frame: 0, part: 'icon' });
+            const cursorAt = async (pt) => {
+                const c = await h.cal(page, (k, q) => k.toClient(q.x, q.y), pt);
+                await page.mouse.move(c.x, c.y);
+                return page.$eval('.cal-cv', (el) => el.style.cursor);
+            };
+            assert.equal(await cursorAt(from), 'grab', 'grab cursor over a bin with Ikony selected');
+            assert.notEqual(await cursorAt(e.centre(firstRect(nums))), 'grab', 'no grab cursor over a number');
+            await h.dragMm(page, from, { x: from.x - 3, y: from.y });
+            assert.deepEqual(await offsets(page, h), { icon: { x: -3, y: 0 } }, 'Ikony: the zone');
+            assert.deepEqual(await e.selection(page, h), { el: 'cal', frame: 0, part: 'icon' }, 'Ikony stays selected');
+            e.assertBoxes(await e.allBoxes(page, h), boxes, 'the Kalendárium did not move');
+            assertShift(bins, await partRects(page, h, 'waste'), -3, 0, 'bins follow');
+            assertShift(moons, await partRects(page, h, 'moon'), -3, 0, 'moon follows');
+            assertShift(nums, await partRects(page, h, 'num'), 0, 0, 'numbers stay');
+            // a press on the moon and one on an icon cell move the zone further
+            const moon = e.centre(await itemRect(page, h, 'moon'));
+            // (2 mm: a shorter move may stay under the 3 px click threshold at a small fit scale)
+            await h.dragMm(page, moon, { x: moon.x, y: moon.y - 2 });
+            assert.deepEqual(await offsets(page, h), { icon: { x: -3, y: -2 } }, 'moon press');
+            const cell = await h.cal(page, (c) => c.geometry().frames[0].rows[0].iconCells.slice(-1)[0] || null);
+            if (cell) {
+                const at = { x: cell.x + cell.w / 2, y: cell.y + cell.h / 2 };
+                await h.dragMm(page, at, { x: at.x + 2, y: at.y });
+                assert.deepEqual(await offsets(page, h), { icon: { x: -1, y: -2 } }, 'icon cell press');
+            }
+            // a moon moved on its own (the designers' calendar stores offsets.moon) travels with the zone
+            await page.click('[data-part-row="moon"]');
+            const moonNow = e.centre(await itemRect(page, h, 'moon'));
+            await h.dragMm(page, moonNow, { x: moonNow.x + 1.5, y: moonNow.y + 0.5 });
+            const own = (await offsets(page, h)).moon;
+            assert.ok(own, 'the moon has its own offset');
+            await page.click('[data-part-row="icon"]');
+            const before = await offsets(page, h);
+            const moonsBefore = await partRects(page, h, 'moon');
+            const pressAt = e.centre(await itemRect(page, h, 'waste'));
+            await h.dragMm(page, pressAt, { x: pressAt.x - 2, y: pressAt.y });
+            const after = await offsets(page, h);
+            assert.deepEqual(after.icon, { x: before.icon.x - 2, y: before.icon.y }, 'the zone moved');
+            assert.deepEqual(after.moon, { x: Math.round((own.x - 2) * 10) / 10, y: own.y }, 'the own moon offset moved along');
+            assertShift(moonsBefore, await partRects(page, h, 'moon'), -2, 0, 'the moved moon follows the zone');
+            await e.pressMod(page, 'z');
+            await e.pressMod(page, 'z');
+            // Shift keeps it on one axis (K30) for parts too
+            const bin = e.centre(await itemRect(page, h, 'waste'));
+            await h.dragMm(page, bin, { x: bin.x + 4, y: bin.y + 1.5 }, { shift: true });
+            assert.equal((await offsets(page, h)).icon.y, -2, 'Shift: y kept');
+            assert.equal((await offsets(page, h)).icon.x, cell ? 3 : 1, 'Shift: x moved');
+            await h.save(page);
+            await h.reload(page);
+            assert.ok((await offsets(page, h)).icon, 'after reload');
+            assert.equal((await offsets(page, h)).waste, undefined);
+        });
+
         await check('14 dní: each frame is selected on its own, the part is highlighted in both, an offset is mirrored in the second frame', async () => {
             const two = await e.newCalendar(page, h, { type: 'fortnight' });
             created.push(two.id);
@@ -187,6 +287,42 @@ module.exports = {
             await h.save(page);
             await h.reload(page);
             assert.deepEqual(await offsets(page, h), { name: { x: 2, y: 1 } });
+        });
+
+        await check('K26 the designers\' set-up (14 days, grid 4, icons 3 mm in 2 mm cells, the moon moved on its own): Odpady selected, a bin dragged in either week writes offsets.waste', async () => {
+            const two = await e.newCalendar(page, h, { type: 'fortnight' });
+            created.push(two.id);
+            const layout = JSON.parse(JSON.stringify((await h.state(page)).design.layout));
+            Object.assign(layout.styles.cal, { iconGrid: '4', iconSize: 3, iconCellW: 2 });
+            layout.styles.icons.order = ['waste', 'moon'];
+            layout.styles.offsets = { moon: { x: 1.1, y: -1.2 } };
+            const kind = (name, builtin, pos) => ({ builtin, name, on: true, place: '', mode: 'rule', weekdays: [0, 1, 2, 3, 4, 5, 6], interval: 'w', from: `${two.design.year - 1}-12-01`, to: null, dates: [], pos });
+            await page.waitForNetworkIdle({ idleTime: 200, timeout: 8000 }).catch(() => null);
+            await h.seed(page, { design: { layout, features: { ...two.design.features, waste: true, moon: true }, step: 3 }, content: [{ c: 'wasteKinds', id: 'bio', v: kind('Bio odpad', 'bio', 0) }, { c: 'wasteKinds', id: 'plast', v: kind('Plast', 'plast', 1) }, { c: 'wasteKinds', id: 'papir', v: kind('Papír', 'papir', 2) }] });
+            await page.waitForSelector('.cal-ws[data-cal-shown-step="3"]', { timeout: 10000 });
+            const bins2 = await partRects(page, h, 'waste', 1);
+            assert.equal(Object.keys(bins2).length, 7, 'bins in the second week');
+            await page.click('[data-layer="cal"]');
+            await page.click('[data-part-row="waste"]');
+            const bin = e.centre(await itemRect(page, h, 'waste', 1));
+            // 3 mm: a 14-day page is small on the stage, a shorter move may stay under the 3 px click threshold
+            await h.dragMm(page, bin, { x: bin.x + 3, y: bin.y + 1 });
+            const mirrored = await h.cal(page, (c) => Boolean(c.geometry().frames[1].mirrored));
+            assert.deepEqual(await offsets(page, h), { moon: { x: 1.1, y: -1.2 }, waste: { x: mirrored ? -3 : 3, y: 1 } }, 'a bin in the second week: offsets.waste in flow terms, the moon untouched');
+            const left = e.centre(await itemRect(page, h, 'waste', 0));
+            await h.dragMm(page, left, { x: left.x + 3, y: left.y });
+            assert.deepEqual((await offsets(page, h)).waste, { x: mirrored ? 0 : 6, y: 1 }, 'and in the first week');
+            assert.deepEqual(await e.selection(page, h), { el: 'cal', frame: 0, part: 'waste' });
+            // Ikony: the whole zone, the own moon offset along
+            await page.click('[data-part-row="icon"]');
+            // a middle bin: at the fit scale of a 14-day page the bars at the zone's edges
+            // (`[data-iconcell-bar]`, they resize the cells) lie over the outer bins
+            const grab = e.centre(await itemRect(page, h, 'waste', 0, 1));
+            await h.dragMm(page, grab, { x: grab.x - 3, y: grab.y });
+            const after = await offsets(page, h);
+            assert.deepEqual(after.icon, { x: -3, y: 0 });
+            assert.deepEqual(after.moon, { x: -1.9, y: -1.2 }, 'the moon keeps its place in the zone');
+            assert.deepEqual(after.waste, { x: mirrored ? -3 : 3, y: 1 }, 'the bins too');
         });
 
         for (const id of created) await h.deleteCalendar(page, id);
