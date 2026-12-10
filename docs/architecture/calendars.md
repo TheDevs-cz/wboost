@@ -2737,8 +2737,9 @@ Deliberately not built (handoff §2), with the room left for them:
   not a canvas), more than one photo per page, per-group columns or tables
   with more than label + value, hyphenation, a separate logo for the cover,
   the municipality's crest as an own asset (the style's logo is used).
-- **Gallery as a photo source** — uploads are from disk only; a calendar asset
-  is not a gallery `FileUpload`.
+- **Gallery as a photo source** — built (K14 P2, „Z galerie“ copies the picture
+  into a calendar asset); a calendar asset is still not a gallery `FileUpload`,
+  so a later change in the gallery does not reach the calendar.
 - **Page size UI**, an **asset sweeper** (unreferenced uploads — also the only
   way a calendar that reached the 2 GB client cap could get room again), **client
   autosave** (explicit save can lose work on mobile browsers that skip
