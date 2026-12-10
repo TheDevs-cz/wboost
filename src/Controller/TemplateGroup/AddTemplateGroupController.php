@@ -14,7 +14,6 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use WBoost\Web\Entity\TemplateVariant;
 use WBoost\Web\Entity\Project;
-use WBoost\Web\Entity\User;
 use WBoost\Web\Exceptions\TemplateVariantNotFound;
 use WBoost\Web\FormData\TemplateVariantFormData;
 use WBoost\Web\FormData\TemplateGroupFormData;
@@ -36,8 +35,7 @@ final class AddTemplateGroupController extends AbstractController
     }
 
     #[Route(path: '/project/{projectId}/add-template-group', name: 'add_template_group')]
-    #[IsGranted(User::ROLE_DESIGNER)]
-    #[IsGranted(ProjectVoter::EDIT, 'project')]
+    #[IsGranted(ProjectVoter::DESIGN, 'project')]
     public function __invoke(
         #[MapEntity(id: 'projectId')]
         Project $project,

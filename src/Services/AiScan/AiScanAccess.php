@@ -41,7 +41,7 @@ final readonly class AiScanAccess
             return false;
         }
 
-        return $this->security->isGrantedForUser($user, ProjectVoter::EDIT, $project);
+        return $this->security->isGrantedForUser($user, ProjectVoter::DESIGN, $project);
     }
 
     public function canStart(User $user, Project $project): bool
@@ -59,7 +59,7 @@ final readonly class AiScanAccess
             return true;
         }
 
-        return $this->security->isGrantedForUser($user, ProjectVoter::EDIT, $scan->project);
+        return $this->security->isGrantedForUser($user, ProjectVoter::DESIGN, $scan->project);
     }
 
     /**
@@ -69,7 +69,7 @@ final readonly class AiScanAccess
      */
     public function canSeeProjectScans(User $user, Project $project): bool
     {
-        return $this->isAdmin($user) || $this->security->isGrantedForUser($user, ProjectVoter::EDIT, $project);
+        return $this->isAdmin($user) || $this->security->isGrantedForUser($user, ProjectVoter::DESIGN, $project);
     }
 
     private function isAdmin(User $user): bool

@@ -45,11 +45,7 @@ final class TemplateCategoryVoter extends Voter
             return true;
         }
 
-        // Organising templates is part of designing them (TemplateVoter::EDIT).
-        if (!$this->security->isGranted(User::ROLE_DESIGNER)) {
-            return false;
-        }
-
-        return $subject->project->owner === $user;
+        // Organising templates is part of designing them (ProjectVoter::DESIGN).
+        return $this->security->isGranted(ProjectVoter::DESIGN, $subject->project);
     }
 }

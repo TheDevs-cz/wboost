@@ -7,13 +7,13 @@
 {% block page_lead %}Online manuály značky — logotypy, barvy, písma a stránky s mockupy. Barevné verze loga se vytvoří samy z nahraných logotypů.{% endblock %}
 
 {% block title_actions %}
-    {% if is_granted('ROLE_DESIGNER') %}
+    {% if is_granted('project_design', project) %}
         <a href="{{ path('add_manual', {'id': project.id}) }}" class="btn btn-primary">{{ icon('plus', 's16') }}Nový manuál</a>
     {% endif %}
 {% endblock %}
 
 {% block mobile_primary_action %}
-    {% if is_granted('ROLE_DESIGNER') %}
+    {% if is_granted('project_design', project) %}
         <a href="{{ path('add_manual', {'id': project.id}) }}" class="btn btn-primary icon" aria-label="Nový manuál">{{ icon('plus') }}</a>
     {% endif %}
 {% endblock %}
@@ -31,7 +31,7 @@
             <span class="ico-c">{{ icon('book') }}</span>
             <h2>Projekt zatím nemá žádný manuál</h2>
             <p>Manuál shrne logotypy, barvy a písma značky na jedné online adrese, kterou můžete poslat klientovi.</p>
-            {% if is_granted('ROLE_DESIGNER') %}
+            {% if is_granted('project_design', project) %}
                 <a href="{{ path('add_manual', {'id': project.id}) }}" class="btn btn-primary btn-sm">{{ icon('plus', 's16') }}Vytvořit první manuál</a>
             {% endif %}
         </div>

@@ -62,17 +62,20 @@ expects is missing from the list, the connection lacks its scope: re-authorize
 (OAuth) or mint a new token (PAT). Scopes cannot be edited on an existing token.
 
 Authorisation is scope **∩** what the account itself may do. Notably: designing
-(and `create_template`) requires the **designer role** and *owning* the project,
-or an admin account. A client account (no role — even when it is the project's
-owner) and a project merely shared with the user grant viewing, rendering and
-exporting, but `set_design` and `preview_design` refuse with a message saying
-exactly that.
+(`set_design`, `preview_design`, `create_template`, `manage_document`,
+`set_print_setup`), `upload_font`, creating a calendar and AI scan
+(`scan_design`) require the **designer role** and *owning* the project, or an
+admin account. A client account (no role — even when it is the project's
+owner) and a project merely shared with the user grant viewing, rendering,
+filling and exporting (a calendar opens in its client role: content and export);
+the design tools refuse with a message saying exactly that. Uploading pictures
+(`upload_image`) stays open to everyone who sees the project.
 
 ---
 
 ## `get_context(skillVersion?)`
 
-`skillVersion`: the version your wboost skill states (`"0.22.0"`); omit it when
+`skillVersion`: the version your wboost skill states (`"0.22.1"`); omit it when
 you have no wboost skill. Changes nothing. Returns:
 
 ```jsonc
@@ -96,7 +99,7 @@ you have no wboost skill. Changes nothing. Returns:
     }]
   }],
   "skill": {                                        // the version check — see SKILL.md
-    "latestVersion": "0.22.0", "installedVersion",   // null when no skillVersion was sent
+    "latestVersion": "0.22.1", "installedVersion",   // null when no skillVersion was sent
     "status",                                       // "current" | "outdated" | "unknown"
     "message", "whatsNew",                          // null when current; tell the user once
     "updateClaudeCode", "updateClaudeAi"            // the update routes; null when current
@@ -368,7 +371,8 @@ picture uploaded here can.
 
 ## `upload_font(projectId, fontBase64, filename)`
 
-Scope `templates:design`; you must be able to edit the project. Adds a TTF,
+Scope `templates:design`; needs the designer role and owning the project (or
+an admin account). Adds a TTF,
 OTF or WOFF (not WOFF2) to the project's fonts, filed under the family the
 file's name table declares. A **variable font** (`fvar` axes) is expanded into
 one static face per named instance — exactly as if each cut had been uploaded
@@ -506,8 +510,8 @@ The actions:
 - `create`: `projectId`, `name`, `dimension` — either `{unit: "mm"|"cm"|"px",
   unitWidth, unitHeight, bleedMm?, cropMarks?}` or `{preset: "4:5"|"9:16"}`
   (`1:1` is retired — send px 1080 × 1080) — and `templateIds?` (each needs a
-  variant of exactly that size). Needs the designer role and the right to
-  edit the project. For mm / cm include `bleedMm` + `cropMarks` (below).
+  variant of exactly that size). Needs the designer role and owning the
+  project (or an admin account). For mm / cm include `bleedMm` + `cropMarks` (below).
 - `rename`: `documentId`, `name?`, `categoryId?` (`find_templates`
   `templates[].categoryId`; `""` removes it).
 - `set_pages`: `documentId`, `templateIds` (the whole ordered list).

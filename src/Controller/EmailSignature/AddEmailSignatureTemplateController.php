@@ -28,7 +28,7 @@ final class AddEmailSignatureTemplateController extends AbstractController
     }
 
     #[Route(path: '/project/{id}/add-email-signature-template', name: 'add_email_signature_template')]
-    #[IsGranted(ProjectVoter::EDIT, 'project')]
+    #[IsGranted(ProjectVoter::DESIGN, 'project')]
     public function __invoke(
         #[CurrentUser] UserInterface $user,
         Request $request,

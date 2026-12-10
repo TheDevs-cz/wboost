@@ -45,7 +45,7 @@ final class UploadFontController extends AbstractController
     }
 
     #[Route(path: '/project/{id}/fonts/upload', name: 'upload_font', methods: ['POST'])]
-    #[IsGranted(ProjectVoter::EDIT, 'project')]
+    #[IsGranted(ProjectVoter::DESIGN, 'project')]
     public function __invoke(Project $project, Request $request): JsonResponse
     {
         $data = new UploadFontFormData();

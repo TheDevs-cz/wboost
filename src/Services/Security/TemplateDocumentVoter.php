@@ -54,10 +54,6 @@ final class TemplateDocumentVoter extends Voter
             return $this->security->isGranted(ProjectVoter::VIEW, $subject->project);
         }
 
-        if (!$this->security->isGranted(User::ROLE_DESIGNER)) {
-            return false;
-        }
-
-        return $subject->project->owner === $user;
+        return $this->security->isGranted(ProjectVoter::DESIGN, $subject->project);
     }
 }

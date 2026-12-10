@@ -39,7 +39,7 @@ final readonly class AiScanExtension
     {
         $user = $this->security->getUser();
 
-        if (!$user instanceof User || !$this->security->isGranted(ProjectVoter::EDIT, $project)) {
+        if (!$user instanceof User || !$this->security->isGranted(ProjectVoter::DESIGN, $project)) {
             return null;
         }
 

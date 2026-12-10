@@ -92,24 +92,44 @@ editing is BLOCKED for group-created variants —
 `variant->group !== null` (a single-variant edit would be clobbered by the
 next group save). Authorisation: `TemplateGroupVoter` — **`VIEW`** (fill,
 fill-preview, export, placeholder upload) delegates to `ProjectVoter::VIEW`
-(admin, owner, any shared user); **`EDIT`** (group editor, add-dimension)
-stays a designer/owner/admin tool.
+(admin, owner, any shared user); **`EDIT`** (group editor, add-dimension,
+remove-dimension) stays a designer/owner/admin tool.
 
-**Who may design (2026-12-10).** Designing is a designer tool everywhere in
-the module, decided in ONE place — the voters: `TemplateVoter` /
-`TemplateVariantVoter` / `TemplateCategoryVoter` **EDIT** (and ADD) = admin, or
-`ROLE_DESIGNER` owning the project — the `TemplateGroupVoter` /
-`TemplateDocumentVoter` rule. **VIEW** (fill, export, drafts, export history) =
-admin, owner or any shared user. A client — no role, even when marked as the
-project's OWNER (the admin decides who is a designer) — only fills and
-exports. Twig asks the same voters (`template_edit`, `template_variant_edit`),
-so the UI follows. Only routes with no template to vote on carry
-`#[IsGranted(User::ROLE_DESIGNER)]` beside `ProjectVoter::EDIT`: `add_template`,
-`add_template_category`, `template_categories`, `sort_templates`,
-`sort_template_categories` (+ the group / document create routes), and the MCP
-`create_template` (refusal `designer_only`). The "Nová šablona" dialog stays
-open to project editors for its AI sken card (admin-entitled per project); its
-blank / synchronized / document cards are designer-only.
+**Removing a format (2026-12-10).** The group editor's rail button
+„Rozměry“ opens a dialog (`#groupDimensionsModal` in
+`template_group_editor.html.twig`) listing the group's member variants: a row's
+trash icon unfolds an inline confirm whose `<form>` POSTs
+`delete_template_group_dimension`
+(`/template-group/{groupId}/variant/{variantId}/delete`,
+`DeleteTemplateGroupDimensionController`: `TemplateGroupVoter::EDIT` +
+`ProjectVoter::EDIT`, CSRF id `delete_template_group_dimension`, 404 for a
+variant that is not a member — a manually added variant on the grouped
+template is not a format of the group). It dispatches the plain
+`DeleteTemplateVariant` (export history cascades, social posts are unlinked,
+a document page is refused) and redirects back to the editor. Removing the
+LAST format is allowed: the group stays and the editor shows its empty state;
+„Přidat rozměr“ then recreates a blank design. The dialog's delete buttons
+and its „Přidat rozměr“ link go through `editor-chrome#navigate` (unsaved
+work guard). Web-only — no MCP tool deletes a format.
+
+**Who may design (2026-12-10).** Designing is a designer tool, decided in ONE
+place — `ProjectVoter::DESIGN` (`project_design`) = admin, or `ROLE_DESIGNER`
+owning the project. `TemplateVoter` / `TemplateVariantVoter` /
+`TemplateCategoryVoter` / `TemplateGroupVoter` / `TemplateDocumentVoter`
+**EDIT** (and ADD) delegate to it; the create / organise routes with no
+template to vote on (`add_template`, `add_template_category`,
+`template_categories`, `sort_templates`, `sort_template_categories`, the group /
+document create routes, MCP `create_template` → `designer_only`) ask it
+directly. **VIEW** (fill, export, drafts, export history) = admin, owner or any
+shared user. A client — no role, even when marked as the project's OWNER (the
+admin decides who is a designer) — only fills and exports; twig asks the same
+voters (`template_edit`, `project_design`), so the UI follows, and the whole
+"Nová šablona" dialog (AI sken card included) is designer-only. The same
+DESIGN gate covers the rest of "managing" a project — fonts, palette,
+manuals, calendars (a roleless owner gets the calendar's client role), AI scan,
+e-mail signature templates, project rename / delete. `ProjectVoter::EDIT`
+(owner, admin) stays for what a client does himself: the gallery, social
+accounts, weekly menus, people's e-mail signatures, switching a module on.
 
 **Duplicating ("Duplikovat", `copy_template` → `CopyTemplateHandler`).** A deep,
 unaffiliated clone — nothing links the copy back to its source (name gets

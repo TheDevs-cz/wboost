@@ -4,7 +4,7 @@
    search + filter chips (projects_filter_controller). #}
 {% set is_own = project.owner.id.equals(app.user.id) %}
 {% set is_shared = not is_own and project.getUserSharingLevel(app.user) is not null %}
-{% set can_edit = is_granted('project_edit', project) %}
+{% set can_edit = is_granted('project_design', project) %}
 {% set can_share = is_granted('ROLE_ADMIN') %}
 {% set avatar = avatars[project.id.toString] ?? null %}
 {% set card_facts = facts[project.id.toString] ?? null %}

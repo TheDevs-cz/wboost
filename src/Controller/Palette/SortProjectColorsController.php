@@ -31,7 +31,7 @@ final class SortProjectColorsController extends AbstractController
     }
 
     #[Route(path: '/project/{id}/paleta/poradi', name: 'project_palette_sort', methods: ['POST'])]
-    #[IsGranted(ProjectVoter::EDIT, 'project')]
+    #[IsGranted(ProjectVoter::DESIGN, 'project')]
     public function __invoke(Project $project, Request $request): Response
     {
         /** @var mixed $data */

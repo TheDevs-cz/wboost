@@ -28,7 +28,7 @@ final class AddManualController extends AbstractController
     }
 
     #[Route(path: '/project/{id}/add-manual', name: 'add_manual')]
-    #[IsGranted(ProjectVoter::EDIT, 'project')]
+    #[IsGranted(ProjectVoter::DESIGN, 'project')]
     public function __invoke(
         #[CurrentUser] UserInterface $user,
         Request $request,

@@ -29,7 +29,7 @@ final class AddFontFaceController extends AbstractController
     }
 
     #[Route(path: '/project/{id}/add-font-face', name: 'add_font_face')]
-    #[IsGranted(ProjectVoter::EDIT, 'project')]
+    #[IsGranted(ProjectVoter::DESIGN, 'project')]
     public function __invoke(
         Request $request,
         Project $project,

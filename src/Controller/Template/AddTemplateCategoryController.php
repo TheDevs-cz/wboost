@@ -13,7 +13,6 @@ use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use WBoost\Web\Entity\Project;
-use WBoost\Web\Entity\User;
 use WBoost\Web\FormData\TemplateCategoryFormData;
 use WBoost\Web\FormType\TemplateCategoryFormType;
 use WBoost\Web\Message\Template\AddTemplateCategory;
@@ -27,8 +26,7 @@ final class AddTemplateCategoryController extends AbstractController
     }
 
     #[Route(path: '/project/{id}/add-template-category', name: 'add_template_category')]
-    #[IsGranted(User::ROLE_DESIGNER)]
-    #[IsGranted(ProjectVoter::EDIT, 'project')]
+    #[IsGranted(ProjectVoter::DESIGN, 'project')]
     public function __invoke(
         #[CurrentUser] UserInterface $user,
         Request $request,

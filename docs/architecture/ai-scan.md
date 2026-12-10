@@ -368,11 +368,15 @@ is refused by `AiScanUpload` before the scanner sees it).
 `AiScanAccess`, exposed as `AiScanVoter::START` (on a `Project`) and
 `AiScanVoter::USE` (on an `AiScan`):
 
-- **start** — an admin, or an editor of a project with `aiScanEnabled` (an
+- **start** — an admin, or a designer of a project with `aiScanEnabled` (an
   admin only while `admin_only`), and the mode is `on`;
-- **use** — an admin, the requester, or any editor of the scan's project —
+- **use** — an admin, the requester, or any designer of the scan's project —
   independent of the entitlement, of `admin_only` and of the mode, so switching
   any of them never strands a scan.
+
+"Editor" / "designer" here = `ProjectVoter::DESIGN` (2026-12-10): `ROLE_DESIGNER`
+owning the project. A client — an owner without a role — sees nothing of AI
+scan (no card, no strip, no access request), like a read-only member.
 
 | Route | Check |
 |---|---|
@@ -380,11 +384,11 @@ is refused by `AiScanUpload` before the scanner sees it).
 | `POST /ai-scan/{id}/retry`, `/continue` | USE + entitled (a new start) |
 | `GET /ai-scan/{id}`, `/proposal`, `/image/{which}`; `POST /ai-scan/{id}/cancel`, `/discard`, `/fix`, `/preview`, `/pictures`, `/accept`, `/rating`, `/seen` | USE |
 | `GET /ai-scans/mine` | the caller's own scans |
-| `GET /project/{projectId}/ai-scans`, `/ai-scan/entry` | `AiScanAccess::canSeeProjectScans()` — an admin or a project editor; a read-only member gets 403 |
+| `GET /project/{projectId}/ai-scans`, `/ai-scan/entry` | `AiScanAccess::canSeeProjectScans()` — an admin or a project designer; a client or read-only member gets 403 |
 | `GET /project/{projectId}/sablony/z-obrazku` (`ai_scan_new`, the wizard's page) | `canSeeProjectScans()` (403), then the entitlement — without it a redirect to the template list |
 | `GET /project/{projectId}/sablony/z-obrazku/{scanId}` (`ai_scan_page`) | USE; 404 for a scan of another project |
 | `GET /project/{projectId}/sablony/historie-skenu` (`ai_scan_history`) | `canSeeProjectScans()`; the project needs the module Šablony OR Kalendáře (neither → „Objevte další moduly“) |
-| `POST /project/{projectId}/ai-scan/access-request` | `ProjectVoter::EDIT` (the handler refuses whoever can already start scans there) |
+| `POST /project/{projectId}/ai-scan/access-request` | `ProjectVoter::DESIGN` (the handler refuses whoever can already start scans there) |
 | `GET /admin/ai-scan/access-requests`, `POST /admin/ai-scan/access-request/{id}/{approve\|dismiss}` | `ROLE_ADMIN` |
 | `POST /project/{projectId}/ai-scan/entitlement` | `ROLE_ADMIN` + session CSRF token `project_ai_scan` |
 | `GET /admin/usage` (tab "AI skeny"; query `ai_scan`, `ai_project`, `ai_page`), `POST /admin/ai-scan/runtime` (`admin_ai_scan_runtime`) | `ROLE_ADMIN`; the POST + session CSRF token `admin_ai_scan_runtime` |

@@ -54,7 +54,7 @@ file. Each page carries its `variantId` — `describe_variant`,
     marks (`dimension.bleedMm: 3, cropMarks: true`). Without `bleedMm` a
     print document gets the default 5 mm and no crop marks. px has no
     bleed. `{"preset": "1:1"}` is retired — send px 1080 × 1080. Creating
-    a document needs the designer role and the right to edit the project.
+    a document needs the designer role and owning the project.
   - `rename`: name and / or category.
   - `set_pages`: the WHOLE ordered list; detaching keeps the template.
   - `add_page`: a blank page; its `variantId` is in the answer, design it with

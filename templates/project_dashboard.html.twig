@@ -15,7 +15,7 @@
 
 {% block page_title_row %}
     {% set avatar = project_avatar(project) %}
-    {% set can_edit = is_granted('project_edit', project) %}
+    {% set can_edit = is_granted('project_design', project) %}
     {% set can_share = is_granted('ROLE_ADMIN') %}
     <a href="{{ path('projects') }}" class="back">{{ icon('arrow-left', 's16') }}Všechny projekty</a>
     <header class="dhead">
@@ -61,7 +61,7 @@
 
 {% block content %}
     {% set project_module = enum('WBoost\\Web\\Value\\ProjectModule') %}
-    {% set can_edit_project = is_granted('project_edit', project) %}
+    {% set can_edit_project = is_granted('project_design', project) %}
 
     <div class="pd" data-controller="project-tiles">
         {# Palette (F7 P2): the project palette — first 12 colours in palette

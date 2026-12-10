@@ -835,8 +835,8 @@ values in `Value/Calendar/`, everything else in `Services/Calendar/`.
 
 | Role | Who | Resolved by |
 |---|---|---|
-| designer | `ProjectVoter::EDIT` (owner, admin) | `CalendarAccess::forUser` → `CalendarActor::designer` |
-| client (member) | a logged-in user with only `VIEW` (project shared) — client mode *inside the app shell*, `/calendar/{id}/…` endpoints, never learns the token | `CalendarAccess::forUser` → `client` |
+| designer | `ProjectVoter::DESIGN` (`ROLE_DESIGNER` owning the project, admin) | `CalendarAccess::forUser` → `CalendarActor::designer` |
+| client (member) | a logged-in user with only `VIEW` (project shared), or an owner without a role (2026-12-10) — client mode *inside the app shell*, `/calendar/{id}/…` endpoints, never learns the token | `CalendarAccess::forUser` → `client` |
 | client (link) | anonymous holder of `/k/{token}` | `CalendarAccess::forToken` → `client` |
 
 `CalendarVoter` (`calendar_view` / `calendar_edit`) delegates to the project.

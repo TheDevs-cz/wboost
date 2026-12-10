@@ -10,7 +10,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use WBoost\Web\Entity\Project;
-use WBoost\Web\Entity\User;
 use WBoost\Web\Query\GetTemplates;
 use WBoost\Web\Services\Security\ProjectVoter;
 
@@ -27,8 +26,7 @@ final class TemplateGroupFromTemplateController extends AbstractController
     }
 
     #[Route(path: '/project/{projectId}/template-groups/from-template', name: 'template_group_from_template')]
-    #[IsGranted(User::ROLE_DESIGNER)]
-    #[IsGranted(ProjectVoter::EDIT, 'project')]
+    #[IsGranted(ProjectVoter::DESIGN, 'project')]
     public function __invoke(
         #[MapEntity(id: 'projectId')]
         Project $project,

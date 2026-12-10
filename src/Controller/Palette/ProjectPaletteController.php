@@ -81,7 +81,7 @@ final class ProjectPaletteController extends AbstractController
             'template_usage' => $project->hasModule(ProjectModule::Templates)
                 ? $this->getPaletteTemplateUsage->forProject($project->id)
                 : new PaletteTemplateUsage(),
-            'duplicates' => $this->isGranted(ProjectVoter::EDIT, $project) ? self::duplicates($colors, $usage) : [],
+            'duplicates' => $this->isGranted(ProjectVoter::DESIGN, $project) ? self::duplicates($colors, $usage) : [],
         ]);
     }
 

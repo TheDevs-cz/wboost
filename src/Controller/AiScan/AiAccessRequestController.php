@@ -47,7 +47,7 @@ final class AiAccessRequestController extends AbstractController
     }
 
     #[Route(path: '/project/{projectId}/ai-scan/access-request', name: 'ai_scan_access_request', requirements: ['projectId' => '[0-9a-fA-F-]{36}'], methods: ['POST'])]
-    #[IsGranted(ProjectVoter::EDIT, 'project')]
+    #[IsGranted(ProjectVoter::DESIGN, 'project')]
     public function request(
         #[MapEntity(id: 'projectId')]
         Project $project,

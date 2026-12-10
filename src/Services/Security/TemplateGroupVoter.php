@@ -54,14 +54,6 @@ final class TemplateGroupVoter extends Voter
             return $this->security->isGranted(ProjectVoter::VIEW, $subject->project);
         }
 
-        if (!$this->security->isGranted(User::ROLE_DESIGNER)) {
-            return false;
-        }
-
-        if ($subject->project->owner === $user) {
-            return true;
-        }
-
-        return false;
+        return $this->security->isGranted(ProjectVoter::DESIGN, $subject->project);
     }
 }

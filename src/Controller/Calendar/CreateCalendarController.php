@@ -32,7 +32,7 @@ final class CreateCalendarController extends AbstractController
     }
 
     #[Route(path: '/project/{projectId}/calendars/create', name: 'calendar_create', methods: ['POST'])]
-    #[IsGranted(ProjectVoter::EDIT, 'project')]
+    #[IsGranted(ProjectVoter::DESIGN, 'project')]
     public function __invoke(
         #[MapEntity(id: 'projectId')]
         Project $project,

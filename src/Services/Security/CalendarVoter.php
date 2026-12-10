@@ -44,7 +44,7 @@ final class CalendarVoter extends Voter
         }
 
         return $this->security->isGranted(
-            $attribute === self::EDIT ? ProjectVoter::EDIT : ProjectVoter::VIEW,
+            $attribute === self::EDIT ? ProjectVoter::DESIGN : ProjectVoter::VIEW,
             $subject->project,
         );
     }

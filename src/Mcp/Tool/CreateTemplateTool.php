@@ -12,7 +12,6 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use WBoost\Web\Entity\Project;
-use WBoost\Web\Entity\User;
 use WBoost\Web\Entity\TemplateCategory;
 use WBoost\Web\Exceptions\InvalidPrintSetup;
 use WBoost\Web\Exceptions\ProjectNotFound;
@@ -46,8 +45,8 @@ use WBoost\Web\Value\TemplateDimension;
  *
  * ## Access
  *
- * The web controller's gate: {@see ProjectVoter::EDIT} AND `ROLE_DESIGNER`
- * (an admin passes both) — creating a template is a designer tool, as groups
+ * The web controller's gate: {@see ProjectVoter::DESIGN} — `ROLE_DESIGNER`
+ * owning the project (an admin passes) — creating a template is a designer tool, as groups
  * and documents are; a client owning the project fills and exports what the
  * designer made. A project the account cannot even VIEW answers exactly like
  * a nonexistent id (no id-probing oracle); one it can view but not edit gets
@@ -221,7 +220,7 @@ readonly final class CreateTemplateTool
 
         // Creating a template is a designer tool (the web's add_template
         // gate) — a client owning the project fills and exports instead.
-        if (!$this->security->isGranted(User::ROLE_DESIGNER)) {
+        if (!$this->security->isGranted(ProjectVoter::DESIGN, $project)) {
             throw new ToolCallException(sprintf(
                 'designer_only: creating a template in project %s needs the designer role (or an admin account); this account can fill and export the project\'s templates but not create new ones. Nothing was created — ask a designer of the project.',
                 $projectId,

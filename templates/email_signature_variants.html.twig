@@ -9,7 +9,7 @@
 
 {% block title_actions %}
     <button type="button" class="btn btn-tertiary" data-bs-toggle="modal" data-bs-target="#demo-template-{{ email_template.id }}">{{ icon('mail', 's16') }}Vyzkoušet v e-mailu</button>
-    {% if is_granted('ROLE_DESIGNER') %}
+    {% if is_granted('email_signature_template_edit', email_template) %}
         <a href="{{ path('email_signature_template_editor', {'id': email_template.id}) }}" class="btn btn-tertiary">{{ icon('template', 's16') }}Editor šablony</a>
     {% endif %}
     <a href="{{ path('add_email_signature_variant', {'id': email_template.id}) }}" class="btn btn-primary">{{ icon('plus', 's16') }}Nová varianta</a>

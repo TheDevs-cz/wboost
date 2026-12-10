@@ -39,7 +39,7 @@ use WBoost\Web\Services\SocialNetwork\PlaceholderImageUploader;
  * that finds a cut missing (the case that motivated this tool: a variable
  * Inter registered as "Inter Regular" only) can fix it without leaving the
  * conversation. Additive only — nothing is replaced or deleted. Gate =
- * {@see ProjectVoter::EDIT}, the web upload's gate. base64 only, never a URL
+ * {@see ProjectVoter::DESIGN}, the web upload's gate. base64 only, never a URL
  * (see {@see UploadImageTool} for why).
  */
 #[McpToolScope(McpScope::TemplatesDesign)]
@@ -247,7 +247,7 @@ readonly final class UploadFontTool
             throw $notFound;
         }
 
-        if (!$this->security->isGranted(ProjectVoter::EDIT, $project)) {
+        if (!$this->security->isGranted(ProjectVoter::DESIGN, $project)) {
             throw $notFound;
         }
 

@@ -13,7 +13,6 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use WBoost\Web\Entity\Project;
-use WBoost\Web\Entity\User;
 use WBoost\Web\FormData\TemplateDocumentFormData;
 use WBoost\Web\FormType\TemplateDocumentFormType;
 use WBoost\Web\Message\TemplateDocument\CreateTemplateDocument;
@@ -35,8 +34,7 @@ final class AddTemplateDocumentController extends AbstractController
     }
 
     #[Route(path: '/project/{projectId}/add-template-document', name: 'add_template_document')]
-    #[IsGranted(ProjectVoter::EDIT, 'project')]
-    #[IsGranted(User::ROLE_DESIGNER)]
+    #[IsGranted(ProjectVoter::DESIGN, 'project')]
     public function __invoke(
         #[MapEntity(id: 'projectId')]
         Project $project,

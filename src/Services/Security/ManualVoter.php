@@ -45,6 +45,11 @@ final class ManualVoter extends Voter
             return true;
         }
 
+        // Changing it is managing the project: designers only (ProjectVoter::DESIGN).
+        if ($attribute === self::EDIT) {
+            return $this->security->isGranted(ProjectVoter::DESIGN, $subject->project);
+        }
+
         if ($subject->project->owner === $user) {
             return true;
         }

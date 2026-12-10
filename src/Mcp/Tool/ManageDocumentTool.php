@@ -12,7 +12,6 @@ use Ramsey\Uuid\UuidInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
-use WBoost\Web\Entity\User;
 use WBoost\Web\Exceptions\InvalidPrintSetup;
 use WBoost\Web\Exceptions\InvalidTemplateDocumentChange;
 use WBoost\Web\Exceptions\ProjectNotFound;
@@ -167,7 +166,7 @@ readonly final class ManageDocumentTool
             throw new ToolCallException(sprintf('No project with id %s exists, or this account cannot see it.', $projectId));
         }
 
-        if (!$this->security->isGranted(ProjectVoter::EDIT, $project) || !$this->security->isGranted(User::ROLE_DESIGNER)) {
+        if (!$this->security->isGranted(ProjectVoter::DESIGN, $project)) {
             throw new ToolCallException('Creating documents is a designer tool of the project owner.');
         }
 

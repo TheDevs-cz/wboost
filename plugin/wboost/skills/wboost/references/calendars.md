@@ -92,7 +92,7 @@ Design rules:
 - **Look.** `render_calendar_page` draws what is stored with the real fonts.
   Call it after layout, style and content changes; act on `warnings[]`.
 - **Designer only.** With `role: "client"` (project only shared with the
-  account) every design call is refused with `designer_only`; content of the
+  account, or an account without the designer role) every design call is refused with `designer_only`; content of the
   client collections and photo uploads still work.
 - **PDF.** `manage_calendar` `export_pdf` with `variant: "print"` (every page
   with the bleed and crop marks the calendar's print settings switch on,
@@ -136,8 +136,9 @@ Design rules:
   item is `unchanged`.
 - **It is recorded.** Every real change adds a Czech line to the calendar's
   "Historie" under your role — the answer returns them in `recorded[]`.
-- **Role.** `get_calendar` `role` is `designer` (the account may edit the
-  project) or `client` (the project is only shared with it). A client may write
+- **Role.** `get_calendar` `role` is `designer` (the designer role and owning the
+  project, or an admin) or `client` (the project is only shared with it, or the
+  account has no designer role). A client may write
   only `writableCollections`; anything else is refused with `designer_only`.
 - **Switched-off features are stored, not printed.** `get_calendar`
   `features` says what the calendar shows (`events`, `waste`, `shifts`, …). An

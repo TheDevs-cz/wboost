@@ -45,6 +45,11 @@ final class ManualFontVoter extends Voter
             return true;
         }
 
+        // Changing it is managing the project: designers only (ProjectVoter::DESIGN).
+        if ($attribute === self::EDIT) {
+            return $this->security->isGranted(ProjectVoter::DESIGN, $subject->manual->project);
+        }
+
         return $subject->manual->project->owner === $user;
     }
 }

@@ -61,7 +61,7 @@
                                 <div class="dropdown tp-mb">
                                     <button type="button" class="btn btn-ghost icon xs" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Možnosti varianty {{ variant.dimension.label }}">{{ icon('more', 's16') }}</button>
                                     <div class="dropdown-menu dropdown-menu-end">
-                                        {% if variant.group and is_granted('ROLE_DESIGNER') %}
+                                        {% if variant.group and is_granted('template_edit', template) %}
                                             <a href="{{ path('template_group_editor', {'groupId': variant.group.id}) }}" class="dropdown-item">{{ icon('layers', 's16') }}Upravit ve skupině</a>
                                         {% elseif editable %}
                                             <a href="{{ path('template_variant_editor', {'variantId': variant.id}) }}" class="dropdown-item">{{ icon('edit', 's16') }}Upravit design</a>

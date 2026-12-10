@@ -46,7 +46,7 @@ final class EditProjectColorController extends AbstractController
         ProjectColor $color,
         Request $request,
     ): Response {
-        $this->denyAccessUnlessGranted(ProjectVoter::EDIT, $color->project);
+        $this->denyAccessUnlessGranted(ProjectVoter::DESIGN, $color->project);
 
         if (!$this->isCsrfTokenValid(ProjectPaletteController::CSRF_TOKEN_ID, $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');

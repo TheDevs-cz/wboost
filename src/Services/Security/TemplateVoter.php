@@ -56,13 +56,8 @@ final class TemplateVoter extends Voter
                 || $subject->project->getUserSharingLevel($user) !== null;
         }
 
-        // Creating & editing the design is a designer tool — the
-        // TemplateGroupVoter / TemplateDocumentVoter rule: ROLE_DESIGNER *and*
-        // owning the project. A client (no role) only fills and exports.
-        if (!$this->security->isGranted(User::ROLE_DESIGNER)) {
-            return false;
-        }
-
-        return $subject->project->owner === $user;
+        // Creating & editing the design: ROLE_DESIGNER owning the project
+        // (ProjectVoter::DESIGN). A client (no role) only fills and exports.
+        return $this->security->isGranted(ProjectVoter::DESIGN, $subject->project);
     }
 }

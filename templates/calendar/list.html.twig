@@ -13,7 +13,7 @@
 #}
 
 {% set active_menu_item = 'calendars' %}
-{% set can_edit = is_granted('project_edit', project) %}
+{% set can_edit = is_granted('project_design', project) %}
 
 {% block title %}Kalendáře{% endblock %}
 {% block title_count %}{{ cards|length > 0 ? cards|length : '' }}{% endblock %}

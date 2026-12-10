@@ -35,10 +35,10 @@ use WBoost\Web\Mcp\Response\SkillVersionResponse;
  */
 final class SkillRelease
 {
-    public const string VERSION = '0.22.0';
+    public const string VERSION = '0.22.1';
 
     /** One or two lines: what the CURRENT version adds over the previous one. */
-    public const string WHATS_NEW = 'Calendars: `set_calendar_layout` boxes take `locked` (the designer\'s padlock — keep it), own lines a width `profile` (uniform / both / start / end); the reference lists `lines.last`, `cal.numBg` and the icon-zone keys. Templates (0.21.0): a gradient-filled shape with `userColor` is recolourable — the picked colour replaces every stop\'s colour, each keeps its opacity.';
+    public const string WHATS_NEW = 'Access: a client account (no role, even as the project owner) only fills and exports — `upload_font`, creating a calendar (`manage_calendar` create) and AI scan (`scan_design`) now need the designer role too, like designing templates. 0.22.0 — Calendars: `set_calendar_layout` boxes take `locked` (the designer\'s padlock — keep it), own lines a width `profile` (uniform / both / start / end); the reference lists `lines.last`, `cal.numBg` and the icon-zone keys. Templates (0.21.0): a gradient-filled shape with `userColor` is recolourable — the picked colour replaces every stop\'s colour, each keeps its opacity.';
 
     /** A stable download of the latest released skill folder, built by `.github/workflows/plugin-release.yml`. */
     public const string ZIP_URL = 'https://github.com/TheDevs-cz/wboost/releases/latest/download/wboost-skill.zip';

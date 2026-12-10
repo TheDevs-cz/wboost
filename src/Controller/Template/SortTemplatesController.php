@@ -12,7 +12,6 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use WBoost\Web\Entity\Project;
-use WBoost\Web\Entity\User;
 use WBoost\Web\Message\Template\SortTemplates;
 use WBoost\Web\Services\Security\ProjectVoter;
 
@@ -24,8 +23,7 @@ final class SortTemplatesController extends AbstractController
     }
 
     #[Route(path: '/sort-templates/{projectId}', name: 'sort_templates')]
-    #[IsGranted(User::ROLE_DESIGNER)]
-    #[IsGranted(ProjectVoter::EDIT, 'project')]
+    #[IsGranted(ProjectVoter::DESIGN, 'project')]
     public function __invoke(
         #[MapEntity(id: 'projectId')]
         Project $project,

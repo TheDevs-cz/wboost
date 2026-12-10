@@ -22,7 +22,7 @@
     dialog (pick the colour that stays, preview per choice).
 #}
 
-{% set can_edit = is_granted(constant('WBoost\\Web\\Services\\Security\\ProjectVoter::EDIT'), project) %}
+{% set can_edit = is_granted(constant('WBoost\\Web\\Services\\Security\\ProjectVoter::DESIGN'), project) %}
 {% set no_cmyk = colors|filter(c => c.cmyk is null)|length %}
 
 {% block page_lead %}Barvy značky pro manuály, šablony a tisk. {{ can_edit ? 'Změny se ukládají samy.' : 'Specifikuje je grafik.' }}{% endblock %}

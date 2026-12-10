@@ -3,7 +3,7 @@
 {% block title %}Fonty{% endblock %}
 {% set active_menu_item = 'fonts' %}
 
-{% set can_upload = is_granted(constant('WBoost\\Web\\Services\\Security\\ProjectVoter::EDIT'), project) %}
+{% set can_upload = is_granted(constant('WBoost\\Web\\Services\\Security\\ProjectVoter::DESIGN'), project) %}
 {% set cut_count = fonts|reduce((carry, f) => carry + f.faces|length, 0) %}
 
 {% block page_lead %}Písma značky. Šablony nabízejí jen řezy nahrané tady{% if fonts|length > 0 %} — teď {{ fonts|length == 1 ? '1 rodina' : fonts|length ~ (fonts|length <= 4 ? ' rodiny' : ' rodin') }}, {{ cut_count }} {{ cut_count == 1 ? 'řez' : (cut_count >= 2 and cut_count <= 4 ? 'řezy' : 'řezů') }}{% endif %}.{% endblock %}

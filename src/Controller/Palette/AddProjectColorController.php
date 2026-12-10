@@ -36,7 +36,7 @@ final class AddProjectColorController extends AbstractController
     }
 
     #[Route(path: '/project/{id}/paleta/pridat', name: 'project_palette_add', methods: ['POST'])]
-    #[IsGranted(ProjectVoter::EDIT, 'project')]
+    #[IsGranted(ProjectVoter::DESIGN, 'project')]
     public function __invoke(Project $project, Request $request): Response
     {
         if (!$this->isCsrfTokenValid(ProjectPaletteController::CSRF_TOKEN_ID, $request->request->getString('_token'))) {

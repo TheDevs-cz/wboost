@@ -7,7 +7,7 @@
    access request, or inert).
    Each card is one stretched link (the CTA's ::after covers the card); the
    secondary link sits above it. Needs `project`. #}
-{% set is_designer = is_granted('ROLE_DESIGNER') %}
+{% set is_designer = is_granted('project_design', project) %}
 <div class="modal fade" id="templateNewModal" tabindex="-1" aria-labelledby="templateNewTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered tp-new-dlg">
         <div class="modal-content">

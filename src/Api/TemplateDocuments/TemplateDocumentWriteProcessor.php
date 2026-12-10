@@ -17,7 +17,6 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
-use WBoost\Web\Entity\User;
 use WBoost\Web\Exceptions\InvalidPrintSetup;
 use WBoost\Web\Exceptions\InvalidTemplateDocumentChange;
 use WBoost\Web\Exceptions\ProjectNotFound;
@@ -101,7 +100,7 @@ final readonly class TemplateDocumentWriteProcessor implements ProcessorInterfac
             throw new NotFoundHttpException();
         }
 
-        if (!$this->security->isGranted(ProjectVoter::EDIT, $project) || !$this->security->isGranted(User::ROLE_DESIGNER)) {
+        if (!$this->security->isGranted(ProjectVoter::DESIGN, $project)) {
             throw new AccessDeniedHttpException('Creating documents is a designer tool of the project owner.');
         }
 

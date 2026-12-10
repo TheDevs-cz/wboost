@@ -38,7 +38,7 @@ final class DeleteProjectColorController extends AbstractController
         Request $request,
     ): Response {
         $project = $color->project;
-        $this->denyAccessUnlessGranted(ProjectVoter::EDIT, $project);
+        $this->denyAccessUnlessGranted(ProjectVoter::DESIGN, $project);
 
         if (!$this->isCsrfTokenValid(ProjectPaletteController::CSRF_TOKEN_ID, $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');

@@ -34,7 +34,7 @@ final class EditProjectController extends AbstractController
     }
     
     #[Route(path: '/edit-project/{id}', name: 'edit_project')]
-    #[IsGranted(ProjectVoter::EDIT, 'project')]
+    #[IsGranted(ProjectVoter::DESIGN, 'project')]
     public function __invoke(Request $request, Project $project): Response
     {
         // `?modal=1`: the /projects page loads this form into its shared dialog

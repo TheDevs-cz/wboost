@@ -253,7 +253,7 @@ readonly final class ManageCalendarTool
     {
         $project = $this->loader->project($projectId);
 
-        if (!$this->security->isGranted(ProjectVoter::EDIT, $project)) {
+        if (!$this->security->isGranted(ProjectVoter::DESIGN, $project)) {
             throw CalendarWriter::designerOnly();
         }
 

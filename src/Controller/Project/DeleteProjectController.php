@@ -21,7 +21,7 @@ final class DeleteProjectController extends AbstractController
     }
 
     #[Route(path: '/delete-project/{id}', name: 'delete_project')]
-    #[IsGranted(ProjectVoter::EDIT, 'project')]
+    #[IsGranted(ProjectVoter::DESIGN, 'project')]
     public function __invoke(Project $project): Response
     {
         $this->bus->dispatch(

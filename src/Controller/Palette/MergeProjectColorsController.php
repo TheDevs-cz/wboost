@@ -35,7 +35,7 @@ final class MergeProjectColorsController extends AbstractController
     }
 
     #[Route(path: '/project/{id}/paleta/sloucit', name: 'project_palette_merge', methods: ['POST'])]
-    #[IsGranted(ProjectVoter::EDIT, 'project')]
+    #[IsGranted(ProjectVoter::DESIGN, 'project')]
     public function __invoke(Project $project, Request $request): Response
     {
         if (!$this->isCsrfTokenValid(ProjectPaletteController::CSRF_TOKEN_ID, $request->request->getString('_token'))) {

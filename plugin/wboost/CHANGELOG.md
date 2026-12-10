@@ -5,6 +5,17 @@ every deploy. When the server is newer than your skill, Claude tells you once
 per session how to update (see the README). Versions follow `x.y.z`: a new or
 changed tool or parameter is at least a minor bump.
 
+## 0.22.1 — 2026-12-10
+
+**Clients only fill and export.**
+
+Changed behaviour
+- A client account (no role, even as the project's owner) no longer uploads
+  fonts (`upload_font`), creates calendars (`manage_calendar` create) or runs an
+  AI scan (`scan_design`) — like designing templates, these need the designer
+  role and owning the project (or an admin). A client still fills, exports and
+  uploads pictures; in a calendar it gets the client role (content + export).
+
 ## 0.22.0 — 2026-12-10
 
 **Locked elements and tapered lines in calendars.**
