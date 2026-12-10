@@ -56,7 +56,7 @@
                            designer-gated. #}
                         {% if can_group_edit %}
                             <a href="{{ path('template_group_editor', {'groupId': template.group.id}) }}" class="dropdown-item">{{ icon('layers', 's16') }}Upravit ve skupině</a>
-                            <a href="{{ path('add_template_group_dimension', {'groupId': template.group.id}) }}" class="dropdown-item">{{ icon('plus', 's16') }}Přidat rozměr</a>
+                            <a href="{{ path('template_group_editor', {'groupId': template.group.id, 'dimensions': 1}) }}" class="dropdown-item" title="Přidat nebo odstranit rozměr">{{ icon('fit', 's16') }}Rozměry…</a>
                             <a href="{{ path('template_group_fill', {'groupId': template.group.id}) }}" class="dropdown-item">{{ icon('download', 's16') }}Vyplnit a exportovat</a>
                             <div class="dropdown-divider"></div>
                             <a href="{{ path('copy_template', {'templateId': template.id}) }}" class="dropdown-item" title="Samostatná kopie se svou vlastní synchronizací — změny se nepropisují do originálu">{{ icon('copy', 's16') }}Duplikovat</a>

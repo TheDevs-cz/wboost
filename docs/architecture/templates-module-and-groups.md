@@ -110,7 +110,9 @@ a document page is refused) and redirects back to the editor. Removing the
 LAST format is allowed: the group stays and the editor shows its empty state;
 „Přidat rozměr“ then recreates a blank design. The dialog's delete buttons
 and its „Přidat rozměr“ link go through `editor-chrome#navigate` (unsaved
-work guard). Web-only — no MCP tool deletes a format.
+work guard). The listing card's menu item „Rozměry…“ links to the editor
+with `?dimensions=1`, which opens the dialog on load (`auto-open-modal`).
+Web-only — no MCP tool deletes a format.
 
 **Who may design (2026-12-10).** Designing is a designer tool, decided in ONE
 place — `ProjectVoter::DESIGN` (`project_design`) = admin, or `ROLE_DESIGNER`

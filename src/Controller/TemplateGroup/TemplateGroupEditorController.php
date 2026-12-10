@@ -95,6 +95,8 @@ final class TemplateGroupEditorController extends AbstractController
             'menu_item' => 'templates',
             'variants' => $variants,
             'save_url' => $this->generateUrl('template_group_editor', ['groupId' => $group->id]),
+            // `?dimensions=1` (the listing card's „Rozměry…“) lands straight in the dialog.
+            'open_dimensions' => $request->query->getBoolean('dimensions'),
         ]);
     }
 

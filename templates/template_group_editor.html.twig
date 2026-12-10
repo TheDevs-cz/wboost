@@ -251,8 +251,9 @@
            Inside the shell on purpose: both leave the page, so they go
            through editor-chrome#navigate's unsaved-work guard. One <form>
            per row, none nested. Removing the LAST format is allowed — the
-           editor then shows its empty state. #}
-        <div class="modal fade" id="groupDimensionsModal" tabindex="-1" aria-labelledby="groupDimensionsModalTitle" aria-hidden="true">
+           editor then shows its empty state. `?dimensions=1` (listing card
+           „Rozměry…“) opens it on load. #}
+        <div class="modal fade" id="groupDimensionsModal" tabindex="-1"{% if open_dimensions|default(false) %} data-controller="auto-open-modal"{% endif %} aria-labelledby="groupDimensionsModalTitle" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header">

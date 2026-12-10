@@ -42,6 +42,30 @@ final class DeleteTemplateGroupDimensionControllerTest extends WebTestCase
         self::assertSelectorExists('#groupDimensionsModal a[href="/template-group/' . TestDataFixture::TEMPLATE_GROUP_1_ID . '/add-dimension"]');
     }
 
+    public function testDimensionsQueryOpensTheDialogOnLoad(): void
+    {
+        $client = self::createClient();
+        TestingLogin::logInAsUser($client, TestDataFixture::USER_1_EMAIL);
+
+        $client->request('GET', $this->editorUrl());
+        self::assertSelectorNotExists('#groupDimensionsModal[data-controller~="auto-open-modal"]');
+
+        $client->request('GET', $this->editorUrl() . '?dimensions=1');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('#groupDimensionsModal[data-controller~="auto-open-modal"]');
+    }
+
+    public function testListingCardLinksToTheDimensionsDialog(): void
+    {
+        $client = self::createClient();
+        TestingLogin::logInAsUser($client, TestDataFixture::USER_1_EMAIL);
+
+        $client->request('GET', '/project/' . TestDataFixture::PROJECT_1_ID . '/templates');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('a.dropdown-item[href="' . $this->editorUrl() . '?dimensions=1"]');
+    }
+
     public function testDesignerOwnerDeletesOneFormatAndTheRestStays(): void
     {
         $client = self::createClient();
