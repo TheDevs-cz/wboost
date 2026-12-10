@@ -318,6 +318,12 @@ module.exports = {
             // two lines do not fit the default 5.5 mm caption box (D7): cut with „…“ and a page warning
             assert.match(await stageSvg(page), /Kaple sv\. Anny…?</);
             assert.equal((await h.cal(page, (c, k) => c.warnings().filter((w) => w.kind === 'caption' && c.pages()[w.pageIndex].key === k), key)).length, 1);
+            // the panel's warning card: „Upravit popisek“ puts the caret back into the field
+            await page.$eval('[data-page-field="caption"]', (el) => el.blur());
+            await page.waitForSelector('[data-page-warning="caption"] [data-warning-action="caption"]', { timeout: 5000 });
+            await page.click('[data-page-warning="caption"] [data-warning-action="caption"]');
+            await page.waitForFunction(() => document.activeElement && document.activeElement.dataset.pageField === 'caption', { timeout: 5000 });
+            await page.keyboard.press('End');
             await typeInto(page, '[data-page-field="caption"]', 'Kaple sv. Anny');
             await page.keyboard.down('Control');
             await page.keyboard.press('Enter');

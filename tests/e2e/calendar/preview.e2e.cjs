@@ -446,9 +446,19 @@ module.exports = {
             const warned = await h.cal(page, (c, i) => c.warnings().filter((w) => w.pageIndex === i && w.kind === 'caption'), week.index);
             assert.equal(warned.length, 1, 'one caption warning on the page');
             await h.shot(page, 'k33-long-caption');
+            // the warning's „Upravit popisek“ (Upozornění dialog) opens the caption editor of the page
+            await page.$eval('[data-cal-action="warnings"]', (el) => el.click());
+            // Bootstrap ignores hide() while the dialog is still fading in: wait for it to settle
+            await page.waitForFunction(() => { const m = document.querySelector('[data-cal-dialog="warnings"].show'); return m && getComputedStyle(m).opacity === '1' && !document.querySelector('.modal-backdrop.fade:not(.show)'); }, { timeout: 5000 });
+            await new Promise((r) => setTimeout(r, 400));
+            await page.waitForSelector('[data-cal-dialog="warnings"] [data-warning-kind="caption"] [data-warning-action="caption"]', { timeout: 5000 });
+            assert.equal(await page.$eval('[data-cal-dialog="warnings"] [data-warning-kind="caption"] .cal-warn-t', (el) => el.textContent.trim()), 'Popisek se do rámečku nevejde');
+            assert.ok(await exists(page, '[data-cal-dialog="warnings"] [data-warning-kind="caption"] [data-warning-action="element"]'), 'the designer may also resize the box');
+            await page.click('[data-cal-dialog="warnings"] [data-warning-kind="caption"] [data-warning-action="caption"]');
+            await page.waitForFunction(() => !document.querySelector('[data-cal-dialog="warnings"]'), { timeout: 5000 });
+            await page.waitForSelector(`${POP}[data-cal-popover="caption"]`, { timeout: 5000 });
+            assert.equal(await page.evaluate(() => document.activeElement.dataset.field), 'caption');
             // back to a one-line caption (fits: no warning) the later checks expect
-            await page.click('[data-caption-edit]');
-            await page.waitForSelector(`${POP}[data-cal-popover="caption"]`);
             await page.$eval(`${POP} [data-field="caption"]`, (el) => {
                 el.value = 'Zámek v zimě, foto J. Novák';
                 el.dispatchEvent(new Event('input', { bubbles: true }));

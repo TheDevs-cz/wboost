@@ -15,8 +15,8 @@ import { pathToFileURL } from 'node:url';
 
 try {
     const input = JSON.parse(readFileSync(0, 'utf8'));
-    const { captionFromFileName } = await import(pathToFileURL(join(input.root, 'assets/calendar/model/photo-caption.js')).href);
-    const max = Number.isInteger(input.max) && input.max > 0 ? input.max : 80;
+    const { CAPTION_MAX, captionFromFileName } = await import(pathToFileURL(join(input.root, 'assets/calendar/model/photo-caption.js')).href);
+    const max = Number.isInteger(input.max) && input.max > 0 ? input.max : CAPTION_MAX;
     const names = Array.isArray(input.names) ? input.names : [];
     process.stdout.write(JSON.stringify({ ok: true, captions: names.map((name) => captionFromFileName(name, max)) }));
 } catch (error) {

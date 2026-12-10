@@ -179,7 +179,7 @@ final class CalendarModelBridge
      *
      * @throws CalendarModelUnavailable
      */
-    public function captionsFromFileNames(array $names, int $max = 80): array
+    public function captionsFromFileNames(array $names, int $max = CalendarContentRules::CAPTION_MAX): array
     {
         if ($names === []) {
             return [];

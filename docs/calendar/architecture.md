@@ -445,7 +445,7 @@ type Content = {
                           position: 'front' | 'back'; nextYear: boolean; name: string /*≤60*/;
                           asset: string | null; text: string | null /*≤6000*/; fileName: string | null /*≤120*/; pos: number } };
   pagePhotos:   { [pageKey]: { asset: string; zoom: number /*1–3*/; px: number; py: number /*0–1*/ } };
-  pageCaptions: { [pageKey]: { text: string /*≤80*/ } };
+  pageCaptions: { [pageKey]: { text: string /*≤500, \n = a line break (K33)*/ } };
   pageImages:   { [pageKey]: { head: string | null; bg: string | null } };
   pageQr:       { [pageKey]: { asset: string } };
   comments:     { [id]: { date: string; text: string /*≤500*/; author: 'designer' | 'client'; at: string /*ISO 8601, server*/ } };
