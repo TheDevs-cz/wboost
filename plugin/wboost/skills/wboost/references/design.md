@@ -320,8 +320,12 @@ within the document. Slugs carry input identity across saves.
   `{"target": "fill"|"stroke"|"both", "colors": ["#…"], "free": false}` —
   `colors` are the swatches offered next to the designed colour (default `[]`),
   `free: true` accepts any colour. Such a shape then appears in
-  `describe_variant` `shapeInputs[]`. A gradient `fill` (or a border with
-  `strokeWidth` 0) cannot be recoloured, so that part is simply not offered.
+  `describe_variant` `shapeInputs[]`. A gradient `fill` is recolourable too:
+  the picked colour replaces EVERY stop's colour and each stop keeps its own
+  opacity, so a colour → transparent fade stays a fade in the new colour (a
+  gradient of several visible colours becomes one colour); its designed colour
+  is its most opaque stop. A border with `strokeWidth` 0 cannot be recoloured,
+  so that part is simply not offered.
 - **`image` `opacity`**: a fraction 0…1 (default `1`), decorative or
   fillable. A filled placeholder keeps it: the user's picture renders at the
   designed opacity. Opacity is a design property only — nobody filling the

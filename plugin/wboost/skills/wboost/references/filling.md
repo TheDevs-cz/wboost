@@ -65,6 +65,8 @@ Shape colours (`shapeColors`, keyed by `shapeInputs[].id`):
 "e5f6…": "#c8102e"                              // repaints fill / border / both per the shape's target
 ```
 
+- A gradient-filled shape takes the colour on every gradient stop, each stop
+  keeping its opacity (a fade to transparent stays a fade).
 - Without `freeColor` the colour must be one of that shape's `colorOptions`
   (`colorOptions[0]` is the designed colour); otherwise the call is refused
   naming the allowed colours.

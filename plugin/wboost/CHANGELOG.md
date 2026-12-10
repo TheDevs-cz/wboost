@@ -5,6 +5,21 @@ every deploy. When the server is newer than your skill, Claude tells you once
 per session how to update (see the README). Versions follow `x.y.z`: a new or
 changed tool or parameter is at least a minor bump.
 
+## 0.21.0 — 2026-12-10
+
+**Recolourable gradient shapes.**
+
+Changed behaviour
+- A `shape` with a `userColor` block and a GRADIENT `fill` is now offered in
+  `describe_variant` `shapeInputs[]` (before, its fill dropped out). A
+  `shapeColors` pick replaces the colour of every gradient stop and each stop
+  keeps its own opacity, so a colour → transparent fade stays a fade in the
+  new colour; a gradient of several visible colours becomes one colour.
+  `defaultColor` is the gradient's most opaque stop.
+
+Reference
+- `references/design.md` and `references/filling.md` say so.
+
 ## 0.20.0 — 2026-12-10
 
 **Long photo captions in calendars.**

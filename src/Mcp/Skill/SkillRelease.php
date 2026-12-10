@@ -35,10 +35,10 @@ use WBoost\Web\Mcp\Response\SkillVersionResponse;
  */
 final class SkillRelease
 {
-    public const string VERSION = '0.20.0';
+    public const string VERSION = '0.21.0';
 
     /** One or two lines: what the CURRENT version adds over the previous one. */
-    public const string WHATS_NEW = 'Calendars: a photo caption (`pageCaptions`) takes up to 500 characters and "\\n" line breaks — one too long for its box shrinks (to 62 %), then ends with "…" and the page warns `caption`; new layout style `cap.hug` (the caption plate ends with its text).';
+    public const string WHATS_NEW = 'Templates: a gradient-filled shape with `userColor` is recolourable — the picked colour replaces every stop\'s colour, each stop keeps its opacity (a fade to transparent stays a fade); `defaultColor` is the most opaque stop.';
 
     /** A stable download of the latest released skill folder, built by `.github/workflows/plugin-release.yml`. */
     public const string ZIP_URL = 'https://github.com/TheDevs-cz/wboost/releases/latest/download/wboost-skill.zip';
