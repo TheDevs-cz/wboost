@@ -1,18 +1,20 @@
 // „Nahrát z Excelu“ in Odpady and Akce a spolky (K10b, docs/calendar/excel-import-plan.md,
-// architecture § "Import from a spreadsheet"). Both roles: importing is filling content.
+// architecture § "Import from a spreadsheet") and in the editor of „Důležité kontakty“ (K35,
+// `ui/pagecontent.js`). Both roles: importing is filling content.
 //
-// Contract: `importBar(ctx, kind, onTable)` → the bar at the top of a tool: a file button
+// Contract: `importBar(ctx, kind, onTable)` (`kind` waste | events | contacts) → the bar at the top of a tool: a file button
 // „Nahrát z Excelu“ (caption „xlsx, xls, ods nebo csv“) and the link „Stáhnout vzor“. The file goes
 // to `api.importTable` (read on the server, never stored); its answer goes to `onTable(table)`.
-// `mountImportReview(root, ctx, { kind, table, selected, onClose })` shows the review INSTEAD of the
-// tool's body: sheet, shape / columns, mapping, a preview of what the write does and the skipped
+// `mountImportReview(root, ctx, { kind, table, selected, label, onClose })` shows the review INSTEAD of the
+// tool's body (`label` = the history label of the ops, contacts: the page's title): sheet, shape / columns, mapping, a preview of what the write does and the skipped
 // rows — and writes nothing until „Načíst …“. Then ONE `store.applyOps` (content ops are not
 // undoable, hence the preview) and `onClose({ imported: [ids…] })`; „Zrušit“ → `onClose(null)`.
 // While the review is shown the modal's „Hotovo“ is hidden (one primary); Esc / × still close.
 // The plan comes from `state/import.js`, the same function for the preview and the write.
 //
 // DOM hooks: `[data-import-file]` (input), `[data-import-template]` (a), `[data-import-review]`,
-// `[data-import-sheet]`, `[data-import-shape]`, `[data-import-col="date|name|club"]`,
+// `[data-import-sheet]`, `[data-import-shape]`, `[data-import-col="date|name|club"]` (contacts:
+// `group|label|value|highlight|name`), `[data-import-fields]` (contacts by institution),
 // `[data-import-map="<group key>"]` (select), `[data-import-code="<club key>"]`, `[data-import-mode]`,
 // `[data-import-target="<kind id>"]` / `[data-import-summary]`, `[data-import-issues]` (details) with
 // `[data-import-issue="<row>"]`, `[data-import-cancel]`, `[data-import-apply]` (`data-count`).
@@ -27,6 +29,10 @@ const ACCEPT = '.xlsx,.xls,.ods,.csv,.tsv,.txt,application/vnd.openxmlformats-of
 const TERMS = ['termín', 'termíny', 'termínů'];
 const EVENTS = ['akce', 'akce', 'akcí'];
 const ROWS = ['řádek', 'řádky', 'řádků'];
+const GROUPS = ['skupinu', 'skupiny', 'skupin'];
+const GROUPS_N = ['skupina', 'skupiny', 'skupin'];
+const CONTACT_STATUS = { extended: ' · doplní současnou skupinu', same: ' · už v kontaktech je', refused: ' · nenačte se (víc než 60 skupin)' };
+const TEMPLATE_URL = { waste: 'importTemplateWaste', events: 'importTemplateEvents', contacts: 'importTemplateContacts' };
 const colName = (c) => String.fromCharCode(65 + (c % 26)) + (c >= 26 ? String(Math.floor(c / 26)) : '');
 
 /** The bar „Nahrát z Excelu · xlsx, xls, ods nebo csv · Stáhnout vzor“. */
@@ -34,7 +40,7 @@ export function importBar(ctx, kind, onTable) {
     const input = h('input', { type: 'file', class: 'sr', accept: ACCEPT, 'aria-label': 'Nahrát z Excelu', 'data-import-file': kind });
     const label = h('label', { class: 'btn sm ghost cal-imp-btn' }, input, icon('upload', 's16'), h('span', null, h('b', null, 'Nahrát z Excelu'), h('span', { class: 'cap' }, 'xlsx, xls, ods nebo csv')));
     const urls = ctx.env.urls || {};
-    const href = kind === 'waste' ? urls.importTemplateWaste : urls.importTemplateEvents;
+    const href = urls[TEMPLATE_URL[kind]] || null;
     const template = href ? h('a', { class: 'cal-imp-vzor', href, download: '', 'data-import-template': kind }, icon('download', 's14'), 'Stáhnout vzor') : null;
     input.addEventListener('change', async () => {
         const file = input.files && input.files[0];
@@ -60,7 +66,7 @@ export function importBar(ctx, kind, onTable) {
     return h('div', { class: 'cal-imp-bar' }, label, template);
 }
 
-export function mountImportReview(root, ctx, { kind, table, selected, onClose }) {
+export function mountImportReview(root, ctx, { kind, table, selected, label = '', onClose }) {
     const { store } = ctx;
     const content = () => store.getState().doc.content;
     const year = () => store.getState().doc.design.year;
@@ -226,16 +232,12 @@ export function mountImportReview(root, ctx, { kind, table, selected, onClose })
         setApply(waste.total, TERMS);
     }
 
-    // ---- events --------------------------------------------------------------------------------
-
-    function buildEvents() {
-        const all = rows();
-        if (!view.cols) view.cols = im.detectEventColumns(all, year());
-        const read = im.readEvents(all, year(), view.cols);
+    /** A column select of the review (`view.cols[key]`); `none` adds „—“ (no such column). */
+    function colPicker(all, onPick) {
         const header = view.cols.header >= 0 ? all[view.cols.header] : [];
         const width = all.reduce((max, row) => Math.max(max, row.length), 0);
         const colOptions = (none) => [...(none ? [{ value: -1, label: '—' }] : []), ...Array.from({ length: width }, (_, c) => ({ value: c, label: `${colName(c)}${header[c] ? ` · ${String(header[c]).slice(0, 30)}` : ''}` }))];
-        const colPick = (key, title, none) =>
+        return (key, title, none) =>
             field(
                 title,
                 selectField({
@@ -244,12 +246,23 @@ export function mountImportReview(root, ctx, { kind, table, selected, onClose })
                     label: `Sloupec: ${title}`,
                     attrs: { 'data-import-col': key },
                     onChange: (value) => {
-                        view.cols = { ...view.cols, [key]: Number(value) };
-                        view.clubChoice = {};
+                        view.cols = onPick({ ...view.cols, [key]: Number(value) });
                         build();
                     },
                 }),
             );
+    }
+
+    // ---- events --------------------------------------------------------------------------------
+
+    function buildEvents() {
+        const all = rows();
+        if (!view.cols) view.cols = im.detectEventColumns(all, year());
+        const read = im.readEvents(all, year(), view.cols);
+        const colPick = colPicker(all, (cols) => {
+            view.clubChoice = {};
+            return cols;
+        });
         const top = h('div', { class: 'cal-imp-row' }, sheetPicker(), colPick('date', 'Datum', false), colPick('name', 'Název akce', false), colPick('club', 'Pořadatel', true));
         if (!read.items.length) {
             body.replaceChildren(top, h('p', { class: 'cal-empty-note', 'data-import-summary': 'empty' }, 'V tabulce jsem nenašel žádné akce s datem a názvem. Zkontrolujte sloupce — nebo si stáhněte vzor.'), ...issuesBlock(read.issues));
@@ -306,8 +319,87 @@ export function mountImportReview(root, ctx, { kind, table, selected, onClose })
         setApply(events.added, EVENTS);
     }
 
+    // ---- contacts (K35) ------------------------------------------------------------------------
+
+    function buildContacts() {
+        const all = rows();
+        if (!view.cols) view.cols = im.detectContactColumns(all);
+        const read = im.readContacts(all, view.cols);
+        const colPick = colPicker(all, (cols) => (cols.shape === 'rows' ? { ...cols, fields: im.contactFields(all, cols) } : cols));
+        const shape = field(
+            'Uspořádání tabulky',
+            selectField({
+                options: Object.entries(im.CONTACT_SHAPES).map(([value, text]) => ({ value, label: text })),
+                value: view.cols.shape,
+                label: 'Uspořádání tabulky',
+                attrs: { 'data-import-shape': '' },
+                onChange: (value) => {
+                    view.cols = im.detectContactColumns(all, value);
+                    build();
+                },
+            }),
+        );
+        const header = view.cols.header >= 0 ? all[view.cols.header] : [];
+        const picks =
+            view.cols.shape === 'rows'
+                ? [colPick('name', 'Název (skupina)', false), colPick('highlight', 'Zvýraznit', true)]
+                : [colPick('group', 'Skupina', true), colPick('label', 'Popisek', true), colPick('value', 'Hodnota', true), colPick('highlight', 'Zvýraznit', true)];
+        const top = h('div', { class: 'cal-imp-row' }, sheetPicker(), shape, ...picks);
+        const fields =
+            view.cols.shape === 'rows'
+                ? h('p', { class: 'cap', 'data-import-fields': '' }, view.cols.fields.length ? `Řádky skupiny ze sloupců: ${view.cols.fields.map((c) => String(header[c] || colName(c)).slice(0, 30)).join(', ')}` : 'Vedle názvu není žádný sloupec s údaji.')
+                : null;
+        if (!read.groups.length) {
+            body.replaceChildren(top, fields || '', h('p', { class: 'cal-empty-note', 'data-import-summary': 'empty' }, 'V tabulce jsem nenašel žádné kontakty. Zkontrolujte uspořádání a sloupce — nebo si stáhněte vzor.'), ...issuesBlock(read.issues));
+            plan = null;
+            setApply(0, GROUPS);
+            return;
+        }
+
+        const mode = segmented({
+            options: [
+                { value: 'replace', label: 'Nahradit kontakty' },
+                { value: 'add', label: 'Přidat k současným' },
+            ],
+            value: view.mode,
+            label: 'Co se současnými kontakty',
+            attrs: { 'data-import-mode': '' },
+            onChange: (value) => {
+                view.mode = value;
+                build();
+            },
+        });
+        const contacts = im.planContacts(content(), read, view.mode, label);
+        const shown = read.groups.slice(0, 12);
+        let head;
+        if (view.mode === 'add') {
+            head = [contacts.created ? `${contacts.created} ${plural(contacts.created, 'nová skupina', 'nové skupiny', 'nových skupin')}` : '', contacts.extended ? `${contacts.extended} ${plural(contacts.extended, 'skupina se doplní', 'skupiny se doplní', 'skupin se doplní')}` : ''].filter(Boolean).join(', ');
+        } else {
+            head = `${contacts.groups} ${plural(contacts.groups, ...GROUPS_N)}, ${contacts.lines} ${plural(contacts.lines, ...ROWS)}${contacts.removed ? ` — nahradí ${contacts.removed} ${plural(contacts.removed, 'současnou skupinu', 'současné skupiny', 'současných skupin')}` : ''}`;
+        }
+        const summary = h(
+            'ul',
+            { class: 'cal-imp-sum', 'data-import-summary': '' },
+            h('li', null, h('b', null, head || 'Nic nového — všechny řádky už v kontaktech jsou')),
+            ...shown.map((g) =>
+                h(
+                    'li',
+                    { class: contacts.status[g.key] === 'refused' ? 'refused' : '', 'data-import-target': g.key, 'data-status': contacts.status[g.key] },
+                    h('b', null, g.heading || 'Bez nadpisu'),
+                    ` — ${g.lines.length} ${plural(g.lines.length, ...ROWS)}${g.highlight ? ' · zvýrazněná' : ''}${CONTACT_STATUS[contacts.status[g.key]] || ''}`,
+                ),
+            ),
+            read.groups.length > shown.length ? h('li', { class: 'cap' }, `… a ${read.groups.length - shown.length} ${plural(read.groups.length - shown.length, 'další', 'další', 'dalších')}`) : null,
+        );
+        body.replaceChildren(top, fields || '', h('div', { class: 'cal-imp-row' }, field('Současné kontakty', mode)), h('span', { class: 'lbl' }, 'Po načtení'), summary, ...issuesBlock([...read.issues, ...contacts.issues].sort((a, b) => a.row - b.row)));
+        const imported = contacts.ops.filter((op) => op.v).map((op) => op.id);
+        plan = { ops: contacts.ops, count: contacts.groups, imported, toast: `Načteno ${contacts.groups} ${plural(contacts.groups, ...GROUPS_N)}, ${contacts.lines} ${plural(contacts.lines, ...ROWS)}` };
+        setApply(contacts.groups, GROUPS);
+    }
+
     function build() {
         if (kind === 'waste') buildWaste();
+        else if (kind === 'contacts') buildContacts();
         else buildEvents();
     }
 

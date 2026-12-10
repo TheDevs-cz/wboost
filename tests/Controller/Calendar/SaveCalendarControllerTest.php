@@ -60,6 +60,7 @@ final class SaveCalendarControllerTest extends WebTestCase
             'importTable' => self::WORKSPACE_URL . '/import/table',
             'importTemplateWaste' => self::WORKSPACE_URL . '/import/template/waste',
             'importTemplateEvents' => self::WORKSPACE_URL . '/import/template/events',
+            'importTemplateContacts' => self::WORKSPACE_URL . '/import/template/contacts',
             'clientLink' => self::WORKSPACE_URL . '/client-link',
             'layoutImport' => self::WORKSPACE_URL . '/layout-import',
             'documentText' => self::WORKSPACE_URL . '/document-text',

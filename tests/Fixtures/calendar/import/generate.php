@@ -20,7 +20,7 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 $dir = __DIR__;
 
 /**
- * @param array<string, list<list<null|string|array{float, string}>>> $sheets a `[serial, format]` pair is a real date cell
+ * @param array<string, list<list<null|string|array{float|int, string}>>> $sheets a `[number, format]` pair is a number cell (a date cell with a date format)
  */
 function book(array $sheets): Spreadsheet
 {
@@ -119,10 +119,34 @@ IOFactory::createWriter(book(['Akce 2027' => $e]), 'Xlsx')->save("$dir/akce.xlsx
 $csv = ["Datum;Akce;Spolek", '6.3.2027;"Maškarní ples; pro děti";ZŠ Testov', '24. 12. 2027;Zpívání u stromu;', '1.1.2028;Novoroční výšlap;KČT'];
 file_put_contents("$dir/akce-1250.csv", iconv('UTF-8', 'CP1250', implode("\r\n", $csv)));
 
+// Contacts (K35), one row per line (xlsx): a title row, the vzor's header, an empty Skupina continues
+// the group above, a repeated Skupina further down joins its group, phone numbers as Excel keeps them
+// (a General number, a number formatted `000 000 000`, text with a leading zero), a too long label,
+// „ano“ in Zvýraznit, a free-text line without a label.
+$k = [
+    ['Důležité kontakty obce Testov'],
+    [],
+    ['Skupina', 'Popisek', 'Hodnota', 'Zvýraznit'],
+    ['Obecní úřad Testov', 'Telefon', [558123456, 'General']],
+    [null, 'Mobil starosty', [736123456, '000 000 000']],
+    [null, 'E-mail', 'podatelna@testov.cz'],
+    ['Tísňová volání', 'Hasiči', [150, 'General'], 'ano'],
+    [null, 'Záchranná služba', [155, 'General'], 'ano'],
+    ['Zdravotnictví', 'Praktický lékař MUDr. Jana Nováková, Testov 12 (ordinace)', '558 765 432'],
+    [null, null, 'Ordinační hodiny Po–Pá 7–11'],
+    ['Obecní úřad Testov', 'Úřední hodiny', 'Po a St 8–17'],
+    [null, 'Infolinka', '0800 123 456'],
+];
+IOFactory::createWriter(book(['Kontakty' => $k]), 'Xlsx')->save("$dir/kontakty-radky.xlsx");
+
+// Contacts, one row per institution (CSV, UTF-8 with `;`): a name column and value columns.
+$csv = ['Název;Telefon;E-mail;Adresa;Web', 'Obecní úřad Testov;558 123 456;podatelna@testov.cz;Náves 1, 739 99 Testov;www.testov.cz', 'Pošta Testov;954 273 990;;Náves 3;', 'Základní škola;558 111 222;skola@testov.cz;;www.zstestov.cz'];
+file_put_contents("$dir/kontakty-instituce.csv", implode("\r\n", $csv));
+
 // What the reader makes of them — the input of the node suite `import` and a contract the PHP
 // test pins (CalendarTableReaderTest::testTablesJsonIsWhatTheReaderReads).
 $tables = [];
-foreach (['odpady-radky.xlsx', 'odpady-sloupce.xls', 'odpady-mesice.ods', 'odpady-sklo-1250.csv', 'akce.xlsx', 'akce-1250.csv'] as $name) {
+foreach (['odpady-radky.xlsx', 'odpady-sloupce.xls', 'odpady-mesice.ods', 'odpady-sklo-1250.csv', 'akce.xlsx', 'akce-1250.csv', 'kontakty-radky.xlsx', 'kontakty-instituce.csv'] as $name) {
     $tables[$name] = (new WBoost\Web\Services\Calendar\CalendarTableReader())->read("$dir/$name", $name);
 }
 file_put_contents("$dir/tables.json", json_encode($tables, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n");

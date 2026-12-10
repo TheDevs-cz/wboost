@@ -206,4 +206,91 @@ export default async function (t, load) {
         assert.equal(im.proposeCode('Spolek přátel obce', '', new Set()), 'SPO');
         assert.equal(im.proposeCode('SDH Lhota', '', new Set(['sdh'])), 'SDH2');
     });
+
+    // ---- contacts (K35) ----------------------------------------------------------------------
+
+    const strip = (groups) => groups.map((g) => [g.heading, g.highlight, g.lines.map((l) => [l.label, l.value])]);
+
+    t.test('contacts, one row per line (xlsx): groups by Skupina, empty Skupina continues, phones in threes, long label cut and listed', () => {
+        const read = im.readContacts(rowsOf('kontakty-radky.xlsx'));
+        assert.deepEqual(read.columns, { shape: 'lines', header: 2, group: 0, label: 1, value: 2, highlight: 3, name: -1, fields: [] });
+        assert.deepEqual(strip(read.groups), [
+            ['Obecní úřad Testov', false, [['Telefon', '558 123 456'], ['Mobil starosty', '736 123 456'], ['E-mail', 'podatelna@testov.cz'], ['Úřední hodiny', 'Po a St 8–17'], ['Infolinka', '0800 123 456']]],
+            ['Tísňová volání', true, [['Hasiči', '150'], ['Záchranná služba', '155']]],
+            ['Zdravotnictví', false, [['Praktický lékař MUDr. Jana Nováková, Tes', '558 765 432'], ['', 'Ordinační hodiny Po–Pá 7–11']]],
+        ]);
+        assert.deepEqual(read.issues.map((i) => [i.row, i.reason, i.note === true]), [[9, 'label', true]]);
+        assert.equal(im.phoneText('420736123456'), '+420 736 123 456');
+        assert.equal(im.phoneText('12345678'), '12345678', 'an IČO stays');
+    });
+
+    t.test('contacts, one row per institution (CSV): told apart by the header, each value a line under its column name', () => {
+        const read = im.readContacts(rowsOf('kontakty-instituce.csv'));
+        assert.equal(read.columns.shape, 'rows');
+        assert.deepEqual([read.columns.name, read.columns.fields], [0, [1, 2, 3, 4]]);
+        assert.deepEqual(strip(read.groups)[1], ['Pošta Testov', false, [['Telefon', '954 273 990'], ['Adresa', 'Náves 3']]]);
+        assert.equal(read.groups.length, 3);
+        // the same table read the other way round (the review's „Uspořádání tabulky“)
+        const forced = im.readContacts(rowsOf('kontakty-instituce.csv'), im.detectContactColumns(rowsOf('kontakty-instituce.csv'), 'lines'));
+        assert.equal(forced.columns.shape, 'lines');
+        // a table without a header: Skupina · Popisek · Hodnota by position, a yes/no fourth column = Zvýraznit
+        const bare = im.readContacts([['Tísňová volání', 'Policie', '158', 'x'], ['', 'Hasiči', '150', '']]);
+        assert.deepEqual(strip(bare.groups), [['Tísňová volání', true, [['Policie', '158'], ['Hasiči', '150']]]]);
+        // a first line that happens to hold header-like words is data, not a header
+        const lines = [['Obecní úřad', 'Telefon', '558 123 456'], ['', 'Web', 'www.obec.cz'], ['Obecní úřad', 'Web', 'www.testov.cz']];
+        assert.equal(im.detectContactColumns(lines).header, -1);
+        assert.deepEqual(strip(im.readContacts(lines).groups), [['Obecní úřad', false, [['Telefon', '558 123 456'], ['Web', 'www.obec.cz'], ['Web', 'www.testov.cz']]]]);
+        // two columns: Popisek · Hodnota, one group without a heading
+        assert.deepEqual(strip(im.readContacts([['Telefon', '558 123 456'], ['E-mail', 'a@b.cz']]).groups), [['', false, [['Telefon', '558 123 456'], ['E-mail', 'a@b.cz']]]]);
+    });
+
+    t.test('contacts caps: 30 lines a group, a value cut at 200, 60 groups shared with the waste page — the rest listed, never silent', () => {
+        const long = [['Skupina', 'Popisek', 'Hodnota']];
+        for (let i = 1; i <= 32; i++) long.push(['Spolky', `Spolek ${i}`, i === 1 ? 'x'.repeat(250) : `${i}`]);
+        const read = im.readContacts(long);
+        assert.equal(read.groups[0].lines.length, 30);
+        assert.equal(read.groups[0].lines[0].value.length, 200);
+        assert.deepEqual(read.issues.map((i) => [i.row, i.reason]), [[2, 'value'], [32, 'lines'], [33, 'lines']]);
+
+        const waste = Object.fromEntries(Array.from({ length: 58 }, (_, i) => [`w${i}`, { page: 'sp:waste', heading: `W${i}`, lines: [], highlight: false, pos: i }]));
+        const content = { pageGroups: { ...waste, c1: { page: 'sp:contacts', heading: 'Stará', lines: [], highlight: false, pos: 70 } } };
+        const three = im.readContacts([['Skupina', 'Popisek', 'Hodnota'], ['A', 'x', '1'], ['B', 'y', '2'], ['C', 'z', '3']]);
+        const plan = im.planContacts(content, three, 'replace', 'Důležité kontakty', seq());
+        assert.deepEqual(plan.ops[0], { c: 'pageGroups', id: 'c1', v: null, label: 'Důležité kontakty' }, 'the removal goes first');
+        assert.deepEqual(plan.ops.slice(1).map((op) => op.v.heading), ['A', 'B'], '58 waste groups leave room for two');
+        assert.deepEqual(plan.status, { 'n:a': 'new', 'n:b': 'new', 'n:c': 'refused' });
+        assert.deepEqual(plan.issues.map((i) => [i.row, i.reason]), [[4, 'groups']]);
+        assert.deepEqual([plan.groups, plan.lines, plan.removed], [2, 2, 1]);
+        assert.ok(Object.values(content.pageGroups).every((g) => g.page !== 'sp:waste' || !plan.ops.some((op) => op.v === null && content.pageGroups[op.id] === g)), 'waste groups are never removed');
+        const add = im.planContacts(content, three, 'add', '', seq());
+        assert.deepEqual(add.ops.map((op) => op.v.heading), ['A'], 'adding keeps the current group, so one fits');
+    });
+
+    t.test('contacts merge: replace (default) puts the file in place of the page; add extends a group of the same name, skipping lines it has', () => {
+        const content = {
+            pageGroups: {
+                g1: { page: 'sp:contacts', heading: 'Obecní úřad Testov', lines: [{ label: 'Telefon', value: '558 123 456' }], highlight: false, pos: 3 },
+                g2: { page: 'sp:contacts', heading: 'Knihovna', lines: [{ label: 'Telefon', value: '1' }], highlight: false, pos: 4 },
+                w1: { page: 'sp:waste', heading: 'Sběrný dvůr', lines: [], highlight: false, pos: 5 },
+            },
+        };
+        const read = im.readContacts(rowsOf('kontakty-radky.xlsx'));
+        const replace = im.planContacts(content, read, undefined, 'Důležité kontakty', seq());
+        assert.deepEqual(replace.ops.map((op) => [op.id, op.v && op.v.heading]), [['g1', null], ['g2', null], ['id001', 'Obecní úřad Testov'], ['id002', 'Tísňová volání'], ['id003', 'Zdravotnictví']]);
+        assert.deepEqual(replace.ops.slice(2).map((op) => op.v.pos), [6, 7, 8], 'after every group of the calendar');
+        assert.deepEqual(replace.ops[3].v, { page: 'sp:contacts', heading: 'Tísňová volání', lines: [{ label: 'Hasiči', value: '150' }, { label: 'Záchranná služba', value: '155' }], highlight: true, pos: 7 });
+        assert.deepEqual([replace.groups, replace.lines, replace.removed], [3, 9, 2]);
+
+        const add = im.planContacts(content, read, 'add', 'Důležité kontakty', seq());
+        assert.deepEqual(add.ops.map((op) => op.id), ['g1', 'id001', 'id002']);
+        assert.deepEqual(add.ops[0].v.lines.map((l) => l.label), ['Telefon', 'Mobil starosty', 'E-mail', 'Úřední hodiny', 'Infolinka'], 'the stored Telefon line is not doubled');
+        assert.deepEqual(add.ops[0].v.pos, 3, 'an extended group keeps its place');
+        assert.deepEqual(add.issues.map((i) => [i.row, i.reason]), [[4, 'same']]);
+        assert.deepEqual([add.created, add.extended, add.removed], [2, 1, 0]);
+        // the same file again adds nothing
+        const after = { pageGroups: { ...content.pageGroups, ...Object.fromEntries(add.ops.map((op) => [op.id, op.v])) } };
+        const again = im.planContacts(after, read, 'add', '', seq());
+        assert.deepEqual([again.ops.length, again.groups], [0, 0]);
+        assert.deepEqual(Object.values(again.status), ['same', 'same', 'same']);
+    });
 }

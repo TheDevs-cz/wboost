@@ -55,11 +55,26 @@ final class CalendarTableReaderTest extends TestCase
     {
         $tables = json_decode((string) file_get_contents(self::DIR . 'tables.json'), true, 64, JSON_THROW_ON_ERROR);
         self::assertIsArray($tables);
-        self::assertCount(6, $tables);
+        self::assertCount(8, $tables);
 
         foreach ($tables as $name => $table) {
             self::assertSame($table, (new CalendarTableReader())->read(self::DIR . $name, (string) $name), sprintf('%s: re-run generate.php — the node suite `import` reads tables.json', $name));
         }
+    }
+
+    /**
+     * Contacts (K35): a phone number Excel keeps as a number comes out without an exponent or a
+     * decimal point (the browser writes it in threes again), one with a number format in it, a text
+     * cell untouched — leading zero and spaces kept.
+     */
+    public function testContactsTableKeepsPhoneNumbersReadable(): void
+    {
+        $rows = (new CalendarTableReader())->read(self::DIR . 'kontakty-radky.xlsx', 'kontakty-radky.xlsx')['sheets'][0]['rows'];
+        self::assertSame(['Skupina', 'Popisek', 'Hodnota', 'Zvýraznit'], $rows[2]);
+        self::assertSame(['Obecní úřad Testov', 'Telefon', '558123456'], $rows[3], 'a General number cell');
+        self::assertSame(['', 'Mobil starosty', '736 123 456'], $rows[4], 'a number formatted 000 000 000');
+        self::assertSame(['Tísňová volání', 'Hasiči', '150', 'ano'], $rows[6]);
+        self::assertSame(['', 'Infolinka', '0800 123 456'], $rows[11], 'a text cell');
     }
 
     public function testShapeBColumnsPerKindFromXls(): void

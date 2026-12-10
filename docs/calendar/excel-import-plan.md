@@ -8,6 +8,12 @@ available — built against the shapes below with crafted fixtures
 (`tests/Fixtures/calendar/import/`). The current truth is
 `docs/architecture/calendars.md` § "Import from a spreadsheet".
 
+**2026-12 (K35):** the same bar and review also fill „Důležité kontakty“
+(`pageGroups` on `sp:contacts`, kind `contacts`, vzor `kontakty-vzor-{rok}.xlsx`).
+The table shape was not known (Q3 of `feedback-2026-12-plan.md`), so both a
+row-per-line table and a row-per-institution table are read — see the
+architecture doc.
+
 ## What the original spec said
 
 - `docs/calendar/handoff.md` §44, §227, §586, §683 (check C6), §718: the

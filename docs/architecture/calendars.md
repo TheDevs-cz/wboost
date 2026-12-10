@@ -864,8 +864,10 @@ the zip **declares** for `word/document.xml` (≤ 5 MB) before inflating it.
 
 ### Import from a spreadsheet — `CalendarTableReader` (K10b, 2026-11-24)
 
-„Nahrát z Excelu“ in Odpady and Akce a spolky; plan and decisions in
-`docs/calendar/excel-import-plan.md`. The server only READS the table; the
+„Nahrát z Excelu“ in Odpady and Akce a spolky, and (K35, 2026-12) in the
+editor of „Důležité kontakty“; plan and decisions in
+`docs/calendar/excel-import-plan.md` (contacts: `feedback-2026-12-plan.md`
+K35 / D8). The server only READS the table; the
 browser maps, previews and writes ordinary content ops (no new collection,
 no new content contract, nothing stored).
 
@@ -886,14 +888,22 @@ no new content contract, nothing stored).
   file is read from PHP's upload temp file — no `calendar_asset`, no storage,
   no history, `revision` unchanged. The client link pays one upload of BOTH
   upload budgets per table.
-- `GET …/import/template/{waste|events}` „Stáhnout vzor“ →
+- `GET …/import/template/{waste|events|contacts}` „Stáhnout vzor“ →
   `CalendarImportTemplate`: `odpady-vzor-{rok}.xlsx` (`Datum · Druh odpadu ·
   Místo svozu`) / `akce-vzor-{rok}.xlsx` (`Datum · Název akce · Zkratka spolku
   · Název spolku`), example rows as real date cells of the calendar's year,
   the calendar's kinds / club codes as a drop-down from the hidden sheet
   „Seznamy“ (other text allowed), a sheet „Návod“. Buffered response.
+  Contacts: `kontakty-vzor-{rok}.xlsx` (`Skupina · Popisek · Hodnota ·
+  Zvýraznit`), one row per line of the calendar's own `sp:contacts` groups in
+  their order (a group without lines = one row with its name; „ano“ in
+  Zvýraznit for a highlighted group) — so download → edit → „Nahradit
+  kontakty“ round-trips — else two example groups (Obecní úřad, Tísňová
+  volání). Every cell is written as a STRING and A2:D500 is formatted TEXT
+  (`@`): phone numbers keep spaces and leading zeros, also in rows the user
+  adds. Zvýraznit offers ano / ne.
 - Bootstrap: `env.urls.importTable`, `importTemplateWaste`,
-  `importTemplateEvents` for every role.
+  `importTemplateEvents`, `importTemplateContacts` for every role.
 - Fixtures: `tests/Fixtures/calendar/import/` (built by its `generate.php`,
   committed): realistic municipal tables of every shape and format — no real
   municipal file was available; try real ones when they come.
@@ -940,6 +950,35 @@ no new content contract, nothing stored).
   (date + normalised name + club) of a stored event or of an earlier row is
   skipped and listed; a new club no imported event uses is not created.
   Ops carry the usual `czDate` labels. Client link: e2e `client-tools`.
+- **Contacts (K35)** — `pageGroups` on `sp:contacts`, both roles; the bar
+  sits in the contacts section of `ui/pagecontent.js` (step-4 page panel and
+  the step-5 „Upravit obsah stránky“ popover), the review is mounted in a
+  host BESIDE `.cal-pc` (the sections rebuild on every structure change) and
+  hides them until it closes; leaving the page closes it. Two table shapes
+  (the designers' real table is open — Q3 — so both are read, told apart by
+  the header row, `detectContactColumns`, and switchable in the review):
+  `lines` — one row per line, Skupina · Popisek · Hodnota [· Zvýraznit]
+  (header words incl. no-diacritics; without a header by position: 3+
+  columns = Skupina · Popisek · Hodnota, a yes/no 4th = Zvýraznit, 2 =
+  Popisek · Hodnota); rows with the same Skupina form ONE group wherever they
+  are, an empty Skupina continues the group above; `rows` — one row per
+  institution, a name column (Název / Instituce / Úřad…) + value columns
+  (Telefon, E-mail, Adresa, Web…): each filled value becomes the line
+  „<column header> — value“ of a group named after the row. Columns are
+  changeable in the review. Any truthy Zvýraznit (ano / x / 1 / ✓) marks the
+  group. A phone number Excel turned into a number (9 digits, ± 420) is
+  written in threes again (`phoneText`); the reader already prints numbers
+  without exponent / decimals. Caps of `CalendarContentRules`: heading 80,
+  label 40, value 200 → cut and listed as a note; > 30 lines a group and >
+  60 groups (shared with the `sp:waste` texts, which are never touched) →
+  skipped and listed with the file's row. `planContacts`: „Nahradit
+  kontakty“ (default) removes the page's groups and writes the file's —
+  the removal ops come FIRST, because the server counts the 60 groups op by
+  op (pinned by `CalendarImportControllerTest`); „Přidat k současným“ adds
+  new groups after the current ones and EXTENDS a group whose heading the
+  page already has with the lines it lacks (same label + value skipped,
+  listed). Preview „N skupin, M řádků“ + every group with its line count
+  and state; ops carry the page title as their history label.
 
 ### Budgets of the public client link
 

@@ -73,6 +73,7 @@ readonly final class CalendarDocument
                 'importTable' => $this->urlGenerator->generate('calendar_client_import_table', $token),
                 'importTemplateWaste' => $this->urlGenerator->generate('calendar_client_import_template', $token + ['kind' => 'waste']),
                 'importTemplateEvents' => $this->urlGenerator->generate('calendar_client_import_template', $token + ['kind' => 'events']),
+                'importTemplateContacts' => $this->urlGenerator->generate('calendar_client_import_template', $token + ['kind' => 'contacts']),
             ];
         } else {
             $env['urls'] = [
@@ -84,6 +85,7 @@ readonly final class CalendarDocument
                 'importTable' => $this->urlGenerator->generate('calendar_import_table', $id),
                 'importTemplateWaste' => $this->urlGenerator->generate('calendar_import_template', $id + ['kind' => 'waste']),
                 'importTemplateEvents' => $this->urlGenerator->generate('calendar_import_template', $id + ['kind' => 'events']),
+                'importTemplateContacts' => $this->urlGenerator->generate('calendar_import_template', $id + ['kind' => 'contacts']),
             ];
         }
 

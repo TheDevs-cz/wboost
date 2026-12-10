@@ -15,12 +15,12 @@ use WBoost\Web\Services\Calendar\CalendarImportHttp;
 use WBoost\Web\Services\Security\CalendarVoter;
 
 /**
- * „Nahrát z Excelu“ in Odpady and Akce a spolky (K10b) for the designer and
- * the read-only member — {@see CalendarImportHttp}.
+ * „Nahrát z Excelu“ in Odpady, Akce a spolky (K10b) and Důležité kontakty
+ * (K35) for the designer and the read-only member — {@see CalendarImportHttp}.
  */
 final class CalendarImportController extends AbstractController
 {
-    public const string KIND_REQUIREMENT = 'waste|events';
+    public const string KIND_REQUIREMENT = 'waste|events|contacts';
 
     public function __construct(
         readonly private CalendarImportHttp $http,

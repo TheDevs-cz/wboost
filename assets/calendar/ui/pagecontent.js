@@ -25,7 +25,9 @@
 // `[data-setup-check="clubLegend|wasteLegend|notes|logo"]`, `[data-group="<id>"]`,
 // `[data-group-heading]`, `[data-group-toggle]`, `[data-group-highlight]`, `[data-group-remove]`,
 // `[data-group-add]`, `[data-line="<n>"]`, `[data-line-label]`, `[data-line-value]`,
-// `[data-line-remove]`, `[data-line-add]`, `.cal-grip` (drag handles of groups and lines).
+// `[data-line-remove]`, `[data-line-add]`, `.cal-grip` (drag handles of groups and lines),
+// `[data-import-file="contacts"]` / `[data-import-template="contacts"]` („Nahrát z Excelu“ of the
+// contacts, K35 — the review `[data-import-review="contacts"]` replaces the sections until it closes).
 // Scope them with `.cal-pc` (or `[data-page-content="<page key>"]`, the root of the sections): the
 // page SVG beside the panel carries `data-group` / `data-field` of its own.
 
@@ -41,6 +43,7 @@ import { renderThumb } from './thumb.js';
 import { hasGallery, pickGalleryAsset } from './gallery-pick.js';
 import { mountPhotoEditor } from './photo-editor.js';
 import { fileTile, uploadAsset } from './tools/photos.js';
+import { importBar, mountImportReview } from './tools/import.js';
 
 const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp';
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -60,7 +63,12 @@ export function mountPageContent(root, ctx, opts) {
     const { store, env } = ctx;
     const designer = env.mode === 'designer';
     const body = h('div', { class: 'cal-pc' });
-    root.replaceChildren(body);
+    // „Nahrát z Excelu“ of the contacts (K35): the review lives beside the sections, which rebuild
+    // on every structure change, and hides them while it is open (as in Odpady)
+    const reviewHost = h('div', { class: 'cal-pc-imp', hidden: true });
+    root.replaceChildren(body, reviewHost);
+    let review = null;
+    let destroyed = false;
 
     let signature = null;
     let syncs = [];
@@ -642,6 +650,7 @@ export function mountPageContent(root, ctx, opts) {
             }
         } else if (k === 'sp:contacts') {
             out.push(textField('heading', 'Nadpis', L.heading, { placeholder: p.title }).el);
+            out.push(h('div', { class: 'cal-p4s' }, contactsBar));
             out.push(groupsEditor('sp:contacts', 'Kontakty', 'Přidat skupinu'));
             if (layout === 3) out.push(photoField('Fotografie', 'JPG, PNG nebo WebP.'));
             if (designer) out.push(h('div', { class: 'cal-p4s' }, h('span', { class: 'lbl' }, 'Na stránce dále'), setupCheck('notes', 'Místo na poznámky (linky)'), setupCheck('clubLegend', 'Vysvětlivky spolků'), setupCheck('wasteLegend', 'Legenda svozu odpadů')));
@@ -685,7 +694,38 @@ export function mountPageContent(root, ctx, opts) {
         return [k, p.title, layoutOf(p), p.backVariant || '', s && s.notes ? 1 : 0, store.getState().doc.design.year, groups.join(',')].join('|');
     }
 
+    // ---- „Nahrát z Excelu“ (K35) -------------------------------------------------------------------
+
+    const contactsBar = importBar(ctx, 'contacts', (table) => {
+        if (destroyed || key() !== 'sp:contacts') return;
+        closeReview();
+        body.hidden = true;
+        reviewHost.hidden = false;
+        review = mountImportReview(reviewHost, ctx, {
+            kind: 'contacts',
+            table,
+            label: page().title,
+            onClose(result) {
+                closeReview();
+                if (result && result.imported.length) {
+                    open.clear();
+                    open.add(result.imported[0]);
+                }
+                build();
+            },
+        });
+    });
+
+    function closeReview() {
+        if (!review) return;
+        review.destroy();
+        review = null;
+        reviewHost.hidden = true;
+        body.hidden = false;
+    }
+
     function build() {
+        if (key() !== 'sp:contacts') closeReview();
         for (const sortable of sortables) sortable.destroy();
         sortables = [];
         syncs = [];
@@ -714,6 +754,8 @@ export function mountPageContent(root, ctx, opts) {
 
     return {
         destroy() {
+            destroyed = true;
+            closeReview();
             unsubscribe();
             clearTimeout(coverLayouts.timer);
             for (const sortable of sortables) sortable.destroy();

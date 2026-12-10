@@ -331,5 +331,109 @@
             }
         ],
         "truncated": false
+    },
+    "kontakty-radky.xlsx": {
+        "sheets": [
+            {
+                "name": "Kontakty",
+                "rows": [
+                    [
+                        "Důležité kontakty obce Testov"
+                    ],
+                    [],
+                    [
+                        "Skupina",
+                        "Popisek",
+                        "Hodnota",
+                        "Zvýraznit"
+                    ],
+                    [
+                        "Obecní úřad Testov",
+                        "Telefon",
+                        "558123456"
+                    ],
+                    [
+                        "",
+                        "Mobil starosty",
+                        "736 123 456"
+                    ],
+                    [
+                        "",
+                        "E-mail",
+                        "podatelna@testov.cz"
+                    ],
+                    [
+                        "Tísňová volání",
+                        "Hasiči",
+                        "150",
+                        "ano"
+                    ],
+                    [
+                        "",
+                        "Záchranná služba",
+                        "155",
+                        "ano"
+                    ],
+                    [
+                        "Zdravotnictví",
+                        "Praktický lékař MUDr. Jana Nováková, Testov 12 (ordinace)",
+                        "558 765 432"
+                    ],
+                    [
+                        "",
+                        "",
+                        "Ordinační hodiny Po–Pá 7–11"
+                    ],
+                    [
+                        "Obecní úřad Testov",
+                        "Úřední hodiny",
+                        "Po a St 8–17"
+                    ],
+                    [
+                        "",
+                        "Infolinka",
+                        "0800 123 456"
+                    ]
+                ]
+            }
+        ],
+        "truncated": false
+    },
+    "kontakty-instituce.csv": {
+        "sheets": [
+            {
+                "name": "Worksheet",
+                "rows": [
+                    [
+                        "Název",
+                        "Telefon",
+                        "E-mail",
+                        "Adresa",
+                        "Web"
+                    ],
+                    [
+                        "Obecní úřad Testov",
+                        "558 123 456",
+                        "podatelna@testov.cz",
+                        "Náves 1, 739 99 Testov",
+                        "www.testov.cz"
+                    ],
+                    [
+                        "Pošta Testov",
+                        "954 273 990",
+                        "",
+                        "Náves 3"
+                    ],
+                    [
+                        "Základní škola",
+                        "558 111 222",
+                        "skola@testov.cz",
+                        "",
+                        "www.zstestov.cz"
+                    ]
+                ]
+            }
+        ],
+        "truncated": false
     }
 }

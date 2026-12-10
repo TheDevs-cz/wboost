@@ -89,7 +89,7 @@ export async function fetchExport(url) {
 }
 
 /**
- * @param env  `{ csrf, urls: { save, asset, history, export, importTable, importTemplateWaste, importTemplateEvents, clientLink?, layoutImport?, documentText? } }`
+ * @param env  `{ csrf, urls: { save, asset, history, export, importTable, importTemplateWaste, importTemplateEvents, importTemplateContacts, clientLink?, layoutImport?, documentText? } }`
  */
 export function createApi(env) {
     const urls = env.urls || {};

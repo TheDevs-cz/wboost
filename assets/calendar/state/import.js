@@ -8,12 +8,14 @@
 // (D — one column of dates; the kind is chosen). Events: one row per event (date · name · club
 // · code; other columns are ignored). Row numbers in issues are the file's (1-based).
 //
+// Contacts (K35): see the section at the end.
+//
 // Merge rules (Jan, 2026-11-24): waste — per target kind REPLACE its dates (or ADD, a toggle),
 // `mode: 'dates'`, `on: true`, ≤ MAX_WASTE_DATES; events — ADD, an exact duplicate (same date,
 // name and club, normalised) is skipped; a multi-day event goes on its first day.
 
 import { iso, parts } from '../generate/dates.js';
-import { dateLimits, newId, nextPos } from '../model/content.js';
+import { CONTENT_LIMITS, dateLimits, newId, nextPos } from '../model/content.js';
 import { BUILTIN_WASTE } from '../model/defaults.js';
 
 export const MAX_WASTE_DATES = 400;
@@ -22,6 +24,12 @@ export const MAX_PLACE = 40;
 export const MAX_EVENT_NAME = 80;
 export const MAX_CLUB_CODE = 6;
 export const MAX_CLUB_NAME = 60;
+// contacts (K35) — the caps of `pageGroups` (CalendarContentRules, model/content.js CONTENT_LIMITS)
+export const MAX_CONTACT_HEADING = CONTENT_LIMITS.groupHeading;
+export const MAX_CONTACT_LABEL = CONTENT_LIMITS.lineLabel;
+export const MAX_CONTACT_VALUE = CONTENT_LIMITS.lineValue;
+export const MAX_CONTACT_LINES = CONTENT_LIMITS.lines;
+export const MAX_GROUPS = CONTENT_LIMITS.groups;
 
 export const WASTE_SHAPES = Object.freeze({
     rows: 'Jeden řádek = jeden svoz (datum a druh)',
@@ -39,6 +47,12 @@ export const ISSUE_TEXTS = Object.freeze({
     duplicate: 'akce už v kalendáři je',
     twice: 'stejná akce je v tabulce víckrát',
     multiday: 'vícedenní akce — vložena na první den',
+    heading: `název skupiny zkrácen na ${MAX_CONTACT_HEADING} znaků`,
+    label: `popisek zkrácen na ${MAX_CONTACT_LABEL} znaků`,
+    value: `hodnota zkrácena na ${MAX_CONTACT_VALUE} znaků`,
+    lines: `skupina má víc než ${MAX_CONTACT_LINES} řádků — další se nenačtou`,
+    groups: `víc než ${MAX_GROUPS} skupin (včetně textů u svozu odpadů) — skupina se nenačte`,
+    same: 'stejný řádek už ve skupině je',
 });
 
 const MONTHS = [
@@ -580,4 +594,229 @@ export function planEvents(content, read, clubs, choice, makeId = newId) {
     // clubs nobody uses after the duplicates are dropped are not created
     const usedClubs = new Set(ops.filter((op) => op.c === 'events').map((op) => op.v.club));
     return { ops: ops.filter((op) => op.c !== 'clubs' || usedClubs.has(op.id)), added, duplicates, issues };
+}
+
+// ---- contacts (K35) ----------------------------------------------------------------------------
+//
+// „Důležité kontakty“ = `pageGroups` items on `sp:contacts` (`{ page, heading, lines: [{ label,
+// value }], highlight, pos }`). Two table shapes are read (the designers' real table is not known
+// yet — Q3), told apart by the header row and correctable in the review:
+//   `lines` — one row per line: Skupina · Popisek · Hodnota [· Zvýraznit]; rows with the same
+//             Skupina form one group (wherever they are), an empty Skupina continues the group
+//             above;
+//   `rows`  — one row per institution: a name column + value columns (Telefon, E-mail, Adresa…);
+//             each filled value becomes the line „<column header> — value“ of a group named after
+//             the row.
+// Caps (CalendarContentRules): heading 80, label 40, value 200 — cut, listed as a note; 30 lines a
+// group and 60 groups (shared with `sp:waste`) — the rest is skipped and listed. Phone numbers that
+// Excel turned into numbers (9 digits, ± 420) are written in threes again.
+
+export const CONTACT_SHAPES = Object.freeze({
+    lines: 'Jeden řádek = jeden údaj (Skupina · Popisek · Hodnota)',
+    rows: 'Jeden řádek = jedna instituce (Název · Telefon · E-mail…)',
+});
+
+const CONTACT_HEADS = {
+    highlight: /zvyrazn|tisnov|highlight/,
+    group: /^(skupina|kategorie|oddil|sekce|okruh|oblast|nadpis)/,
+    label: /^(popisek|polozka|udaj|typ|druh|label|oznaceni)/,
+    value: /^(hodnota|cislo|text|value)/,
+    name: /nazev|instituce|organizace|urad|subjekt|jmeno|firma|spolek|skola|ordinace|lekar|zarizeni/,
+    field: /telefon|^tel\b|mobil|e-?mail|^mail|adresa|^web|www|^fax|hodiny|otevir|^ico?\b|datov|osoba|poznamka|ulice|^psc|^obec|kontakt/,
+};
+const YES = /^(ano|a|yes|y|x|1|true|pravda|✓|✔|zvyraznit)$/;
+
+/** The role of a header cell (`highlight group label value name field`), or null. */
+function headRole(cell) {
+    const t = norm(cell);
+    if (!t) return null;
+    for (const role of ['highlight', 'group', 'label', 'value', 'name', 'field']) if (CONTACT_HEADS[role].test(t)) return role;
+    return null;
+}
+
+/**
+ * Columns of a contacts table → `{ shape, header, group, label, value, highlight, name, fields }`
+ * (−1 = none; `fields` = the value columns of shape `rows`). The header is the first of the first
+ * ten rows with two known header words and no data in it; without one the table is `lines`, by
+ * position.
+ */
+export function detectContactColumns(rows, shapeName) {
+    const width = rows.reduce((max, row) => Math.max(max, row.length), 0);
+    let header = -1;
+    // a header names ≥ 2 known columns and holds no data (a digit, an @, a web address):
+    // „Obecní úřad · Telefon · 558 123 456“ is a line, not a header
+    const looksLikeData = (cell) => String(cell || '').length > 30 || /\d|@|www\.|https?:/i.test(String(cell || ''));
+    for (let r = 0; r < Math.min(rows.length, 10); r++) {
+        if (rows[r].filter((cell) => headRole(cell)).length >= 2 && !rows[r].some(looksLikeData)) {
+            header = r;
+            break;
+        }
+    }
+    const out = { shape: 'lines', header, group: -1, label: -1, value: -1, highlight: -1, name: -1, fields: [] };
+    const filled = (c) => rows.some((row, r) => r > header && String(row[c] || '').trim());
+    if (header >= 0) {
+        const roles = rows[header].map(headRole);
+        const first = (role) => roles.indexOf(role);
+        out.highlight = first('highlight');
+        // Popisek, or Skupina + Hodnota, mean one row per line; otherwise a name + value columns
+        const lines = first('label') >= 0 || (first('group') >= 0 && first('value') >= 0);
+        if ((shapeName || (lines ? 'lines' : 'rows')) === 'lines') {
+            out.group = first('group');
+            out.label = first('label');
+            out.value = first('value');
+            // a header like „Kontakt“ / „Telefon“ in a 3-column table: Skupina · Popisek · that
+            if (out.value < 0) out.value = [...Array(width).keys()].reverse().find((c) => ![out.group, out.label, out.highlight].includes(c)) ?? -1;
+        } else {
+            out.shape = 'rows';
+            out.name = first('name') >= 0 ? first('name') : first('group');
+            if (out.name < 0) out.name = [...Array(width).keys()].find((c) => c !== out.highlight && filled(c)) ?? 0;
+        }
+    } else if ((shapeName || 'lines') === 'lines') {
+        if (width >= 3) Object.assign(out, { group: 0, label: 1, value: 2 });
+        else if (width === 2) Object.assign(out, { label: 0, value: 1 });
+        else out.value = 0;
+        if (width >= 4 && rows.every((row) => !String(row[3] || '').trim() || YES.test(norm(row[3])) || /^(ne|no|n|0|false|nepravda)$/.test(norm(row[3])))) out.highlight = 3;
+    } else {
+        out.shape = 'rows';
+        out.name = 0;
+    }
+    if (out.shape === 'rows') out.fields = contactFields(rows, out);
+    return out;
+}
+
+/** The value columns of shape `rows`: every filled column below the header but the name and Zvýraznit. */
+export function contactFields(rows, cols) {
+    const width = rows.reduce((max, row) => Math.max(max, row.length), 0);
+    return [...Array(width).keys()].filter((c) => c !== cols.name && c !== cols.highlight && rows.some((row, r) => r > cols.header && String(row[c] || '').trim()));
+}
+
+/** `736123456` → `736 123 456`, `420736123456` → `+420 736 123 456` (a phone Excel made a number). */
+export function phoneText(text) {
+    const m = /^(\+?420)?(\d{3})(\d{3})(\d{3})$/.exec(text);
+    if (!m || (!m[1] && text.length !== 9)) return text;
+    return `${m[1] ? '+420 ' : ''}${m[2]} ${m[3]} ${m[4]}`;
+}
+
+/**
+ * Reads a contacts table → `{ columns, groups: [{ key, row, heading, highlight, lines: [{ label,
+ * value, row }] }], issues }`. Groups in the order of their first row; cut texts are notes, lines
+ * over the cap are skipped. Row numbers are the file's (1-based).
+ */
+export function readContacts(rows, columns) {
+    const cols = columns || detectContactColumns(rows);
+    const header = cols.header >= 0 ? rows[cols.header] : [];
+    const groups = new Map();
+    const issues = [];
+    const cell = (row, c) => (c >= 0 ? String(row[c] || '').replace(/\s+/g, ' ').trim() : '');
+    const cut = (text, max, reason, r, note) => {
+        if (text.length <= max) return text;
+        issues.push({ row: r + 1, text: note || text, reason, note: true });
+        return text.slice(0, max).trim();
+    };
+    const groupOf = (key, heading, r) => {
+        if (!groups.has(key)) groups.set(key, { key, row: r + 1, heading: cut(heading, MAX_CONTACT_HEADING, 'heading', r), highlight: false, lines: [] });
+        return groups.get(key);
+    };
+    const addLine = (group, label, value, r, text) => {
+        if (group.lines.length >= MAX_CONTACT_LINES) {
+            issues.push({ row: r + 1, text, reason: 'lines' });
+            return;
+        }
+        group.lines.push({ label: cut(label, MAX_CONTACT_LABEL, 'label', r, text), value: cut(phoneText(value), MAX_CONTACT_VALUE, 'value', r, text), row: r + 1 });
+    };
+    let current = null;
+    rows.forEach((row, r) => {
+        if (r <= cols.header || !row.some((c) => String(c || '').trim())) return;
+        const text = row.filter(Boolean).join(' · ');
+        const highlight = cols.highlight >= 0 && YES.test(norm(row[cols.highlight]));
+        if (cols.shape === 'rows') {
+            const name = cell(row, cols.name);
+            const group = groupOf(name ? `n:${norm(name)}` : `r:${r}`, name, r);
+            if (highlight) group.highlight = true;
+            for (const c of cols.fields) {
+                const value = cell(row, c);
+                if (value) addLine(group, cell(header, c), value, r, text);
+            }
+            return;
+        }
+        const name = cell(row, cols.group);
+        const label = cell(row, cols.label);
+        const value = cell(row, cols.value);
+        if (name || !current) current = groupOf(name ? `n:${norm(name)}` : `r:${r}`, name, r);
+        if (highlight) current.highlight = true;
+        if (label || value) addLine(current, label, value, r, text);
+    });
+    return { columns: cols, groups: [...groups.values()], issues };
+}
+
+const lineKey = (line) => `${norm(line.label)}|${norm(line.value)}`;
+
+/**
+ * The write of a contacts import, `mode` `replace` (default: the file's groups take the place of
+ * the page's groups) or `add` (new groups after the current ones; a group whose heading the page
+ * already has gets the lines it does not have yet). → `{ ops, groups, lines, created, extended,
+ * removed, status, issues }` (`status[group key]` = new | extended | same | refused); removals come
+ * FIRST (the server counts the 60 groups op by op).
+ */
+export function planContacts(content, read, mode = 'replace', label = '', makeId = newId) {
+    const all = content.pageGroups || {};
+    const current = Object.entries(all)
+        .filter(([, g]) => g && g.page === 'sp:contacts')
+        .sort((a, b) => (a[1].pos || 0) - (b[1].pos || 0));
+    const others = Object.keys(all).length - current.length;
+    const ops = [];
+    const issues = [];
+    let room = MAX_GROUPS - others - (mode === 'add' ? current.length : 0);
+    let pos = nextPos(all);
+    let groups = 0;
+    let lines = 0;
+    let created = 0;
+    let extended = 0;
+    const status = {};
+    const out = (o) => ({ ...o, label });
+    if (mode !== 'add') for (const [id] of current) ops.push(out({ c: 'pageGroups', id, v: null }));
+    const byHeading = new Map(mode === 'add' ? current.filter(([, g]) => norm(g.heading)).map(([id, g]) => [norm(g.heading), [id, g]]) : []);
+    for (const group of read.groups) {
+        const plain = group.lines.map(({ label: l, value }) => ({ label: l, value }));
+        const same = group.heading && byHeading.get(norm(group.heading));
+        if (same) {
+            const [id, stored] = same;
+            const next = stored.lines.slice();
+            const seen = new Set(next.map(lineKey));
+            let added = 0;
+            group.lines.forEach((line) => {
+                if (seen.has(lineKey(line))) issues.push({ row: line.row, text: `${group.heading}: ${[line.label, line.value].filter(Boolean).join(' — ')}`, reason: 'same', note: true });
+                else if (next.length >= MAX_CONTACT_LINES) issues.push({ row: line.row, text: `${group.heading}: ${[line.label, line.value].filter(Boolean).join(' — ')}`, reason: 'lines' });
+                else {
+                    next.push({ label: line.label, value: line.value });
+                    seen.add(lineKey(line));
+                    added++;
+                }
+            });
+            const highlight = stored.highlight === true || group.highlight;
+            if (!added && highlight === (stored.highlight === true)) {
+                status[group.key] = 'same';
+                continue;
+            }
+            status[group.key] = 'extended';
+            ops.push(out({ c: 'pageGroups', id, v: { page: 'sp:contacts', heading: stored.heading, lines: next, highlight, pos: stored.pos } }));
+            groups++;
+            extended++;
+            lines += added;
+            continue;
+        }
+        if (room <= 0) {
+            issues.push({ row: group.row, text: group.heading || plain.map((l) => l.value || l.label).filter(Boolean).join(' · ').slice(0, 80), reason: 'groups' });
+            status[group.key] = 'refused';
+            continue;
+        }
+        room--;
+        status[group.key] = 'new';
+        const id = makeId();
+        ops.push(out({ c: 'pageGroups', id, v: { page: 'sp:contacts', heading: group.heading, lines: plain, highlight: group.highlight, pos: pos++ } }));
+        groups++;
+        created++;
+        lines += plain.length;
+    }
+    return { ops, groups, lines, created, extended, removed: mode === 'add' ? 0 : current.length, status, issues };
 }
