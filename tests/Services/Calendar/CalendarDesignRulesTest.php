@@ -238,6 +238,7 @@ final class CalendarDesignRulesTest extends TestCase
             'logos' => ['kind' => 'image', 'name' => '', 'pages' => ['w05', 'cover', 'sp:intro'], 'except' => [], 'opacity' => 100, 'blend' => 'normal', 'asset' => '0196f000-0000-7000-8000-00000000000a', 'fit' => 'contain', 'radius' => 0],
             'dot' => ['kind' => 'ellipse', 'name' => 'Kruh', 'pages' => 'all', 'except' => ['back'], 'opacity' => 0, 'blend' => 'normal', 'fill' => ['on' => true, 'color' => '#c84b55', 'opacity' => 50], 'stroke' => ['on' => true, 'color' => '#000000', 'width' => 20, 'style' => 'dot']],
             'rule' => ['kind' => 'line', 'stroke' => ['color' => '#2B2830', 'width' => 0.1, 'style' => 'solid', 'cap' => 'round']],
+            'wedge' => ['kind' => 'line', 'stroke' => ['color' => '#2B2830', 'width' => 4, 'style' => 'solid', 'cap' => 'round', 'profile' => 'end']],
         ], hidden: 'rule');
 
         self::assertSame($layout, (new CalendarDesignRules())->layout($layout));
@@ -293,6 +294,8 @@ final class CalendarDesignRulesTest extends TestCase
         yield 'stroke too thick' => [['a' => ['kind' => 'rect', 'stroke' => ['width' => 21]]]];
         yield 'stroke cap on a rect' => [['a' => ['kind' => 'rect', 'stroke' => ['cap' => 'round']]]];
         yield 'line cap unknown' => [['a' => ['kind' => 'line', 'stroke' => ['cap' => 'square']]]];
+        yield 'line profile unknown' => [['a' => ['kind' => 'line', 'stroke' => ['profile' => 'taper']]]];
+        yield 'profile on a rect stroke' => [['a' => ['kind' => 'rect', 'stroke' => ['profile' => 'end']]]];
         yield 'image fit unknown' => [['a' => ['kind' => 'image', 'fit' => 'fill']]];
         yield 'image asset a number' => [['a' => ['kind' => 'image', 'asset' => 5]]];
         yield 'layers a list' => [[], ['layers' => [$rect]]];

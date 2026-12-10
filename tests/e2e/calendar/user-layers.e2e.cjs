@@ -39,7 +39,7 @@ function stripPng(w = 160, hgt = 40) {
 
 module.exports = {
     name: 'user-layers',
-    checks: ['K20', 'K29'],
+    checks: ['K20', 'K29', 'K23'],
     async run({ browser, page, h, check }) {
         const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wboost-cal-layers-'));
         const pngFile = path.join(tmp, 'partneri.png');
@@ -182,6 +182,33 @@ module.exports = {
             assert.ok(Math.abs(box.w / box.h - 4) < 0.05, `aspect 4:1, got ${box.w} × ${box.h}`);
             await page.waitForFunction((key) => document.querySelectorAll(`.cal-cv svg[data-page] [data-layer="${key}"] image`).length === 1, { timeout: 5000 }, picture.slice(2));
             assert.equal(await stage('[data-el="layer"] image[filter], [data-el="layer"] image[mask]'), 0);
+        });
+
+        await check('K23 the width profile of a line: four pictograms, a taper is one filled path in the stroke colour; a dashed line draws even and hides Profil; one undo step each', async () => {
+            await page.click(`[data-layer="${line}"]`);
+            await page.waitForSelector(`[data-props="${line}"]`, { timeout: 5000 });
+            const id = line.slice(2);
+            const seg = `[data-props="${line}"] [data-prop="layer.stroke.profile"]`;
+            assert.deepEqual(await page.$$eval(`${seg} [data-value]`, (n) => n.map((x) => x.dataset.value)), ['uniform', 'both', 'start', 'end']);
+            assert.equal(await page.$$eval(`${seg} svg`, (n) => n.length), 4, 'a pictogram on every button');
+            assert.equal((await itemOf(line)).stroke.profile, 'uniform');
+            const colour = await page.$eval(`.cal-cv svg[data-page] [data-layer="${id}"] line`, (el) => el.getAttribute('stroke'));
+            await page.click(`${seg} [data-value="end"]`);
+            assert.equal((await itemOf(line)).stroke.profile, 'end');
+            assert.equal(await stage(`[data-layer="${id}"] line`), 0, 'no <line> any more');
+            assert.equal(await stage(`[data-layer="${id}"] path`), 1, 'one filled path');
+            assert.equal(await page.$eval(`.cal-cv svg[data-page] [data-layer="${id}"] path`, (el) => el.getAttribute('fill')), colour, 'in the stroke colour');
+            await page.click(`[data-props="${line}"] [data-prop="layer.stroke.style"] [data-value="dash"]`);
+            assert.equal(await page.evaluate((sel) => { const el = document.querySelector(sel); return !el || el.offsetParent === null; }, seg), true, 'Profil is hidden for a dashed line');
+            assert.equal(await stage(`[data-layer="${id}"] line`), 1, 'a dashed line draws even');
+            assert.equal((await itemOf(line)).stroke.profile, 'end', 'the profile is kept');
+            await undo();
+            assert.equal(await stage(`[data-layer="${id}"] path`), 1, 'solid again: tapered again');
+            await undo();
+            assert.equal((await itemOf(line)).stroke.profile, 'uniform');
+            assert.equal(await stage(`[data-layer="${id}"] line`), 1);
+            await redo();
+            assert.equal((await itemOf(line)).stroke.profile, 'end', 'left tapered for the save + reload below');
         });
 
         await check('reorder under the photo: drawn below it, listed below it', async () => {

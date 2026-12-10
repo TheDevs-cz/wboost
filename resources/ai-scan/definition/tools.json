@@ -472,7 +472,7 @@
         "layers": {
           "type": "object",
           "additionalProperties": true,
-          "description": "Own layers — decoration the eight elements cannot draw: {\"scan_<name>\": {kind: rect | ellipse | line | image, …}} (ids \"scan_\" + lower-case letters, digits, \"_\"). rect / ellipse: fill {on, color, opacity}, stroke {on, color, width pt, style solid|dash|dot}, rect radius mm; line: stroke {color, width pt, style, cap butt|round} (a box drawn through its middle, horizontal when w ≥ h); image: an EMPTY place for a picture the user supplies (fit contain|cover, radius) — never an asset; every kind: name, opacity, blend. Place each with boxes[\"u:<id>\"]. With patch: true, null removes a layer."
+          "description": "Own layers — decoration the eight elements cannot draw: {\"scan_<name>\": {kind: rect | ellipse | line | image, …}} (ids \"scan_\" + lower-case letters, digits, \"_\"). rect / ellipse: fill {on, color, opacity}, stroke {on, color, width pt, style solid|dash|dot}, rect radius mm; line: stroke {color, width pt, style, cap butt|round, profile uniform|both|start|end — a solid line tapering to a point at both ends / at its start (left, top) / at its end; width = the widest point} (a box drawn through its middle, horizontal when w ≥ h); image: an EMPTY place for a picture the user supplies (fit contain|cover, radius) — never an asset; every kind: name, opacity, blend. Place each with boxes[\"u:<id>\"]. With patch: true, null removes a layer."
         },
         "patch": {
           "type": "boolean",
@@ -527,7 +527,7 @@
         "layers": {
           "type": "object",
           "additionalProperties": true,
-          "description": "Own layers — decoration the eight elements cannot draw: {\"scan_<name>\": {kind: rect | ellipse | line | image, …}} (ids \"scan_\" + lower-case letters, digits, \"_\"). rect / ellipse: fill {on, color, opacity}, stroke {on, color, width pt, style solid|dash|dot}, rect radius mm; line: stroke {color, width pt, style, cap butt|round} (a box drawn through its middle, horizontal when w ≥ h); image: an EMPTY place for a picture the user supplies (fit contain|cover, radius) — never an asset; every kind: name, opacity, blend. Place each with boxes[\"u:<id>\"]. With patch: true, null removes a layer."
+          "description": "Own layers — decoration the eight elements cannot draw: {\"scan_<name>\": {kind: rect | ellipse | line | image, …}} (ids \"scan_\" + lower-case letters, digits, \"_\"). rect / ellipse: fill {on, color, opacity}, stroke {on, color, width pt, style solid|dash|dot}, rect radius mm; line: stroke {color, width pt, style, cap butt|round, profile uniform|both|start|end — a solid line tapering to a point at both ends / at its start (left, top) / at its end; width = the widest point} (a box drawn through its middle, horizontal when w ≥ h); image: an EMPTY place for a picture the user supplies (fit contain|cover, radius) — never an asset; every kind: name, opacity, blend. Place each with boxes[\"u:<id>\"]. With patch: true, null removes a layer."
         },
         "patch": {
           "type": "boolean",

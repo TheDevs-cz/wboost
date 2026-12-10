@@ -2,7 +2,7 @@
 // (tests/Calendar/CalendarLayerContractTest.php — the mirror is Services/Calendar/CalendarLayerRules),
 // plus one normalised layer per kind that the PHP rules must accept.
 // stdin: `{ "root": "<repo>" }`; stdout: `{ kinds, keys, fillKeys, strokeKeys, lineStrokeKeys, pageSets,
-// strokeStyles, lineCaps, fits, maxLayers, maxName, maxPages, ranges, samples }` or `{ "skip": "reason" }`.
+// strokeStyles, lineCaps, lineProfiles, fits, maxLayers, maxName, maxPages, ranges, samples }` or `{ "skip": "reason" }`.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -29,6 +29,7 @@ if (major < 22 || (major === 22 && minor < 7)) {
         pageSets: L.PAGE_SETS,
         strokeStyles: L.STROKE_STYLES,
         lineCaps: L.LINE_CAPS,
+        lineProfiles: L.LINE_PROFILES,
         fits: L.IMAGE_FITS,
         maxLayers: L.MAX_LAYERS,
         maxName: L.LAYER_NAME_MAX,

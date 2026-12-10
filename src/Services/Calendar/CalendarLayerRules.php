@@ -48,13 +48,20 @@ readonly final class CalendarLayerRules
 
     public const array STROKE_KEYS = ['on', 'color', 'width', 'style'];
 
-    public const array LINE_STROKE_KEYS = ['color', 'width', 'style', 'cap'];
+    public const array LINE_STROKE_KEYS = ['color', 'width', 'style', 'cap', 'profile'];
 
     public const array PAGE_SETS = ['weeks', 'all'];
 
     public const array STROKE_STYLES = ['solid', 'dash', 'dot'];
 
     public const array LINE_CAPS = ['butt', 'round'];
+
+    /**
+     * Width profiles of a line (K23): even · lens (thin at both ends) · wedge
+     * thin at the start (left / top) · wedge thin at the end. A stored line
+     * without the key is `uniform`.
+     */
+    public const array LINE_PROFILES = ['uniform', 'both', 'start', 'end'];
 
     public const array FITS = ['contain', 'cover'];
 
@@ -225,6 +232,9 @@ readonly final class CalendarLayerRules
                     break;
                 case 'style':
                     self::oneOf($member, self::STROKE_STYLES, $at);
+                    break;
+                case 'profile':
+                    self::oneOf($member, self::LINE_PROFILES, $at);
                     break;
                 default: // 'cap'
                     self::oneOf($member, self::LINE_CAPS, $at);

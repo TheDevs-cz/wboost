@@ -29,7 +29,10 @@
 //   image:   asset (id | null), fit 'contain' | 'cover', radius mm
 //   rect:    fill { on, color, opacity }, stroke { on, color, width pt, style }, radius mm
 //   ellipse: fill, stroke
-//   line:    stroke { color, width pt, style, cap 'butt' | 'round' }
+//   line:    stroke { color, width pt, style, cap 'butt' | 'round',
+//                     profile 'uniform' | 'both' | 'start' | 'end' }   (K23: the width profile —
+//                     a taper along the whole line, start = left / top; solid lines only, a dashed
+//                     or dotted line keeps its profile stored but draws it uniform)
 // }
 //
 // The PHP mirror is `Services/Calendar/CalendarLayerRules` (`CalendarLayerContractTest` compares
@@ -49,6 +52,8 @@ export const PAGE_KEY_PATTERN = /^(?:pre|post|w\d\d|cover|back|sp:[A-Za-z0-9_-]{
 export const PAGE_SETS = Object.freeze(['weeks', 'all']);
 export const STROKE_STYLES = Object.freeze(['solid', 'dash', 'dot']);
 export const LINE_CAPS = Object.freeze(['butt', 'round']);
+/** Width profiles of a line (K23): even · thin at both ends (lens) · thin at the start · thin at the end (wedges). */
+export const LINE_PROFILES = Object.freeze(['uniform', 'both', 'start', 'end']);
 export const IMAGE_FITS = Object.freeze(['contain', 'cover']);
 /** Ids a plain object cannot hold (CalendarContentRules::RESERVED_IDS). */
 const RESERVED_IDS = Object.freeze(['__proto__', 'constructor', 'prototype', 'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable', 'toLocaleString', 'toString', 'valueOf', '__defineGetter__', '__defineSetter__', '__lookupGetter__', '__lookupSetter__']);
@@ -63,7 +68,7 @@ export const LAYER_KEYS = Object.freeze({
 });
 export const FILL_KEYS = Object.freeze(['on', 'color', 'opacity']);
 export const STROKE_KEYS = Object.freeze(['on', 'color', 'width', 'style']);
-export const LINE_STROKE_KEYS = Object.freeze(['color', 'width', 'style', 'cap']);
+export const LINE_STROKE_KEYS = Object.freeze(['color', 'width', 'style', 'cap', 'profile']);
 
 export const KIND_LABELS = Object.freeze({ image: 'Obrázek', rect: 'Obdélník', ellipse: 'Elipsa', line: 'Čára' });
 export const KIND_ICONS = Object.freeze({ image: 'image', rect: 'square', ellipse: 'circle', line: 'minus' });
@@ -84,7 +89,7 @@ export function newLayer(kind, fillColor = COLORS.band, extra = {}) {
     const base = { kind, name: '', pages: 'weeks', except: [], opacity: 100, blend: 'normal' };
     const c = color(fillColor, COLORS.band);
     if (kind === 'image') return normalizeLayer({ ...base, asset: null, fit: 'contain', radius: 0, ...extra });
-    if (kind === 'line') return normalizeLayer({ ...base, stroke: { color: c, width: 1, style: 'solid', cap: 'butt' }, ...extra });
+    if (kind === 'line') return normalizeLayer({ ...base, stroke: { color: c, width: 1, style: 'solid', cap: 'butt', profile: 'uniform' }, ...extra });
     const shape = { ...base, fill: { on: true, color: c, opacity: 100 }, stroke: { on: false, color: COLORS.ink, width: 1, style: 'solid' } };
     if (kind === 'rect') shape.radius = 0;
     return normalizeLayer({ ...shape, ...extra });
@@ -136,6 +141,7 @@ export function normalizeLayer(raw) {
             width: clampLimit('layerStroke', finite(s.width, 1)),
             style: oneOf(s.style, STROKE_STYLES, 'solid'),
             cap: oneOf(s.cap, LINE_CAPS, 'butt'),
+            profile: oneOf(s.profile, LINE_PROFILES, 'uniform'),
         };
         return out;
     }

@@ -468,9 +468,29 @@ layer P4.
   radius mm}`, rect `{fill {on, color, opacity}, stroke {on, color, width pt,
   style solid | dash | dot}, radius mm}` (a „Zaoblený obdélník“ is a rect with
   a radius, not a kind), ellipse `{fill, stroke}`, line `{stroke {color, width,
-  style, cap butt | round}}` — a line is a BOX drawn through its middle
+  style, cap butt | round, profile}}` — a line is a BOX drawn through its middle
   (horizontal when `w ≥ h`), so it snaps and resizes like everything else; no
-  diagonals. Ranges `LIMITS.layerRadius` (0–100 mm), `layerStroke` (0.1–20 pt),
+  diagonals.
+- **Width profile of a line** (K23, decision D2 of
+  `docs/calendar/feedback-2026-12-plan.md`): `stroke.profile` `uniform` (the
+  default — the `<line>` markup of before, byte for byte) | `both` (a lens: a
+  point at both ends, `width` in the middle) | `start` | `end` (a wedge: a
+  point at the start / end, the full `width` at the other end; start = left /
+  top). Full length, no taper length. A taper is ONE filled `<path>` around
+  the centre line (`render/layers.js` `taperPath`; fill = the stroke colour,
+  so the CMYK pass prints a palette colour exactly and the PDF keeps a vector
+  — no filter, no mask; `CalendarCmykExportGotenbergTest` reads a tapered
+  palette line back); the lens sides are two quadratic curves, the wedge a
+  triangle, and `cap: round` adds a half circle at the wedge's thick end (the
+  points need no cap). Solid lines only: a dashed / dotted line keeps its
+  stored profile but draws it even (the panel hides „Profil“ then; switching
+  back to Plná restores it). Panel: „Profil“ — four pictograms with the names
+  as titles (Rovnoměrně · Zúžení na obou koncích · Zúžení k začátku · Zúžení
+  ke konci), `[data-prop="layer.stroke.profile"]`. Mirrors: `LINE_PROFILES` in
+  `model/layers.js` = `CalendarLayerRules::LINE_PROFILES` (its own `case` in
+  `group()`; a stored stroke without the key is valid) = the MCP `checkLayer`
+  enum; the AI scan prompt (`system.calendar.md`, `tools.json`) builds tapered
+  dividers. Ranges `LIMITS.layerRadius` (0–100 mm), `layerStroke` (0.1–20 pt),
   `percent`. `layerOnPage(layer, page)` is the page-set rule (a key without a
   page is simply not shown).
 - **Page sets (P2)**: `pages` `'weeks'` (D2: the default of a new layer) |

@@ -97,8 +97,11 @@ readonly final class SetCalendarLayoutTool
      *    + rect {fill {on, color, opacity}, stroke {on, color, width pt
      *    0.1–20, style "solid"|"dash"|"dot"}, radius mm (> 0 = rounded)},
      *    ellipse {fill, stroke}, line {stroke {color, width, style, cap
-     *    "butt"|"round"}} (a line is drawn through the middle of its box,
-     *    horizontal when the box is wider than high), image {asset (an
+     *    "butt"|"round", profile "uniform"|"both"|"start"|"end"}} (a line is
+     *    drawn through the middle of its box, horizontal when the box is
+     *    wider than high; profile tapers a SOLID line to a point over its
+     *    full length — both ends, the start (left / top) or the end — with
+     *    width as its thickest part; dashed / dotted lines draw even), image {asset (an
      *    "image" upload of THIS calendar), fit "contain"|"cover", radius mm}.
      *    A new layer goes on TOP of the stack, centred; place it with
      *    boxes["u:<id>"] {x, y, w, h, hidden} in the same call and restack it

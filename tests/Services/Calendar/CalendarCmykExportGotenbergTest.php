@@ -167,6 +167,11 @@ final class CalendarCmykExportGotenbergTest extends WebTestCase
         self::assertSame(self::BRAND_CMYK, $ink->at(100.0, 136.5), 'the stripe layer in the brand colour');
         self::assertSame(self::BRAND_CMYK, $ink->at(165.0, 55.0), 'the ellipse layer in the brand colour');
         self::assertSame([0, 0, 0, 100], $ink->at(100.0, 30.5), 'the black line layer: K only');
+        // K23: the tapered line (4.2 mm at the left, a point at x 100) is a flat fill in the brand colour
+        self::assertSame(self::BRAND_CMYK, $ink->at(25.0, 91.0), 'the thick end of the tapered line in the brand colour');
+        self::assertSame(self::BRAND_CMYK, $ink->at(18.8, 91.0), 'its round cap');
+        self::assertSame(self::BRAND_CMYK, $ink->at(60.0, 91.0), 'half way, half as thick');
+        self::assertNotSame(self::BRAND_CMYK, $ink->at(25.0, 93.6), 'the taper: beside the line is the photo again');
 
         // the photo is a four-colour picture
         [$c, $m, $y, $k] = $ink->at(60.0, 80.0);
@@ -266,13 +271,16 @@ final class CalendarCmykExportGotenbergTest extends WebTestCase
             'dot' => [...$common, 'kind' => 'ellipse', 'fill' => ['on' => true, 'color' => '#C8102E', 'opacity' => 100], 'stroke' => ['on' => true, 'color' => '#004E7C', 'width' => 2, 'style' => 'dash']],
             'rule' => [...$common, 'kind' => 'line', 'stroke' => ['color' => '#000000', 'width' => 2, 'style' => 'solid', 'cap' => 'butt']],
             'pic' => [...$common, 'kind' => 'image', 'asset' => $qr['id'], 'fit' => 'contain', 'radius' => 2],
+            // K23: a tapered line — one filled path in the palette's red, thick and round at the left
+            'wedge' => [...$common, 'kind' => 'line', 'stroke' => ['color' => '#C8102E', 'width' => 12, 'style' => 'solid', 'cap' => 'round', 'profile' => 'end']],
         ];
         $boxes->{'u:stripe'} = ['x' => 8, 'y' => 135, 'w' => 180, 'h' => 3];
         $boxes->{'u:dot'} = ['x' => 150, 'y' => 40, 'w' => 30, 'h' => 30];
         $boxes->{'u:rule'} = ['x' => 8, 'y' => 28.5, 'w' => 180, 'h' => 4];
         $boxes->{'u:pic'} = ['x' => 120, 'y' => 100, 'w' => 20, 'h' => 20];
+        $boxes->{'u:wedge'} = ['x' => 20, 'y' => 88, 'w' => 80, 'h' => 6];
         \assert(is_array($layout->order));
-        $layout->order = ['u:stripe', 'u:dot', 'u:rule', 'u:pic', ...$layout->order];
+        $layout->order = ['u:stripe', 'u:dot', 'u:rule', 'u:pic', 'u:wedge', ...$layout->order];
 
         self::save($browser, self::WORKSPACE_URL . '/save', [
             'design' => [

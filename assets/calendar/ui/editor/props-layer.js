@@ -17,7 +17,9 @@
 //            layer.fit (Přizpůsobit | Vyplnit), layer.radius
 //   rect / ellipse: layer.fill.on · .color · .opacity, layer.stroke.on · .color · .width · .style,
 //            layer.radius (rect only — „Zaoblený obdélník“ is a rect with a radius)
-//   line:    layer.stroke.color · .width · .style · .cap
+//   line:    layer.stroke.color · .width · .style · .profile (K23: segmented pictograms
+//            `[data-prop="layer.stroke.profile"]`, shown for a solid line only — a dashed / dotted
+//            one keeps its stored profile, it is just not drawn) · .cap
 //   Vrstva:  layer.opacity (Krytí vrstvy), layer.blend (Prolnutí — the 16 PDF modes)
 //   [data-cal-action="layer-duplicate"] · [data-cal-action="layer-delete"]
 //
@@ -44,6 +46,14 @@ const STYLES = [
     { value: 'solid', label: 'Plná' },
     { value: 'dash', label: 'Čárkovaná' },
     { value: 'dot', label: 'Tečkovaná' },
+];
+
+/** The width profiles of a line (K23) — a pictogram each (start = left), the name as the title. */
+const PROFILES = [
+    { value: 'uniform', title: 'Rovnoměrně', d: 'M2 4h24v2H2z' },
+    { value: 'both', title: 'Zúžení na obou koncích', d: 'M2 5Q14-.5 26 5Q14 10.5 2 5z' },
+    { value: 'start', title: 'Zúžení k začátku', d: 'M2 5L26 1.5v7z' },
+    { value: 'end', title: 'Zúžení ke konci', d: 'M2 1.5L26 5L2 8.5z' },
 ];
 
 /** The callbacks of one path inside `layout.layers[id]` — `styleBinding` for an own layer. */
@@ -103,6 +113,20 @@ export function layerPanel(ctx, key, refresher) {
         const b = layerBinding(store, id, path);
         const control = switchRow({ label, checked: b.get() === true, attrs: b.attrs, onChange: b.onChange });
         refresher.track(b.get, (value) => control.setChecked(value === true));
+        return control;
+    };
+    /** „Profil“ of a line (K23): the segmented control with a pictogram in every button. */
+    const profileControl = () => {
+        const control = seg(
+            'stroke.profile',
+            'Profil čáry',
+            PROFILES.map((p) => ({ value: p.value, title: p.title })),
+        );
+        control.classList.add('cal-lprof');
+        for (const button of control.querySelectorAll('button')) {
+            const p = PROFILES.find((x) => x.value === button.dataset.value);
+            button.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 28 10" width="28" height="10" aria-hidden="true" focusable="false"><path d="${p.d}" fill="currentColor"/></svg>`);
+        }
         return control;
     };
     const when = (node, test) => {
@@ -266,6 +290,7 @@ export function layerPanel(ctx, key, refresher) {
             section('Barva', color('stroke.color', 'Barva čáry')),
             section('Tloušťka', number('stroke.width', 'layerStroke', 'pt', 'Tloušťka čáry')),
             section('Styl', seg('stroke.style', 'Styl čáry', STYLES)),
+            when(section('Profil', profileControl()), (l) => l.stroke.style === 'solid'),
             section(
                 'Zakončení',
                 seg('stroke.cap', 'Zakončení čáry', [

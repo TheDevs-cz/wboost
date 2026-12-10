@@ -87,6 +87,9 @@
 .cal-lacts .cal-ldel { color: var(--rose-ink); }
 .cal-lacts .cal-ldel:hover { background: var(--rose-deep); color: var(--rose-ink); }
 .cal-lname { width: 100%; }
+/* „Profil“ of a line (K23): pictograms only, the name is the title */
+.cal-lprof button { padding-inline: 4px; }
+.cal-lprof svg { display: block; flex: none; margin: 0 auto; }
 /* page sets (K20 P2): the set in a row, rows not on the page on the stage, the „under“ divider, the page checklist */
 .cal-own .cal-elt { flex: 0 1 auto; }
 .cal-lset { flex: 0 8 auto; min-width: 20px; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 500; color: var(--muted); }

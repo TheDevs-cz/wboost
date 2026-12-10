@@ -135,6 +135,33 @@ export default async function (t, load) {
         assert.ok(svg.indexOf('data-layer="r"') < svg.indexOf('data-layer="v"'), 'drawn bottom first (v was added last = top)');
     });
 
+    t.test('K23 width profiles: uniform = the <line> as before; a taper is one filled path in the stroke colour; dashed / dotted keep the profile but draw even', async () => {
+        assert.deepEqual(L.LINE_PROFILES, ['uniform', 'both', 'start', 'end']);
+        assert.equal(L.newLayer('line').stroke.profile, 'uniform');
+        assert.equal(L.normalizeLayer({ kind: 'line', stroke: { profile: 'zigzag' } }).stroke.profile, 'uniform');
+        assert.equal(L.normalizeLayer({ kind: 'line', stroke: { profile: 'end', style: 'dash' } }).stroke.profile, 'end', 'kept with a dash');
+        const w = 4 * 25.4 / 72;
+        const n = (v) => String(Math.round(v * 1000) / 1000);
+        const line = (id, stroke, box) => (l) => L.addLayer(l, id, { ...L.newLayer('line', '#112233'), stroke: { color: '#112233', width: 4, style: 'solid', cap: 'butt', profile: 'uniform', ...stroke } }, box);
+        const doc = await withLayers((layout) => [
+            line('u', {}, { x: 100, y: 50, w: 100, h: 4 }),
+            line('lens', { profile: 'both' }, { x: 100, y: 50, w: 100, h: 4 }),
+            line('s', { profile: 'start' }, { x: 100, y: 50, w: 100, h: 4 }),
+            line('e', { profile: 'end', cap: 'round' }, { x: 100, y: 50, w: 100, h: 4 }),
+            line('vs', { profile: 'start', cap: 'round' }, { x: 250, y: 20, w: 6, h: 80 }),
+            line('d', { profile: 'end', style: 'dash' }, { x: 100, y: 70, w: 100, h: 4 }),
+        ].reduce((l, add) => add(l), layout));
+        const svg = renderPage(doc, weekPages(buildPages(doc))[0], opts());
+        const body = (id) => svg.match(new RegExp(`<g data-el="layer" data-layer="${id}"[^>]*>(.*?)</g>`))[1];
+        assert.equal(body('u'), `<line x1="100" y1="52" x2="200" y2="52" stroke="#112233" stroke-width="${n(w)}"/>`, 'uniform: the markup of before');
+        assert.equal(body('lens'), `<path d="M100 52Q150 ${n(52 - w)} 200 52Q150 ${n(52 + w)} 100 52Z" fill="#112233"/>`, 'lens: thin at both ends');
+        assert.equal(body('s'), `<path d="M100 52L200 ${n(52 + w / 2)}L200 ${n(52 - w / 2)}Z" fill="#112233"/>`, 'start: a point at the left, full width at the right');
+        assert.equal(body('e'), `<path d="M200 52L100 ${n(52 - w / 2)}A${n(w / 2)} ${n(w / 2)} 0 0 0 100 ${n(52 + w / 2)}Z" fill="#112233"/>`, 'end + round cap: the thick left end is a half circle bulging left');
+        assert.equal(body('vs'), `<path d="M253 20L${n(253 + w / 2)} 100A${n(w / 2)} ${n(w / 2)} 0 0 1 ${n(253 - w / 2)} 100Z" fill="#112233"/>`, 'vertical start: the point at the top, the round end at the bottom');
+        assert.match(body('d'), /^<line [^>]*stroke-dasharray=/, 'a dashed line draws even');
+        for (const id of ['lens', 's', 'e', 'vs']) assert.ok(!/stroke=|filter|mask/.test(body(id)), `${id}: a plain filled path`);
+    });
+
     t.test('a picture layer: its own bytes, clipped, never a filter or a mask; an empty one only in the editor', async () => {
         const doc = await withLayers((layout) => {
             let l = L.addLayer(layout, 'cov', { ...L.newLayer('image'), asset: 'pic', fit: 'cover', radius: 4 }, { x: 10, y: 20, w: 40, h: 40 });

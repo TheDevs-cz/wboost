@@ -11,7 +11,8 @@
 //   - the layer's opacity is one `<g opacity>`, its blend one of the 16 PDF modes
 //     (`mix-blend-mode`, model/effects.js BLEND_VALUES)
 //   - strokes sit INSIDE the box (a frame drawn round the photo ends where its box ends); a line is
-//     drawn through the middle of its box (horizontal when the box is at least as wide as high)
+//     drawn through the middle of its box (horizontal when the box is at least as wide as high);
+//     a tapered line (K23) is one filled `<path>` in the stroke colour — no filter, no mask
 //
 // Pure: strings only. Ids derive from `opts.idPrefix` and the layer id.
 
@@ -55,9 +56,38 @@ function shapeMarkup(layer, box) {
     return out;
 }
 
+/**
+ * A tapered line (K23, `stroke.profile` both | start | end) as ONE filled path around the centre
+ * line — fill = the stroke colour, so it prints with the colour's exact CMYK like any flat shape.
+ * Local coordinates: `u` along the line from `a` (start = left / top) to `b`, `v` across it from
+ * the centre line `c`; `w` = the widest point. `both` is a lens (two quadratic sides, w wide in
+ * the middle), `start` / `end` a wedge from a point at that end to the full width at the other —
+ * there a round cap adds a half circle, as the round cap of an even line does.
+ */
+function taperPath(profile, a, b, c, w, round, horizontal) {
+    const r = w / 2;
+    // the vertical line swaps the axes — a mirror, so an arc turns the other way round
+    const p = (u, v) => (horizontal ? `${num(u)} ${num(c + v)}` : `${num(c + v)} ${num(u)}`);
+    const sweep = horizontal ? 0 : 1;
+    if (profile === 'both') {
+        const m = (a + b) / 2;
+        return `M${p(a, 0)}Q${p(m, -w)} ${p(b, 0)}Q${p(m, w)} ${p(a, 0)}Z`;
+    }
+    // the thick end: at b for 'start' (thin at the start), at a for 'end'
+    const [thin, thick, side] = profile === 'start' ? [a, b, -1] : [b, a, 1];
+    const end = round ? `A${num(r)} ${num(r)} 0 0 ${sweep} ${p(thick, side * r)}` : `L${p(thick, side * r)}`;
+    return `M${p(thin, 0)}L${p(thick, -side * r)}${end}Z`;
+}
+
 function lineMarkup(layer, box) {
     const s = layer.stroke;
     const w = ptToMm(s.width);
+    const profile = s.profile || 'uniform';
+    if (profile !== 'uniform' && s.style === 'solid') {
+        const horizontal = box.w >= box.h;
+        const d = horizontal ? taperPath(profile, box.x, box.x + box.w, box.y + box.h / 2, w, s.cap === 'round', true) : taperPath(profile, box.y, box.y + box.h, box.x + box.w / 2, w, s.cap === 'round', false);
+        return `<path d="${d}" fill="${esc(s.color)}"/>`;
+    }
     const { dash, cap } = dashOf(s.style, w);
     const horizontal = box.w >= box.h;
     const [x1, y1, x2, y2] = horizontal ? [box.x, box.y + box.h / 2, box.x + box.w, box.y + box.h / 2] : [box.x + box.w / 2, box.y, box.x + box.w / 2, box.y + box.h];

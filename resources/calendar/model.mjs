@@ -457,6 +457,7 @@ async function main(input) {
                     if ((field === 'opacity' || field === 'width') && (typeof v !== 'number' || !Number.isFinite(v))) refuse('invalid_layer', `${path} must be a number (${field === 'width' ? 'pt 0.1–20' : '0–100 %'}).`);
                     if (field === 'style' && !LY.STROKE_STYLES.includes(v)) refuse('invalid_layer', `${path} must be one of ${quote(LY.STROKE_STYLES)}.`);
                     if (field === 'cap' && !LY.LINE_CAPS.includes(v)) refuse('invalid_layer', `${path} must be one of ${quote(LY.LINE_CAPS)}.`);
+                    if (field === 'profile' && !LY.LINE_PROFILES.includes(v)) refuse('invalid_layer', `${path} must be one of ${quote(LY.LINE_PROFILES)}.`);
                 }
             }
         }

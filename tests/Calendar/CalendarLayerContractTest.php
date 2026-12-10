@@ -46,6 +46,7 @@ final class CalendarLayerContractTest extends TestCase
         self::assertSame(CalendarLayerRules::PAGE_SETS, $js['pageSets']);
         self::assertSame(CalendarLayerRules::STROKE_STYLES, $js['strokeStyles']);
         self::assertSame(CalendarLayerRules::LINE_CAPS, $js['lineCaps']);
+        self::assertSame(CalendarLayerRules::LINE_PROFILES, $js['lineProfiles']);
         self::assertSame(CalendarLayerRules::FITS, $js['fits']);
         self::assertSame(CalendarLayerRules::MAX_LAYERS, $js['maxLayers']);
         self::assertSame(CalendarLayerRules::MAX_NAME_LENGTH, $js['maxName']);
