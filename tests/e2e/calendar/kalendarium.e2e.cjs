@@ -1108,7 +1108,20 @@ module.exports = {
             // Šichtovnice (content shortcut)
             await selectPart('shift');
             assert.equal(await page.$$eval('[data-shift-col]', (n) => n.length), 1);
-            assert.equal(await exists('[data-shift-col-remove]'), false, 'the last column cannot be removed');
+            assert.equal(await exists('[data-shift-col-remove]'), true, 'the only column can be removed too (K22)');
+            const oneColumn = (await geometry()).frames[0].textColumn.x;
+            await page.click('[data-shift-col-remove]');
+            await h.answerDialog(page, 'confirm');
+            assert.deepEqual(Object.keys((await content()).shiftOps || {}), [], 'no column left');
+            assert.equal(await page.$$eval('[data-shift-col]', (n) => n.length), 0);
+            assert.equal(await shown('[data-shift-col-empty]'), true, 'the empty note says so');
+            assert.ok(Math.abs((await geometry()).frames[0].textColumn.x - (oneColumn - 2.3)) < 0.01, 'the shift zone collapses (5.3 mm column + 2 mm end gap → the 5 mm row pad)');
+            assert.equal(Object.keys(await partRects('shift')).length, 0, 'no shift cells on the page');
+            await click('[data-cal-action="shift-col-add"]');
+            assert.deepEqual(Object.values((await content()).shiftOps).map((o) => o.name), ['Provoz 1'], 'a column comes back');
+            assert.equal(await exists('[data-shift-col-empty]'), false);
+            assert.ok(Math.abs((await geometry()).frames[0].textColumn.x - oneColumn) < 0.01, 'the zone is back');
+            const firstCol = Object.keys((await content()).shiftOps)[0];
             await click('[data-cal-action="shift-col-add"]');
             let ops = Object.values((await content()).shiftOps).sort((a, b) => a.pos - b.pos);
             assert.deepEqual(ops.map((o) => o.name), ['Provoz 1', 'Provoz 2']);
@@ -1131,7 +1144,7 @@ module.exports = {
             await h.shot(page, 'kal-11-shift-part');
             await page.click(`[data-shift-col="${second}"] [data-shift-col-remove]`);
             await h.answerDialog(page, 'confirm');
-            assert.deepEqual(Object.keys((await content()).shiftOps), ['opProvoz0000001']);
+            assert.deepEqual(Object.keys((await content()).shiftOps), [firstCol]);
             assert.equal(await page.$$eval('[data-shift-col]', (n) => n.length), 1);
 
             // Odpady

@@ -806,13 +806,14 @@ export function mountKalProps(root, ctx) {
                         .join(','),
                 (sub) => {
                     const list = ops();
+                    if (!list.length) return [h('p', { class: 'cal-empty-note', 'data-shift-col-empty': '' }, 'Zatím žádný sloupec.')];
                     return list.map(([id, op], index) => {
                         const live = () => (getContent().shiftOps || {})[id] || op;
                         const name = nameField({ value: op.name, label: 'Název sloupce', maxlength: 30, attrs: { 'data-shift-col-name': '' }, onInput: (text) => put(id, { name: text }) });
                         name.classList.remove('cal-icn');
                         sub.scope.track(() => live().name, (text) => name.setValue(text));
-                        const del = list.length > 1 ? h('button', { type: 'button', class: 'btn icon xs btn-ghost', 'aria-label': `Odebrat sloupec ${op.name}`, title: 'Odebrat', 'data-shift-col-remove': '', onClick: () => remove(id) }, icon('trash', 's14')) : null;
-                        if (del) sub.scope.track(() => live().name, (text) => del.setAttribute('aria-label', `Odebrat sloupec ${text}`));
+                        const del = h('button', { type: 'button', class: 'btn icon xs btn-ghost', 'aria-label': `Odebrat sloupec ${op.name}`, title: 'Odebrat', 'data-shift-col-remove': '', onClick: () => remove(id) }, icon('trash', 's14'));
+                        sub.scope.track(() => live().name, (text) => del.setAttribute('aria-label', `Odebrat sloupec ${text}`));
                         return h('div', { class: 'cal-ordr', 'data-shift-col': id }, h('span', { class: 'cal-ordn' }, String(index + 1)), name, del);
                     });
                 },
