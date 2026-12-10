@@ -80,6 +80,43 @@ readonly final class CanvasShapeGradient
     }
 
     /**
+     * The colour of the most opaque stop (the first one on a tie) — the
+     * gradient's "own" colour, which a one-colour user recolour replaces
+     * ({@see ShapeColorInput}).
+     */
+    public function dominantColor(): string
+    {
+        $dominant = $this->stops[0];
+
+        foreach ($this->stops as $stop) {
+            if ($stop->opacity > $dominant->opacity) {
+                $dominant = $stop;
+            }
+        }
+
+        return $dominant->color;
+    }
+
+    /**
+     * The same gradient with every stop painted in ONE colour, each keeping
+     * its offset and opacity — a colour → transparent fade stays a fade,
+     * just in the new colour.
+     *
+     * @param string $color lowercase `#rrggbb`
+     */
+    public function recoloured(string $color): self
+    {
+        return new self(
+            $this->type,
+            $this->angle,
+            array_map(
+                static fn (CanvasShapeGradientStop $stop): CanvasShapeGradientStop => CanvasShapeGradientStop::create($stop->offset, $color, $stop->opacity),
+                $this->stops,
+            ),
+        );
+    }
+
+    /**
      * Two opaque stops at 0 and 1 — what the DSL words as `{from, to}`.
      */
     public function isSimpleTwoStop(): bool

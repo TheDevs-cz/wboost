@@ -21,9 +21,12 @@ namespace WBoost\Web\Value;
  *
  * Eligibility is decided HERE, once, for every consumer (renderer, fill pages,
  * API listing, resolver): the shape must be visible and the painted part must
- * be a SOLID colour. A gradient fill cannot be recoloured with one pick (yet),
- * and a border with no width paints nothing, so `both` degrades to whichever
- * part is paintable and a shape with neither is simply not offered.
+ * be a solid colour or a gradient {@see CanvasShapeGradient} can read. A
+ * gradient takes the pick on EVERY stop, each keeping its own opacity (a
+ * colour → transparent fade stays a fade in the new colour); its designed
+ * colour is its most opaque stop. A border with no width paints nothing, so
+ * `both` degrades to whichever part is paintable and a shape with neither is
+ * simply not offered.
  */
 final readonly class ShapeColorInput
 {
@@ -128,7 +131,8 @@ final readonly class ShapeColorInput
             return null;
         }
 
-        $fill = self::solidColor($object['fill'] ?? null);
+        $fill = self::solidColor($object['fill'] ?? null)
+            ?? CanvasShapeGradient::fromFabric($object['fill'] ?? null)?->dominantColor();
         $strokeWidth = $object['strokeWidth'] ?? 0;
         $stroke = (is_int($strokeWidth) || is_float($strokeWidth)) && $strokeWidth > 0
             ? self::solidColor($object['stroke'] ?? null)
@@ -171,7 +175,16 @@ final readonly class ShapeColorInput
     public function paint(array $object, string $color): array
     {
         if ($this->target->paintsFill()) {
-            $object['fill'] = $color;
+            $fill = $object['fill'] ?? null;
+            $gradient = CanvasShapeGradient::fromFabric($fill);
+
+            if ($gradient !== null && is_array($fill)) {
+                // Only the stops change: type, coords and units stay as designed.
+                $fill['colorStops'] = $gradient->recoloured($color)->toFabric()['colorStops'];
+                $object['fill'] = $fill;
+            } else {
+                $object['fill'] = $color;
+            }
         }
 
         if ($this->target->paintsStroke()) {
@@ -192,7 +205,8 @@ final readonly class ShapeColorInput
     }
 
     /**
-     * A Fabric paint value as `#rrggbb` — null for a gradient (an object),
+     * A Fabric paint value as `#rrggbb` — null for a gradient (an object, read
+     * by {@see CanvasShapeGradient::fromFabric()} instead),
      * `transparent`, an empty string or anything else that is not one hex
      * colour.
      */

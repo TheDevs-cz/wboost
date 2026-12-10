@@ -120,6 +120,57 @@ final class ShapeColorRenderTest extends KernelTestCase
         self::assertGreaterThan(0xf0, self::redAt($image, 200, 397), 'bottom: opaque white');
     }
 
+    /**
+     * A recolourable GRADIENT shape (the "Přechod" fade): the pick repaints
+     * every stop and each stop keeps its opacity — a red 100 % → 0 % fade
+     * over black, recoloured to white, reads white at the top, black at the
+     * bottom. Before 2026-12-10 a gradient fill was not offered at all.
+     */
+    public function testPickedColourRepaintsAGradientFadeKeepingItsTransparency(): void
+    {
+        self::bootKernel();
+
+        $variant = self::getContainer()->get(TemplateVariantRepository::class)
+            ->get(Uuid::fromString(TestDataFixture::SOCIAL_NETWORK_TEMPLATE_VARIANT_1_ID));
+
+        $fade = new CanvasShapeGradient(CanvasShapeGradient::TYPE_LINEAR, 90.0, [
+            CanvasShapeGradientStop::create(0.0, '#ff0000', 1.0),
+            CanvasShapeGradientStop::create(1.0, '#ff0000', 0.0),
+        ]);
+
+        $variant->canvas = json_encode([
+            'version' => '5.2.4',
+            'objects' => [
+                ['type' => 'Rect', 'left' => 0, 'top' => 0, 'width' => 400, 'height' => 400, 'fill' => '#000000', 'originX' => 'left', 'originY' => 'top'],
+                [
+                    'type' => 'Rect', 'left' => 0, 'top' => 0, 'width' => 400, 'height' => 400, 'originX' => 'left', 'originY' => 'top',
+                    'shapeKind' => 'rectangle', 'fill' => $fade->toFabric(), 'strokeWidth' => 0,
+                    'inputId' => self::SHAPE_ID, 'colorChoice' => 'both', 'allowedColors' => ['#ffffff'],
+                ],
+            ],
+        ], JSON_THROW_ON_ERROR);
+        $variant->inputs = [];
+
+        $colors = (new ResolveShapeColorOverrides())->forVariant($variant, [self::SHAPE_ID => '#ffffff'], lenient: false);
+        self::assertSame([self::SHAPE_ID => '#ffffff'], $colors);
+
+        $png = $this->realRenderer()->renderToBytes(
+            $variant,
+            (new ResolvedInputOverrides([], []))->withShapeColors($colors),
+            ResolvedImageOverrides::none(),
+        );
+
+        $image = new Imagick();
+        $image->readImageBlob($png);
+
+        $top = $image->getImagePixelColor(200, 2)->getColor();
+        self::assertGreaterThan(0xf0, $top['b'], 'top: the opaque stop takes the pick (white, not red)');
+        self::assertSame($top['r'], $top['b'], 'top: white, no red tint');
+        $middle = $image->getImagePixelColor(200, 200)->getColor();
+        self::assertSame($middle['r'], $middle['b'], 'middle: half-transparent WHITE over black is grey, no red left');
+        self::assertLessThan(0x10, self::redAt($image, 200, 397), 'bottom: the transparent stop stays transparent');
+    }
+
     private static function redAt(Imagick $image, int $x, int $y): int
     {
         return (int) $image->getImagePixelColor($x, $y)->getColor()['r'];

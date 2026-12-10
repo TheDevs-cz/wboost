@@ -203,25 +203,27 @@ export default class extends Controller {
         });
     }
 
-    /** Say when the chosen part is not paintable with one colour — the
-     *  server (ShapeColorInput) then recolours only the paintable part, or
-     *  offers nothing at all. Re-run on every fill / stroke edit. */
+    /** Say when the user's one colour will not do what the design suggests —
+     *  the server (ShapeColorInput) recolours only the paintable part, or
+     *  offers nothing at all, and paints EVERY gradient stop in the pick
+     *  (keeping each stop's opacity). Re-run on every fill / stroke edit. */
     _syncColorChoiceWarning(shape) {
         if (!this.hasColorChoiceWarningTarget) return;
         const choice = shape.colorChoice;
-        const gradientFill = describeFill(shape).mode === 'gradient';
+        const fill = describeFill(shape);
+        // Visible stops of more than one colour collapse into the pick; a
+        // colour → transparent fade just changes colour, so it needs no word.
+        const multiColourGradient = fill.mode === 'gradient'
+            && new Set(fill.stops.filter((stop) => stop.opacity > 0).map((stop) => stop.color)).size > 1;
+        const gradientNote = 'Přechod má víc barev — barva od uživatele nahradí všechny, průhlednost zůstane.';
         const hasStroke = Boolean(shape.stroke) && (Number(shape.strokeWidth) || 0) > 0;
         let message = '';
-        if (choice === 'fill' && gradientFill) {
-            message = 'Výplň je přechod — uživatel ji zatím přebarvit nemůže. Nastavte plnou barvu.';
-        } else if (choice === 'stroke' && !hasStroke) {
+        if (choice === 'stroke' && !hasStroke) {
             message = 'Tvar nemá obrys — uživatel nemá co přebarvit.';
-        } else if (choice === 'both' && gradientFill && !hasStroke) {
-            message = 'Výplň je přechod a tvar nemá obrys — uživatel nemá co přebarvit.';
-        } else if (choice === 'both' && gradientFill) {
-            message = 'Výplň je přechod — uživatel přebarví jen obrys.';
         } else if (choice === 'both' && !hasStroke) {
-            message = 'Tvar nemá obrys — uživatel přebarví jen výplň.';
+            message = 'Tvar nemá obrys — uživatel přebarví jen výplň.' + (multiColourGradient ? ' ' + gradientNote : '');
+        } else if ((choice === 'fill' || choice === 'both') && multiColourGradient) {
+            message = gradientNote;
         }
         this.colorChoiceWarningTarget.textContent = message;
         this.colorChoiceWarningTarget.classList.toggle('d-none', message === '');

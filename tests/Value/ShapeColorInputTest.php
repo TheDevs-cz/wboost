@@ -91,12 +91,78 @@ final class ShapeColorInputTest extends TestCase
         self::assertSame('#abcdef', $painted['stroke']);
     }
 
+    public function testAGradientFillIsRecolourableAndItsMostOpaqueStopIsTheDesignedColour(): void
+    {
+        $input = ShapeColorInput::fromObject(self::shape(['colorChoice' => 'both', 'fill' => self::fade()]));
+
+        self::assertNotNull($input);
+        self::assertSame(ShapeColorTarget::Fill, $input->target, 'both degrades to the fill: no border');
+        self::assertSame('#005e56', $input->defaultColor);
+        self::assertTrue($input->allows('#005e56'));
+    }
+
+    public function testPaintRecoloursEveryGradientStopAndKeepsItsOpacity(): void
+    {
+        $object = self::shape(['fill' => self::fade()]);
+        $input = ShapeColorInput::fromObject($object);
+        self::assertNotNull($input);
+
+        $painted = $input->paint($object, '#a2c62c');
+        $fill = $painted['fill'];
+
+        self::assertIsArray($fill);
+        self::assertSame([
+            ['offset' => 0, 'color' => '#a2c62c'],
+            ['offset' => 0.4, 'color' => 'rgba(162,198,44,0)'],
+        ], $fill['colorStops']);
+        self::assertSame(self::fade()['coords'], $fill['coords'], 'the geometry stays as designed');
+        self::assertSame('percentage', $fill['gradientUnits']);
+        self::assertSame('linear', $fill['type']);
+    }
+
+    public function testAMultiColourGradientTakesThePickOnEveryStop(): void
+    {
+        $object = self::shape(['fill' => [
+            'type' => 'radial',
+            'gradientUnits' => 'percentage',
+            'coords' => ['x1' => 0.5, 'y1' => 0.5, 'r1' => 0, 'x2' => 0.5, 'y2' => 0.5, 'r2' => 0.5],
+            'colorStops' => [['offset' => 0, 'color' => 'rgba(255,0,0,0.5)'], ['offset' => 1, 'color' => '#0000ff']],
+        ]]);
+        $input = ShapeColorInput::fromObject($object);
+        self::assertNotNull($input);
+        self::assertSame('#0000ff', $input->defaultColor, 'the opaque stop beats the half-transparent one');
+
+        $fill = $input->paint($object, '#ffffff')['fill'];
+        self::assertIsArray($fill);
+        self::assertSame([
+            ['offset' => 0, 'color' => 'rgba(255,255,255,0.5)'],
+            ['offset' => 1, 'color' => '#ffffff'],
+        ], $fill['colorStops']);
+    }
+
     public function testDuplicateIdsInOneCanvasYieldOneField(): void
     {
         $inputs = ShapeColorInput::collectionFromCanvasJson((string) json_encode(['objects' => [self::shape([]), self::shape([])]]));
 
         self::assertCount(1, $inputs);
         self::assertSame([], ShapeColorInput::collectionFromCanvasJson('{}'));
+    }
+
+    /**
+     * The prod "Přechod" layer: a brand colour fading out at 40 %.
+     *
+     * @return array<string, mixed>
+     */
+    private static function fade(): array
+    {
+        return [
+            'type' => 'linear',
+            'coords' => ['x1' => 0.159, 'x2' => 0.841, 'y1' => 0.134, 'y2' => 0.866],
+            'offsetX' => 0,
+            'offsetY' => 0,
+            'colorStops' => [['color' => '#005e56', 'offset' => 0], ['color' => 'rgba(33,92,86,0)', 'offset' => 0.4]],
+            'gradientUnits' => 'percentage',
+        ];
     }
 
     /**

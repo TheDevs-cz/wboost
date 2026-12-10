@@ -375,10 +375,18 @@ on the canvas through its own floating popover, Canva-style.
   definition from the canvas on demand (`collectionFromCanvas[Json]`), which
   keeps save, copy, group sync (`colorChoice`/`colorFree` ∈ META_KEYS) and the
   MCP compiler on their existing paths. It is also the single authority on
-  eligibility: visible shapes only, and only a SOLID part is paintable — a
-  gradient fill (until gradient recolouring lands) or a width-less border
-  drops out, `both` degrading to whichever part is left (the popover warns via
-  the JS mirror `_syncColorChoiceWarning`). Picks are validated by
+  eligibility: visible shapes only; a width-less border drops out, `both`
+  degrading to whichever part is left (the popover warns via the JS mirror
+  `_syncColorChoiceWarning`). **A gradient fill is recolourable** (2026-12-10,
+  the „Přechod“ fade layers): the pick repaints EVERY stop, each keeping its
+  offset and opacity (`CanvasShapeGradient::recoloured`, type / coords / units
+  untouched), so a colour → transparent fade stays a fade in the new colour;
+  the designed colour is the most opaque stop (`dominantColor`). A gradient
+  with several visible colours collapses into the one pick — the popover says
+  so. A gradient `CanvasShapeGradient::fromFabric` cannot read (> 8 stops, an
+  unparseable stop colour) is still not offered. Golden:
+  `ShapeColorRenderTest::testPickedColourRepaintsAGradientFadeKeepingItsTransparency`.
+  Picks are validated by
   `ResolveShapeColorOverrides` (strict 400 `invalid_shape_color` /
   `shape_color_not_allowed` + `allowedColors`, tagged `shapeInputId`; lenient
   drop; the designed colour = no override) into
