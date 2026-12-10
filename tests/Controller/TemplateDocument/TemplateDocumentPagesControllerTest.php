@@ -42,7 +42,7 @@ final class TemplateDocumentPagesControllerTest extends WebTestCase
     public function testNonDesignersSeeTheCardButCannotArrange(): void
     {
         $client = self::createClient();
-        TestingLogin::logInAsUser($client, TestDataFixture::USER_1_EMAIL);
+        TestingLogin::logInAsClient($client, TestDataFixture::USER_1_EMAIL);
         $page = TemplateDocumentTestData::a4Template($this->em(), 'Stránka');
         $documentId = TemplateDocumentTestData::document($this->em(), $this->bus(), [$page['template']]);
 

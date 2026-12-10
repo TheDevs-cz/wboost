@@ -2,10 +2,16 @@
 
 {% set active_menu_item = 'templates' %}
 
-{# "Can add a template here" — TemplateVoter::ADD only supports Template
-   instances, so the project-level equivalent is the gate AddTemplateController
-   itself enforces: project_edit. Groups + documents stay designer tools. #}
+{# Two gates. `can_design` — create, organise (categories, sorting) and edit
+   templates: a designer tool, ROLE_DESIGNER + project_edit (admins pass),
+   the gate of AddTemplateController and the template voters. A client — no
+   role, even when marked as the project's OWNER — only fills and exports.
+   `can_create` (project_edit) keeps only the "Nová šablona" dialog open,
+   because of its "Šablona z obrázku" card (AI sken, a Premium entry the
+   admin entitles per project); the blank / synchronized / document cards
+   inside it are designer-only. #}
 {% set can_create = is_granted('project_edit', project) %}
+{% set can_design = can_create and is_granted('ROLE_DESIGNER') %}
 {# AI sken (docs/architecture/ai-scan.md § "UI"): the entry card of "Nová
    šablona" + the strip of scans, for whoever can add templates here; the
    marks are the two pills on a card made from a scan. #}
@@ -19,7 +25,7 @@
 {% block title_count %}{{ total }}{% endblock %}
 
 {% block page_lead %}
-    {% if can_create %}
+    {% if can_design %}
         Šablony příspěvků, tiskovin a grafik. Kategorii rozbalíte klikem na název; přetažením za úchyt změníte pořadí kategorií i šablon v nich.
     {% else %}
         Vyberte šablonu, doplňte texty a obrázky a exportujte.
@@ -47,10 +53,10 @@
        Sortable `dragula` controller, one per category grid — templates and
        multi-page documents share the sort space (SortTemplatesHandler resolves
        either kind of id). Category sections reorder by their header grip
-       (templates_list_controller → sort_template_categories, project_edit
+       (templates_list_controller → sort_template_categories, designers
        only); "Nejpoužívanější" sits above the list and "Nezařazené" stays
        last, neither draggable. #}
-    {% set can_sort_categories = can_create and categories|length > 1 %}
+    {% set can_sort_categories = can_design and categories|length > 1 %}
     <div class="tp-page"
          data-controller="templates-list"
          data-templates-list-project-value="{{ project.id }}"
@@ -63,7 +69,9 @@
             <div class="gal-nav tp-nav">
                 {% if can_create %}
                     <button type="button" class="btn btn-primary sm" data-bs-toggle="modal" data-bs-target="#templateNewModal" aria-haspopup="dialog">{{ icon('plus', 's16') }}Nová šablona</button>
-                    <a href="{{ path('template_categories', {'projectId': project.id}) }}" class="btn btn-tertiary sm">{{ icon('folder', 's16') }}Kategorie</a>
+                    {% if can_design %}
+                        <a href="{{ path('template_categories', {'projectId': project.id}) }}" class="btn btn-tertiary sm">{{ icon('folder', 's16') }}Kategorie</a>
+                    {% endif %}
                 {% endif %}
                 <span class="gal-nav-sp" aria-hidden="true"></span>
                 {% if total > 0 %}
@@ -111,7 +119,9 @@
                 <h2>Zatím tu nejsou žádné šablony</h2>
                 <p>Šablona je grafika, kterou pak kdokoli z projektu jen vyplní vlastními texty a obrázky a stáhne hotový export.</p>
                 {% if can_create %}
-                    <a href="{{ path('add_template', {'id': project.id}) }}" class="btn btn-primary sm">{{ icon('plus', 's16') }}Nová šablona</a>
+                    {% if can_design %}
+                        <a href="{{ path('add_template', {'id': project.id}) }}" class="btn btn-primary sm">{{ icon('plus', 's16') }}Nová šablona</a>
+                    {% endif %}
                     {% if ai_entry and ai_entry.canStart %}
                         <a href="{{ path('ai_scan_new', {'projectId': project.id}) }}" class="btn btn-tertiary sm as-empty-cta">Vytvořit z obrázku{{ icon('sparkle', 's16') }}</a>
                     {% endif %}

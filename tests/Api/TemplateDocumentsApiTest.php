@@ -12,6 +12,7 @@ use WBoost\Web\Entity\User;
 use WBoost\Web\Tests\DataFixtures\TestDataFixture;
 use WBoost\Web\Tests\TemplateDocumentTestData;
 use WBoost\Web\Tests\TestingApiAuthentication;
+use WBoost\Web\Tests\TestingLogin;
 
 /**
  * Multi-page documents over the API: CRUD through the same messages as the
@@ -260,6 +261,8 @@ final class TemplateDocumentsApiTest extends ApiTestCase
     public function testNonDesignersMayExportButNotArrange(): void
     {
         $client = self::createClient();
+        // The OAuth client's user (USER_1, owner of PROJECT_1) as a client.
+        TestingLogin::demoteToClient(self::getContainer(), TestDataFixture::USER_1_EMAIL);
         $token = TestingApiAuthentication::getAccessToken($client, TestDataFixture::OAUTH2_CLIENT_ID, TestDataFixture::OAUTH2_CLIENT_SECRET);
         $headers = ['Authorization' => 'Bearer ' . $token];
         $a = TemplateDocumentTestData::a4Template($this->em(), 'Úvod');

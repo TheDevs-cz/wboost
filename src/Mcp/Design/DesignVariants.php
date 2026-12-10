@@ -111,7 +111,7 @@ readonly final class DesignVariants
 
         if (!$this->security->isGranted(TemplateVariantVoter::EDIT, $variant)) {
             throw new ToolCallException(sprintf(
-                'Template variant %s can be read by this account but not designed on. Changing a design requires owning the project (or an admin account); a project shared with you only grants viewing. Use render_variant to see it, or ask the project owner to make the change.',
+                'Template variant %s can be read by this account but not designed on. Changing a design requires the designer role and owning the project (or an admin account); a client account and a project shared with you only grant filling and exporting. Use render_variant to see it, or ask a designer of the project to make the change.',
                 $variantId,
             ));
         }

@@ -35,10 +35,10 @@ use WBoost\Web\Mcp\Response\SkillVersionResponse;
  */
 final class SkillRelease
 {
-    public const string VERSION = '0.18.0';
+    public const string VERSION = '0.18.1';
 
     /** One or two lines: what the CURRENT version adds over the previous one. */
-    public const string WHATS_NEW = 'Design DSL „Minimální výška“: a container takes `minHeight` (px) — when visible it takes at least that much, so what follows or is attached below it starts no higher; lint warning `min_height_exceeds_max`; `describe_variant` containers report `minHeight`.';
+    public const string WHATS_NEW = 'Permissions: creating and designing templates (`create_template`, `set_design`, `preview_design`) needs the designer role and owning the project, or an admin account — a client account only fills and exports; `create_template` refuses with `designer_only`.';
 
     /** A stable download of the latest released skill folder, built by `.github/workflows/plugin-release.yml`. */
     public const string ZIP_URL = 'https://github.com/TheDevs-cz/wboost/releases/latest/download/wboost-skill.zip';

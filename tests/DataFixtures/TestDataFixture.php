@@ -393,6 +393,10 @@ final class TestDataFixture extends Fixture
         // with design/gallery scopes as USER_1. Everyone else keeps the
         // read + export default, which OAuthScopeCeilingTest covers as USER_2.
         $user1->changeMcpScopes(McpScope::values());
+        // The owner of PROJECT_1 DESIGNS it: creating and editing templates
+        // is a designer tool (a project owner without a role is a client who
+        // only fills and exports — TestingLogin::logInAsClient()).
+        $user1->changeRoles([User::ROLE_DESIGNER]);
         $manager->persist($user1);
 
         // The token is REALLY encrypted (test env key) — destination/publish

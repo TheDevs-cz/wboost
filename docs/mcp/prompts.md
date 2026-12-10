@@ -336,5 +336,6 @@ a synchronized group changes only that size; a document page is refused with
   replacing the whole design blind. That belongs in the wboost editor.
 - **Design a synchronized group.** A grouped variant's design is shared across
   its dimensions and is authored only in the group editor.
-- **Design in a project that is merely shared with you.** Rendering and exporting
-  work; designing requires owning the project.
+- **Design in a project that is merely shared with you, or as a client.**
+  Rendering and exporting work; designing (and creating templates) requires the
+  designer role and owning the project — the admin decides who is a designer.

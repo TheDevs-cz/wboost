@@ -109,7 +109,7 @@ final class AddTemplateGroupControllerTest extends WebTestCase
     public function testForbiddenForOwnerWithoutDesignerRole(): void
     {
         $client = self::createClient();
-        TestingLogin::logInAsUser($client, TestDataFixture::USER_1_EMAIL);
+        TestingLogin::logInAsClient($client, TestDataFixture::USER_1_EMAIL);
 
         $client->request('GET', $this->wizardUrl());
 

@@ -12,6 +12,10 @@ use WBoost\Web\Entity\TemplateVariant;
 use WBoost\Web\Entity\User;
 
 /**
+ * VIEW (fill, export) = admin, owner or any shared user. ADD / EDIT (create,
+ * design, rename, duplicate, delete, print setup) = admin, or ROLE_DESIGNER
+ * owning the project — never a client without a role.
+ *
  * @extends Voter<string, TemplateVariant>
  */
 final class TemplateVariantVoter extends Voter
@@ -46,22 +50,19 @@ final class TemplateVariantVoter extends Voter
             return true;
         }
 
-        if ($subject->template->project->owner === $user) {
-            return true;
+        // Filling & exporting: the owner and anyone the project is shared with.
+        if ($attribute === self::VIEW) {
+            return $subject->template->project->owner === $user
+                || $subject->template->project->getUserSharingLevel($user) !== null;
         }
 
-        $sharingLevel = $subject->template->project->getUserSharingLevel($user);
-
-        // Project not shared at all
-        if ($sharingLevel === null) {
+        // Creating & editing the design is a designer tool — the
+        // TemplateGroupVoter / TemplateDocumentVoter rule: ROLE_DESIGNER *and*
+        // owning the project. A client (no role) only fills and exports.
+        if (!$this->security->isGranted(User::ROLE_DESIGNER)) {
             return false;
         }
 
-        // Project is shared, view is the least and any sharing allows viewing
-        if ($attribute === self::VIEW) {
-            return true;
-        }
-
-        return false;
+        return $subject->template->project->owner === $user;
     }
 }

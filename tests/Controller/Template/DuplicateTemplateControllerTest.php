@@ -44,7 +44,7 @@ final class DuplicateTemplateControllerTest extends WebTestCase
     {
         $client = self::createClient();
         // Owner of project 1 (template_edit) but without ROLE_DESIGNER.
-        TestingLogin::logInAsUser($client, TestDataFixture::USER_1_EMAIL);
+        TestingLogin::logInAsClient($client, TestDataFixture::USER_1_EMAIL);
 
         $client->request('GET', '/template/' . TestDataFixture::GROUPED_TEMPLATE_ID . '/copy');
         self::assertResponseStatusCodeSame(403);

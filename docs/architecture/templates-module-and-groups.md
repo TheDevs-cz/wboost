@@ -95,6 +95,22 @@ fill-preview, export, placeholder upload) delegates to `ProjectVoter::VIEW`
 (admin, owner, any shared user); **`EDIT`** (group editor, add-dimension)
 stays a designer/owner/admin tool.
 
+**Who may design (2026-12-10).** Designing is a designer tool everywhere in
+the module, decided in ONE place — the voters: `TemplateVoter` /
+`TemplateVariantVoter` / `TemplateCategoryVoter` **EDIT** (and ADD) = admin, or
+`ROLE_DESIGNER` owning the project — the `TemplateGroupVoter` /
+`TemplateDocumentVoter` rule. **VIEW** (fill, export, drafts, export history) =
+admin, owner or any shared user. A client — no role, even when marked as the
+project's OWNER (the admin decides who is a designer) — only fills and
+exports. Twig asks the same voters (`template_edit`, `template_variant_edit`),
+so the UI follows. Only routes with no template to vote on carry
+`#[IsGranted(User::ROLE_DESIGNER)]` beside `ProjectVoter::EDIT`: `add_template`,
+`add_template_category`, `template_categories`, `sort_templates`,
+`sort_template_categories` (+ the group / document create routes), and the MCP
+`create_template` (refusal `designer_only`). The "Nová šablona" dialog stays
+open to project editors for its AI sken card (admin-entitled per project); its
+blank / synchronized / document cards are designer-only.
+
 **Duplicating ("Duplikovat", `copy_template` → `CopyTemplateHandler`).** A deep,
 unaffiliated clone — nothing links the copy back to its source (name gets
 " (kopie)", `fillFieldOrder` is carried over, storage keys are shared, never

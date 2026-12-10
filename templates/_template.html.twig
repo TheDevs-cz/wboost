@@ -16,7 +16,7 @@
 {% set ai_marks = ai_marks ?? {fromScan: {}, unfilled: {}} %}
 {% set grouped = template.group is not null %}
 {% set can_edit = is_granted('template_edit', template) %}
-{% set can_group_edit = grouped and can_edit and is_granted('ROLE_DESIGNER') %}
+{% set can_group_edit = grouped and can_edit %}
 {% set variants = template.variants %}
 {% set single = variants|length == 1 ? variants|first : null %}
 {% set single_editable = single and not grouped and is_granted('template_variant_edit', single) %}

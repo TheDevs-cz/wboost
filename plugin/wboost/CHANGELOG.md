@@ -5,6 +5,18 @@ every deploy. When the server is newer than your skill, Claude tells you once
 per session how to update (see the README). Versions follow `x.y.z`: a new or
 changed tool or parameter is at least a minor bump.
 
+## 0.18.1 — 2026-12-10
+
+**Templates are designed by designers only.**
+
+Changed behaviour
+- Creating and designing a template (`create_template`, `set_design`,
+  `preview_design`, `set_print_setup`) needs the designer role and owning the
+  project, or an admin account. A client account — no role, even when it is
+  the project's owner — fills and exports only.
+- `create_template` refuses such an account with the new code
+  `designer_only`.
+
 ## 0.18.0 — 2026-11-24
 
 **„Minimální výška“ in the design DSL (templates).**

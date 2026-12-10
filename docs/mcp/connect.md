@@ -192,7 +192,7 @@ Pick the narrowest that does the job.
 |---|---|---|
 | `templates:read` | `get_context`, `find_templates`, `describe_variant`, `list_gallery`, `render_variant` | the default when `--scopes` is omitted |
 | `templates:export` | `export_variant` — the full-size lossless PNG | **implies** `templates:read`; exports are counted in the usage report |
-| `templates:design` | `preview_design`, `set_design` — author a variant's design; `create_template` — a new empty template + variant to design on; `upload_font` — add a font file (a variable font is expanded into its cuts) | **implies** `templates:read`; also needs you to OWN the project (`upload_font`: to be able to edit it) |
+| `templates:design` | `preview_design`, `set_design` — author a variant's design; `create_template` — a new empty template + variant to design on; `upload_font` — add a font file (a variable font is expanded into its cuts) | **implies** `templates:read`; also needs you to OWN the project and, for designing and `create_template`, the designer role (`upload_font`: to be able to edit it) |
 | `gallery:write` | `upload_image` — add a picture to a project's gallery | implies **nothing**: grant it alongside another scope if the agent should also browse |
 | `ai:scan` | `scan_design` — AI scan: a picture of a finished design becomes a proposal and, on `apply`, a template; a picture of a desk-calendar page becomes the layout of a 7-day calendar (`kind: "calendar"`, undone with `restore`) | implies **nothing**; works only where AI scan is switched on for the project, the user must have agreed to the consent text in the web, and every delivered scan counts against the project's monthly limit |
 | `calendars:read` | `list_calendars`, `get_calendar`, `render_calendar_page` — desk calendars (module Kalendáře): settings, layout and styles, pages, content, uploaded files, history, a rendered picture of any page | implies **nothing**, and no template scope implies it — a calendar-only agent needs no `get_context` |
@@ -312,8 +312,10 @@ yours" — deliberately, so the API cannot be used to discover other accounts'
 projects. Call `get_context` and use an id from there.
 
 **`Template variant X can be read by this account but not designed on.`**
-Not a scope problem. Designing requires owning the project; sharing grants
-viewing only. Ask the owner to make the change, or to transfer ownership.
+Not a scope problem. Designing requires the designer role and owning the
+project (or an admin account); a client account — even the project's owner —
+and sharing grant filling and exporting only. Ask a designer of the project to
+make the change.
 
 **Everything works but the assistant fills nothing** — the picture comes back
 looking like the untouched design.
@@ -360,7 +362,7 @@ Twenty-three tools (the calendar ones are listed last):
 | `render_variant` | `templates:read` | a cheap downscaled WebP preview of a filled variant |
 | `export_variant` | `templates:export` | the deliverable — full-size lossless PNG (or `format: "pdf"`: the print PDF, print formats only), recorded as an export |
 | `upload_image` | `gallery:write` | add a picture to a project's gallery and get its id back |
-| `create_template` | `templates:design` | a new, empty standalone template with its first variant — px / mm / cm (with bleed + crop marks) or a `4:5` / `9:16` preset, optionally in a category; answers the `variantId` and canvas size for `set_design`. Needs the right to edit the project |
+| `create_template` | `templates:design` | a new, empty standalone template with its first variant — px / mm / cm (with bleed + crop marks) or a `4:5` / `9:16` preset, optionally in a category; answers the `variantId` and canvas size for `set_design`. Needs the right to edit the project and the designer role |
 | `scan_design` | `ai:scan` | AI scan ("Šablona z obrázku"): `start` a scan of a gallery picture or inline bytes, poll `status`, read the proposal with `result`, `apply` fixes and pictures and create the template; `list`, `cancel`, `retry`, `continue`. With `kind: "calendar"` + `calendarId` ("Naskenovat design"): a picture of a calendar page → the layout of a 7-day calendar; `apply` (`features[]`) saves it, `restore` (`confirm`) puts the previous layout back. Refusals start with a code (`not_enabled`, `consent_required`, `limit_reached`, `layout_changed`, …) |
 | `preview_design` | `templates:design` | compile and draw a design document without saving anything |
 | `set_design` | `templates:design` | replace a variant's design, guarded against destroying what it cannot express |

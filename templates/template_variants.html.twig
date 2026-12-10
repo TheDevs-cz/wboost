@@ -7,13 +7,13 @@
 {% block page_lead %}Varianty šablony — jeden design ve více formátech. {{ is_granted('template_edit', template) ? 'Kliknutím na náhled otevřete editor nebo vyplnění.' : 'Vyberte formát, doplňte texty a obrázky a exportujte.' }}{% endblock %}
 
 {% block title_actions %}
-    {% if is_granted('ROLE_DESIGNER') %}
+    {% if is_granted('template_edit', template) %}
         <a href="{{ path('add_template_variant', {'templateId': template.id}) }}" class="btn btn-primary">{{ icon('plus', 's16') }}Přidat variantu</a>
     {% endif %}
 {% endblock %}
 
 {% block mobile_primary_action %}
-    {% if is_granted('ROLE_DESIGNER') %}
+    {% if is_granted('template_edit', template) %}
         <a href="{{ path('add_template_variant', {'templateId': template.id}) }}" class="btn btn-primary icon" aria-label="Přidat variantu">{{ icon('plus') }}</a>
     {% endif %}
 {% endblock %}
@@ -31,7 +31,7 @@
             <div class="alert alert-info tp-groupnote">
                 {{ icon('refresh', 's16') }}
                 <span>Synchronizovaná šablona — design všech rozměrů se upravuje společně ve skupinovém editoru.</span>
-                {% if is_granted('template_edit', template) and is_granted('ROLE_DESIGNER') %}
+                {% if is_granted('template_edit', template) %}
                     <a href="{{ path('template_group_editor', {'groupId': template.group.id}) }}" class="btn btn-primary sm">{{ icon('edit', 's16') }}Otevřít skupinový editor</a>
                 {% endif %}
             </div>
@@ -41,7 +41,7 @@
             <div class="empty">
                 <span class="ico-c">{{ icon('image') }}</span>
                 <h2>Šablona zatím nemá žádnou variantu</h2>
-                {% if is_granted('ROLE_DESIGNER') %}
+                {% if is_granted('template_edit', template) %}
                     <a href="{{ path('add_template_variant', {'templateId': template.id}) }}" class="btn btn-primary sm">{{ icon('plus', 's16') }}Přidat variantu</a>
                 {% endif %}
             </div>
@@ -70,15 +70,19 @@
                                         {% if last_export %}
                                             <a href="{{ path('template_variant_export', {'variantId': variant.id, 'version': last_export.versionId}) }}" class="dropdown-item">{{ icon('history', 's16') }}Načíst poslední export</a>
                                         {% endif %}
-                                        <a href="{{ path('copy_template_variant', {'variantId': variant.id}) }}" class="dropdown-item">{{ icon('copy', 's16') }}Duplikovat</a>
+                                        {% if is_granted('template_variant_edit', variant) %}
+                                            <a href="{{ path('copy_template_variant', {'variantId': variant.id}) }}" class="dropdown-item">{{ icon('copy', 's16') }}Duplikovat</a>
+                                        {% endif %}
                                         {% if variant.dimension.isPrintFormat and is_granted('template_variant_edit', variant) %}
                                             <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#printSettings{{ variant.id }}">{{ icon('file', 's16') }}Nastavení tisku</button>
                                         {% endif %}
-                                        <div class="dropdown-divider"></div>
-                                        <a href="#"
-                                           class="dropdown-item text-danger"
-                                           data-modal-id="{{ variant.id }}"
-                                           data-action="click->confirm-modal#showModal">{{ icon('trash', 's16') }}Smazat variantu</a>
+                                        {% if is_granted('template_variant_edit', variant) %}
+                                            <div class="dropdown-divider"></div>
+                                            <a href="#"
+                                               class="dropdown-item text-danger"
+                                               data-modal-id="{{ variant.id }}"
+                                               data-action="click->confirm-modal#showModal">{{ icon('trash', 's16') }}Smazat variantu</a>
+                                        {% endif %}
                                     </div>
                                 </div>
                             {% endif %}
@@ -103,7 +107,7 @@
                             <span class="tp-var">{{ variant.dimension.width }} × {{ variant.dimension.height }} px</span>
                         </div>
 
-                        {% if is_granted('project_edit', project) %}
+                        {% if is_granted('template_variant_edit', variant) %}
                             <twig:ConfirmModal
                                 id="{{ variant.id }}"
                                 url="{{ path('delete_template_variant', {'variantId': variant.id}) }}"

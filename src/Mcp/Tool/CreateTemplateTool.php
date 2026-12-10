@@ -12,6 +12,7 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use WBoost\Web\Entity\Project;
+use WBoost\Web\Entity\User;
 use WBoost\Web\Entity\TemplateCategory;
 use WBoost\Web\Exceptions\InvalidPrintSetup;
 use WBoost\Web\Exceptions\ProjectNotFound;
@@ -45,8 +46,10 @@ use WBoost\Web\Value\TemplateDimension;
  *
  * ## Access
  *
- * {@see ProjectVoter::EDIT}, the web controller's gate — no role on top of it,
- * as on the web. A project the account cannot even VIEW answers exactly like
+ * The web controller's gate: {@see ProjectVoter::EDIT} AND `ROLE_DESIGNER`
+ * (an admin passes both) — creating a template is a designer tool, as groups
+ * and documents are; a client owning the project fills and exports what the
+ * designer made. A project the account cannot even VIEW answers exactly like
  * a nonexistent id (no id-probing oracle); one it can view but not edit gets
  * the real reason, as {@see \WBoost\Web\Mcp\Design\DesignVariants} does. The
  * project-module switch is NOT checked: it gates the web's landing pages only
@@ -116,7 +119,9 @@ readonly final class CreateTemplateTool
      * Refusals start with their code and create nothing: project_not_found
      * (no such project, or not visible to this account), project_not_editable
      * (shared with you for viewing only — creating needs the project owner or
-     * an admin), invalid_name (empty, shorter than 3 or longer than 30
+     * an admin), designer_only (the account has no designer role — templates
+     * are created by a designer or an admin; filling and exporting stay
+     * open), invalid_name (empty, shorter than 3 or longer than 30
      * characters), invalid_dimension (missing / unknown unit, a size that is
      * not a positive number or falls outside 16–10000 px, bleedMm outside
      * 0–10, a bleed or crop marks on a screen format), unknown_preset,
@@ -210,6 +215,15 @@ readonly final class CreateTemplateTool
         if (!$this->security->isGranted(ProjectVoter::EDIT, $project)) {
             throw new ToolCallException(sprintf(
                 'project_not_editable: project %s can be read by this account but not changed. Creating a template requires owning the project (or an admin account); a project shared with you only grants viewing. Nothing was created — ask the project owner.',
+                $projectId,
+            ));
+        }
+
+        // Creating a template is a designer tool (the web's add_template
+        // gate) — a client owning the project fills and exports instead.
+        if (!$this->security->isGranted(User::ROLE_DESIGNER)) {
+            throw new ToolCallException(sprintf(
+                'designer_only: creating a template in project %s needs the designer role (or an admin account); this account can fill and export the project\'s templates but not create new ones. Nothing was created — ask a designer of the project.',
                 $projectId,
             ));
         }

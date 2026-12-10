@@ -62,15 +62,17 @@ expects is missing from the list, the connection lacks its scope: re-authorize
 (OAuth) or mint a new token (PAT). Scopes cannot be edited on an existing token.
 
 Authorisation is scope **∩** what the account itself may do. Notably: designing
-requires *owning* the project. A project merely shared with the user grants
-viewing, rendering and exporting, but `set_design` and `preview_design` refuse
-with a message saying exactly that.
+(and `create_template`) requires the **designer role** and *owning* the project,
+or an admin account. A client account (no role — even when it is the project's
+owner) and a project merely shared with the user grant viewing, rendering and
+exporting, but `set_design` and `preview_design` refuse with a message saying
+exactly that.
 
 ---
 
 ## `get_context(skillVersion?)`
 
-`skillVersion`: the version your wboost skill states (`"0.18.0"`); omit it when
+`skillVersion`: the version your wboost skill states (`"0.18.1"`); omit it when
 you have no wboost skill. Changes nothing. Returns:
 
 ```jsonc
@@ -94,7 +96,7 @@ you have no wboost skill. Changes nothing. Returns:
     }]
   }],
   "skill": {                                        // the version check — see SKILL.md
-    "latestVersion": "0.18.0", "installedVersion",   // null when no skillVersion was sent
+    "latestVersion": "0.18.1", "installedVersion",   // null when no skillVersion was sent
     "status",                                       // "current" | "outdated" | "unknown"
     "message", "whatsNew",                          // null when current; tell the user once
     "updateClaudeCode", "updateClaudeAi"            // the update routes; null when current
@@ -565,7 +567,8 @@ this dimension changes (a group has no shared print setup). Refusals:
 
 Creates a NEW standalone template with its first variant — the web's "Nová
 šablona" form. Scope `templates:design`; the account must be able to edit the
-project (owner or admin — a shared project is view-only). The template starts
+project AND hold the designer role (or be an admin — a shared project is
+view-only, a client account without a role only fills and exports). The template starts
 **empty** (no design, no background, no inputs) and uncategorised unless
 `categoryId` (a category of the same project, `find_templates`
 `templates[].categoryId`) is given. Next step: `set_design` on the returned
@@ -589,7 +592,8 @@ categoryId, categoryName, dimension, editorUrl, status}` (`dimension` as in
 `describe_variant`; `editorUrl` is absolute, for the human).
 
 Refusals start with their code and create nothing: `project_not_found` (also
-a project the account cannot see), `project_not_editable`, `invalid_name`,
+a project the account cannot see), `project_not_editable`, `designer_only` (a client account: no designer
+role), `invalid_name`,
 `invalid_dimension` (unit, size, range; a print-setup problem also names
 `invalid_bleed` / `invalid_crop_marks` / `print_setup_not_available`),
 `unknown_preset`, `unknown_category` (also a category of another project).
@@ -838,7 +842,7 @@ and `repeat_inside_repeat` (the saved design would silently lose that
 | `"…" is not a valid project id / template variant id / folder id` | you sent a name or the wrong kind of id — go back one tool |
 | `Project X was not found, or this account cannot access it` | the account cannot see it; do not probe for others |
 | `Template variant X was not found, or this account cannot access it` | same |
-| `Template variant X can be read by this account but not designed on` | designing needs project ownership; sharing only grants viewing |
+| `Template variant X can be read by this account but not designed on` | designing needs the designer role + project ownership (or admin); a client account and sharing only grant filling and exporting |
 | `Template variant X belongs to the synchronized template group "…"` | `set_design` cannot touch it; the message links the group editor |
 | `Input "…" exceeds max length of N characters.` | shorten the value; it is not truncated for you |
 | `Input "…" overflows its container by N px` / `The texts of container … overflow` | shorten a text, hide a hidable one, or raise `maxHeight` |

@@ -218,7 +218,7 @@ final class TemplateDocumentFillControllerTest extends WebTestCase
     public function testAnyProjectViewerFillsButOutsidersDoNot(): void
     {
         $client = self::createClient();
-        TestingLogin::logInAsUser($client, TestDataFixture::USER_1_EMAIL);
+        TestingLogin::logInAsClient($client, TestDataFixture::USER_1_EMAIL);
         $first = TemplateDocumentTestData::a4Template($this->em(), 'Strana A');
         $documentId = TemplateDocumentTestData::document($this->em(), $this->bus(), [$first['template']]);
 

@@ -23,6 +23,7 @@ use WBoost\Web\Mcp\Security\McpTokenGenerator;
 use WBoost\Web\Message\Template\StoreTemplateVariantPreviewImage;
 use WBoost\Web\Tests\DataFixtures\TestDataFixture;
 use WBoost\Web\Tests\Mcp\TestingMcpClient;
+use WBoost\Web\Tests\TestingLogin;
 use WBoost\Web\Value\BackgroundMode;
 
 /**
@@ -337,6 +338,28 @@ final class CreateTemplateTest extends WebTestCase
         self::assertSame($before, $this->counts());
     }
 
+    /**
+     * The project's OWNER without the designer role is a client: it fills and
+     * exports, it does not create (the web's add_template gate).
+     */
+    public function testAClientWithoutTheDesignerRoleIsRefused(): void
+    {
+        // USER_1 owns project 1; without the designer role it is a client.
+        $this->browser();
+        TestingLogin::demoteToClient(self::getContainer(), TestDataFixture::USER_1_EMAIL);
+        $before = $this->counts();
+
+        $refused = $this->call(TestDataFixture::MCP_TOKEN_ACTIVE, 'create_template', [
+            'projectId' => TestDataFixture::PROJECT_1_ID,
+            'name' => 'Šablona klienta',
+            'dimension' => ['preset' => '4:5'],
+        ]);
+
+        self::assertTrue($refused['isError'], $refused['text']);
+        self::assertStringStartsWith('designer_only:', $refused['text']);
+        self::assertSame($before, $this->counts());
+    }
+
     public function testNeedsTheDesignScope(): void
     {
         $before = $this->counts();
@@ -369,7 +392,7 @@ final class CreateTemplateTest extends WebTestCase
         self::assertStringContainsString('uncategorised', $description);
         self::assertStringContainsString('"4:5"', $description);
 
-        foreach (['project_not_found', 'project_not_editable', 'invalid_name', 'invalid_dimension', 'unknown_preset', 'unknown_category'] as $code) {
+        foreach (['project_not_found', 'project_not_editable', 'designer_only', 'invalid_name', 'invalid_dimension', 'unknown_preset', 'unknown_category'] as $code) {
             self::assertStringContainsString($code, $description);
         }
     }

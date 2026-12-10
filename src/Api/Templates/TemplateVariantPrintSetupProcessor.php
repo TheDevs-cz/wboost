@@ -44,7 +44,7 @@ final readonly class TemplateVariantPrintSetupProcessor implements ProcessorInte
         $variant = $this->subjectLoader->variant($uriVariables['variantId'] ?? null);
 
         if (!$this->security->isGranted(TemplateVariantVoter::EDIT, $variant)) {
-            throw new AccessDeniedHttpException('Changing the print setup needs edit rights on the template.');
+            throw new AccessDeniedHttpException('Changing the print setup needs edit rights on the template (the designer role and owning the project, or an admin).');
         }
 
         // Absent = keep; only the raw body tells absent from null.

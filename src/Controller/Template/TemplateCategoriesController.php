@@ -10,6 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use WBoost\Web\Entity\Project;
+use WBoost\Web\Entity\User;
 use WBoost\Web\Query\GetTemplateCategories;
 use WBoost\Web\Services\Security\ProjectVoter;
 
@@ -21,7 +22,8 @@ final class TemplateCategoriesController extends AbstractController
     }
 
     #[Route(path: '/project/{projectId}/template-categories', name: 'template_categories')]
-    #[IsGranted(ProjectVoter::VIEW, 'project')]
+    #[IsGranted(User::ROLE_DESIGNER)]
+    #[IsGranted(ProjectVoter::EDIT, 'project')]
     public function __invoke(
         #[MapEntity(id: 'projectId')]
         Project $project,
