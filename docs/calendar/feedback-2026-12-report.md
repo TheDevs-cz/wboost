@@ -270,7 +270,7 @@ tvary; podle vzorku ho doladíme.
 - Tři kontroly občas selžou a při opakování projdou:
   - otevření kroku 4 z adresy (address): selhalo jednou, pak prošlo pětkrát po sobě;
   - tažení řádku kontaktu (special-content): selhalo ve 3 z 9 běhů. Stejně padá i se skrytou
-    novou lištou „Nahrát z Excelu“, takže jeho příčinou není K35. Je to načasování testu;
+    novou lištou „Nahrát z Excelu“, takže jeho příčinou není K35. Nejspíš jde o načasování testu;
   - posun loga po vypnutí spadávky (editor-move E7): padalo už s kódem z doby před touto sadou.
   Příčinu jsme zatím nedohledali.
 - AI sken a MCP: nové klíče (`lines.last`, `cal.iconGap` / `iconPack` / `iconValign` /
@@ -294,6 +294,6 @@ tvary; podle vzorku ho doladíme.
 | K30 | 5fd256fd · 2aeb8d1e |
 | K31 | d6885ed5 |
 | K32 | a92c1a39 |
-| K33 | 264582b6 (skill 0.20.0) · 951cf522 |
+| K33 | 264582b6 (skill 0.20.0) · 951cf522 · cf61de53 |
 | K34 | 71b7af21 |
 | K35 | e91a508a · f5afe754 |
