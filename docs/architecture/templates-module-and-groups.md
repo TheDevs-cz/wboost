@@ -101,8 +101,8 @@ remove-dimension) stays a designer/owner/admin tool.
 trash icon unfolds an inline confirm whose `<form>` POSTs
 `delete_template_group_dimension`
 (`/template-group/{groupId}/variant/{variantId}/delete`,
-`DeleteTemplateGroupDimensionController`: `TemplateGroupVoter::EDIT` +
-`ProjectVoter::EDIT`, CSRF id `delete_template_group_dimension`, 404 for a
+`DeleteTemplateGroupDimensionController`: `TemplateGroupVoter::EDIT`
+(= `ProjectVoter::DESIGN`), CSRF id `delete_template_group_dimension`, 404 for a
 variant that is not a member — a manually added variant on the grouped
 template is not a format of the group). It dispatches the plain
 `DeleteTemplateVariant` (export history cascades, social posts are unlinked,

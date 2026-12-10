@@ -77,6 +77,15 @@ a.ed-sync:hover { color: var(--text); }
 .ed-var.add { color: var(--lav-ink); font-weight: 600; }
 .ed-var.add .i { color: var(--lav-ink); }
 .ed-var--back { color: var(--text-2); font-weight: 600; }
+/* „Rozměry“ dialog of the group editor (template_group_editor.html.twig). */
+.ed-dims { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ed-dims-row { border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.ed-dims-main { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 8px 6px 14px; }
+.ed-dims-name { display: inline-flex; align-items: baseline; gap: 10px; flex: 1; min-width: 0; font-size: 14px; }
+.ed-dims-name b { color: var(--text); font-weight: 700; }
+.ed-dims-name .cap { color: var(--muted); font-size: 12px; }
+.ed-dims-confirm { display: flex; flex-direction: column; gap: 10px; padding: 2px 14px 12px; font-size: 13px; color: var(--text-2); }
+.ed-dims-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 .ed-pages { display: inline-flex; align-items: center; gap: 4px; }
 .ed-var-meta { margin-left: 10px; white-space: nowrap; }
 .ed-out, .ed .badge.ed-out { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: 999px; background: var(--pch-deep); color: var(--pch-ink); font-size: 11px; font-weight: 600; flex: none; }

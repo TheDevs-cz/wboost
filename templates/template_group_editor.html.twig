@@ -173,7 +173,7 @@
 
             {# Format tabs = the variant rail: one tab per dimension — switching,
                per-variant opt-in, dirty dot, overflow/off-canvas badges — then
-               "Přidat rozměr" and the "Upravovat všechny formáty najednou" mode
+               "Rozměry" (dialog: add / remove a format) and the "Upravovat všechny formáty najednou" mode
                switch. Deliberately without a preview: the stage is the preview.
 
                The per-variant switches are chrome of the MODE and only render
@@ -211,7 +211,8 @@
                             </div>
                         </div>
                     {% endfor %}
-                    <a href="{{ path('add_template_group_dimension', {'groupId': group.id}) }}" class="ed-var add" data-action="editor-chrome#navigate">{{ icon('plus', 's14') }}Přidat rozměr</a>
+                    {# Opens the „Rozměry“ dialog (bottom of the shell): add / remove formats. #}
+                    <button type="button" class="ed-var add" data-bs-toggle="modal" data-bs-target="#groupDimensionsModal" title="Přidat nebo odstranit rozměr">{{ icon('fit', 's14') }}Rozměry</button>
                     <span class="ed-sp"></span>
                     {# Mode switch. group_editor_controller toggles aria-pressed (+ the
                        legacy btn-primary/btn-outline-secondary classes, neutralised
@@ -244,6 +245,54 @@
         </div>
 
         {{ include('editor/_editor_modals.html.twig') }}
+
+        {# „Rozměry“ — the group's formats: remove one (row trash → inline
+           confirm → POST delete_template_group_dimension) or add a new one.
+           Inside the shell on purpose: both leave the page, so they go
+           through editor-chrome#navigate's unsaved-work guard. One <form>
+           per row, none nested. Removing the LAST format is allowed — the
+           editor then shows its empty state. #}
+        <div class="modal fade" id="groupDimensionsModal" tabindex="-1" aria-labelledby="groupDimensionsModalTitle" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h4 class="modal-title" id="groupDimensionsModalTitle">Rozměry šablony</h4>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zavřít"></button>
+                    </div>
+                    <div class="modal-body">
+                        <ul class="ed-dims">
+                            {% for v in variants %}
+                                {% set dim = v.variant.dimension %}
+                                <li class="ed-dims-row">
+                                    <div class="ed-dims-main">
+                                        <span class="ed-dims-name"><b>{{ dim.label }}</b><span class="cap">{{ dim.width }} × {{ dim.height }} px</span></span>
+                                        <button type="button" class="btn btn-ghost-danger icon xs ed-dims-del" title="Odstranit rozměr {{ dim.label }}" aria-label="Odstranit rozměr {{ dim.label }}"
+                                                data-bs-toggle="collapse" data-bs-target="#groupDimensionDelete-{{ v.variant.id }}" aria-expanded="false" aria-controls="groupDimensionDelete-{{ v.variant.id }}">{{ icon('trash', 's16') }}</button>
+                                    </div>
+                                    <div class="collapse" id="groupDimensionDelete-{{ v.variant.id }}">
+                                        <form class="ed-dims-confirm" method="post" action="{{ path('delete_template_group_dimension', {'groupId': group.id, 'variantId': v.variant.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('delete_template_group_dimension') }}">
+                                            <p class="mb-0">
+                                                Rozměr <b>{{ dim.label }}</b> se nevratně smaže včetně historie jeho exportů.
+                                                {% if variants|length == 1 %}Je to poslední rozměr — šablona zůstane bez návrhu.{% endif %}
+                                            </p>
+                                            <div class="ed-dims-actions">
+                                                <button type="button" class="btn btn-tertiary sm" data-bs-toggle="collapse" data-bs-target="#groupDimensionDelete-{{ v.variant.id }}">Zrušit</button>
+                                                <button type="submit" class="btn btn-danger sm" data-action="editor-chrome#navigate">{{ icon('trash', 's16') }}Smazat rozměr</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-tertiary sm" data-bs-dismiss="modal">Zavřít</button>
+                        <a href="{{ path('add_template_group_dimension', {'groupId': group.id}) }}" class="btn btn-primary sm" data-action="editor-chrome#navigate">{{ icon('plus', 's16') }}Přidat rozměr</a>
+                    </div>
+                </div>
+            </div>
+        </div>
 
     </div>
     {% endif %}
