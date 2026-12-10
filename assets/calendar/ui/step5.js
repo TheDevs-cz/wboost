@@ -16,6 +16,8 @@
 //     generated special pages, for the designer and the client: opens the fields of
 //     `ui/pagecontent.js` in the popover `[data-cal-popover="page-content"]`; they write as you
 //     type, the page behind redraws, and the popover follows the shown page)
+//   - ← / → / PageUp / PageDown / Home / End and the mouse wheel over `.cal-5stage` page through
+//     (`ui/page-paging.js`, K31; the wheel on wide screens only, one page per gesture)
 //   - everything on the page itself (photo, caption, day buttons, comments) is
 //     `ui/step5-overlay.js`; this module gives it the page geometry and the room it needs
 //
@@ -35,6 +37,7 @@ import { openClientLink } from './client-link.js';
 import { openExport } from './export.js';
 import { openHistory } from './history.js';
 import { mountPageList } from './pagelist.js';
+import { bindPagePaging } from './page-paging.js';
 import { hasPageContent, mountPageContent } from './pagecontent.js';
 import { closePopover, openPopover } from './popover.js';
 import { mountStep5Overlay } from './step5-overlay.js';
@@ -63,10 +66,12 @@ export function mountStep5(root, ctx) {
     const title = h('b');
     const range = h('span', { class: 'cap' });
     const counter = h('span', { class: 'cap cal-5n' });
-    const go = (delta) => {
+    const to = (index) => {
         const count = store.pages().length;
-        store.setUi({ previewPage: Math.min(count - 1, Math.max(0, store.getState().ui.previewPage + delta)) });
+        const page = Math.min(count - 1, Math.max(0, index));
+        if (page !== store.getState().ui.previewPage) store.setUi({ previewPage: page });
     };
+    const go = (delta) => to(store.getState().ui.previewPage + delta);
     const prev = h('button', { type: 'button', class: 'btn icon sm btn-ghost', 'aria-label': 'Předchozí strana', 'data-cal-action': 'page-prev', onClick: () => go(-1) }, icon('chev-left', 's16'));
     const next = h('button', { type: 'button', class: 'btn icon sm btn-ghost', 'aria-label': 'Další strana', 'data-cal-action': 'page-next', onClick: () => go(1) }, icon('chev-right', 's16'));
     const controlsSlot = h('div', { class: 'cal-5ctl' });
@@ -263,12 +268,15 @@ export function mountStep5(root, ctx) {
     });
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => layout()) : null;
     if (observer) observer.observe(stage);
+    // ← / → / PageUp / PageDown / Home / End and the wheel over the page (K31)
+    const paging = bindPagePaging({ stage, go, to, count: () => store.pages().length });
     draw();
     list.refresh();
 
     return {
         destroy() {
             unsubscribe();
+            paging.destroy();
             if (observer) observer.disconnect();
             closePopover();
             ctx.setStageProbe(null);

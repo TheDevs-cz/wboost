@@ -1185,6 +1185,22 @@ The exact contract of each `ui/` file is the comment block at its top.
   removes `sken` and moves to step 2, `krok` follows. The e2e helper
   `h.seed()` drops `krok` / `strana` before its reload so the seeded step
   wins. Tests: node suite `address`, e2e `address.e2e.cjs`.
+- **Paging with the keyboard and the wheel** (`ui/page-paging.js`, feedback
+  K31). Step 5 (designer and client) and a numbered page of step 4: ← / →
+  (no modifier) on `window` always; PageUp / PageDown / Home / End only where
+  the wheel pages too (elsewhere they keep scrolling the document); the wheel over
+  the stage (`.cal-5stage`, step 4's `.cal-m4p`) pages **one page per
+  gesture** — the delta is summed to 40 px, then the gesture is spent until
+  the wheel has been quiet for 250 ms (a trackpad swipe with its momentum is
+  dozens of events). The wheel pages only on wide screens (> 960 px; below,
+  the page scrolls with the document) and in step 4 only at zoom 100 %
+  (zoomed in, it scrolls the page); Ctrl + wheel and a wheel with a button
+  held are left alone; the listener is non-passive on the stage only. Ignored
+  while typing (`input, select, textarea, contenteditable`, sliders, menus),
+  while a `.cal-pop` is open (popovers, the photo editor — paging closes them
+  and drops a draft; the read-only warning explanation does not block) or a
+  dialog. The address follows on its own (`previewPage` / `contentView`).
+  e2e: `preview` (K31 check), `address`.
 - **`Ctx`** — what every `mountX(root, ctx)` gets from the workspace
   controller: `{ store, env, api, measurer, toast, confirm, openTool,
   setStageProbe, actions: { save, leave, finish } }`. Modules return

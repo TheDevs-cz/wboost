@@ -56,6 +56,9 @@ module.exports = {
             const after = await h.cal(page, (c, i) => c.pages()[i + 1].key, week.index);
             await page.waitForFunction((key) => new URLSearchParams(window.location.search).get('strana') === key, { timeout: 5000 }, after);
             assert.match(await page.title(), / · Obsah \| WBoost$/);
+            // K31: the keys page through step 4 too, and the address follows
+            await page.keyboard.press('ArrowLeft');
+            await page.waitForFunction((key) => new URLSearchParams(window.location.search).get('strana') === key, { timeout: 5000 }, week.key);
             await h.gotoStep(page, 5);
             const s5 = await search(page);
             assert.equal(s5.krok, '5');
@@ -63,6 +66,19 @@ module.exports = {
             await page.$eval('[data-page-thumb="0"]', (el) => el.click());
             await page.waitForFunction(() => new URLSearchParams(window.location.search).get('strana') === 'cover', { timeout: 5000 });
             assert.match(await page.title(), / · Náhled \| WBoost$/);
+            // K31: keys and the wheel page through step 5; the address follows every page
+            const keys = await h.cal(page, (c) => c.pages().map((p) => p.key));
+            await page.evaluate(() => document.activeElement && document.activeElement.blur());
+            await page.keyboard.press('ArrowRight');
+            await page.waitForFunction((key) => new URLSearchParams(window.location.search).get('strana') === key, { timeout: 5000 }, keys[1]);
+            await page.keyboard.press('End');
+            await page.waitForFunction((key) => new URLSearchParams(window.location.search).get('strana') === key, { timeout: 5000 }, keys[keys.length - 1]);
+            const stage = await page.$eval('.cal-5stage', (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+            await page.mouse.move(stage.x, stage.y);
+            await page.mouse.wheel({ deltaY: -100 });
+            await page.waitForFunction((key) => new URLSearchParams(window.location.search).get('strana') === key, { timeout: 5000 }, keys[keys.length - 2]);
+            await page.keyboard.press('Home');
+            await page.waitForFunction(() => new URLSearchParams(window.location.search).get('strana') === 'cover', { timeout: 5000 });
             // back to step 3 by Zpět — the page goes from the address
             await page.click('[data-cal-action="prev-step"]');
             await page.waitForSelector('.cal-ws[data-cal-shown-step="4"]');
@@ -129,6 +145,12 @@ module.exports = {
                 assert.equal((await h.state(client)).status, 'clean');
                 await client.$eval('[data-page-thumb="0"]', (el) => el.click());
                 await client.waitForFunction(() => new URLSearchParams(window.location.search).get('strana') === 'cover', { timeout: 5000 });
+                // K31: the client pages with the keys too
+                const second = await h.cal(client, (c) => c.pages()[1].key);
+                await client.evaluate(() => document.activeElement && document.activeElement.blur());
+                await client.keyboard.press('ArrowRight');
+                await client.waitForFunction((key) => new URLSearchParams(window.location.search).get('strana') === key, { timeout: 5000 }, second);
+                assert.equal((await h.state(client)).status, 'clean', 'paging changes nothing');
             } finally {
                 await anonymous.close();
             }

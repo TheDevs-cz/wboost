@@ -183,6 +183,88 @@ module.exports = {
             await h.shot(page, 'preview-designer');
         });
 
+        await check('K31: ← / → / PageUp / PageDown / Home / End and one page per wheel gesture; nothing while a popover is open or on a phone', async () => {
+            const count = await h.cal(page, (c) => c.pages().length);
+            // the shown page = the thumbnail marked current (the hook's state() has no `ui`)
+            const shownIndex = () => page.evaluate(() => Number(document.querySelector('.cal-b6-list [data-page-thumb][aria-current="true"]').dataset.pageThumb));
+            const waitIndex = (n) => page.waitForFunction((i) => Number(document.querySelector('.cal-b6-list [data-page-thumb][aria-current="true"]')?.dataset.pageThumb) === i, { timeout: 3000 }, n);
+            await showPage(week.index);
+            await page.evaluate(() => document.activeElement && document.activeElement.blur());
+            for (const [key, expected] of [['ArrowRight', week.index + 1], ['ArrowLeft', week.index], ['PageDown', week.index + 1], ['PageUp', week.index], ['End', count - 1], ['Home', 0]]) {
+                await page.keyboard.press(key);
+                await waitIndex(expected);
+            }
+            await page.keyboard.press('ArrowLeft');
+            await h.sleep(50);
+            assert.equal(await shownIndex(), 0, 'the first page stays the first');
+            // focus on a thumbnail (a button): the keys still page
+            await showPage(week.index);
+            await page.keyboard.press('ArrowRight');
+            await waitIndex(week.index + 1);
+            await page.keyboard.press('ArrowLeft');
+            await waitIndex(week.index);
+
+            // the wheel: one notch = one page, a burst of events inside one gesture = one page
+            const stage = await rectOf(page, '.cal-5stage');
+            await page.mouse.move(stage.cx, stage.cy);
+            await page.mouse.wheel({ deltaY: 100 });
+            await waitIndex(week.index + 1);
+            // gestures as synthetic events in one go: CDP round trips can be slower than the 250 ms window
+            const burst = (deltaY, n, gap) =>
+                page.evaluate(
+                    (dy, count, ms) =>
+                        new Promise((resolve) => {
+                            const el = document.querySelector('.cal-5stage');
+                            const r = el.getBoundingClientRect();
+                            let i = 0;
+                            const fire = () => {
+                                el.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, deltaMode: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true }));
+                                if (++i < count) setTimeout(fire, ms);
+                                else resolve();
+                            };
+                            fire();
+                        }),
+                    deltaY,
+                    n,
+                    gap,
+                );
+            await h.sleep(400);
+            // five fast notches are one gesture → one page
+            await burst(-100, 5, 40);
+            await h.sleep(400);
+            assert.equal(await shownIndex(), week.index, 'a fast spin turns one page');
+            // a trackpad swipe: many small deltas, momentum included → still one page
+            await burst(6, 40, 16);
+            await h.sleep(400);
+            assert.equal(await shownIndex(), week.index + 1, 'one page per swipe');
+            await page.mouse.wheel({ deltaY: -100 });
+            await waitIndex(week.index);
+
+            // an open editor keeps its keys and its draft: no paging
+            await page.click('[data-caption-edit]');
+            await page.waitForSelector(`${POP}[data-cal-popover="caption"]`);
+            await page.mouse.move(stage.cx, stage.cy);
+            await page.mouse.wheel({ deltaY: 100 });
+            await page.evaluate(() => document.activeElement.blur());
+            await page.keyboard.press('ArrowRight');
+            await h.sleep(300);
+            assert.equal(await shownIndex(), week.index, 'no paging under a popover');
+            assert.ok(await exists(page, POP), 'the popover is still open');
+            await page.click(`${POP} [data-popover-close]`);
+            await popoverGone();
+
+            // a phone: the page scrolls with the document, the wheel does not page
+            await page.setViewport({ width: 390, height: 844 });
+            await h.sleep(300);
+            const small = await rectOf(page, '.cal-5stage');
+            await page.mouse.move(small.cx, Math.min(small.cy, 600));
+            await page.mouse.wheel({ deltaY: 100 });
+            await h.sleep(300);
+            assert.equal(await shownIndex(), week.index, 'no wheel paging at 390 px');
+            await page.setViewport({ width: 1440, height: 900 });
+            await h.sleep(300);
+        });
+
         await check('C10 designer: the page is shown with bleed and crop marks', async () => {
             const p = await h.cal(page, (c) => c.page());
             assert.equal(p.bleedMm, 5);

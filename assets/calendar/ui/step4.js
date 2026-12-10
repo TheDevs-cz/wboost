@@ -7,7 +7,8 @@
 //   middle             `ui.contentView`:
 //                        'style'    the page editor of step 3 (`mountEditor`, embedded)
 //                        'special'  the special page chosen in the panel on the right
-//                        a number   that page, with previous / next
+//                        a number   that page, with previous / next; ← / → / PageUp / PageDown /
+//                                   Home / End and (at zoom 100 %) the wheel page through (K31)
 //                      pages are drawn trimmed with `placeholders: 'frames'`; zoom is `ui.zoom`,
 //                      shared with the editor
 //   right panel        the editor's layers / properties · Speciální stránky · the page panel
@@ -26,6 +27,7 @@ import { h, icon } from './dom.js';
 import { mountEditor } from './editor/index.js';
 import { openExport } from './export.js';
 import { mountPageList } from './pagelist.js';
+import { bindPagePaging } from './page-paging.js';
 import { mountPagePanel } from './pagepanel.js';
 import { mountSpecialPanel, previewedSpecial } from './tools/special.js';
 import { mountToolbar } from './tools/index.js';
@@ -104,7 +106,8 @@ export function mountStep4(root, ctx) {
         const go = (delta) => {
             const index = pageIndex();
             if (index === null) return;
-            store.setUi({ contentView: Math.min(store.pages().length - 1, Math.max(0, index + delta)) });
+            const target = Math.min(store.pages().length - 1, Math.max(0, index + delta));
+            if (target !== index) store.setUi({ contentView: target });
         };
         const prev = withNav ? h('button', { type: 'button', class: 'btn icon xs btn-ghost', 'aria-label': 'Předchozí strana', title: 'Předchozí strana', 'data-cal-action': 'page-prev', onClick: () => go(-1) }, icon('chev-left', 's16')) : null;
         const next = withNav ? h('button', { type: 'button', class: 'btn icon xs btn-ghost', 'aria-label': 'Další strana', title: 'Další strana', 'data-cal-action': 'page-next', onClick: () => go(1) }, icon('chev-right', 's16')) : null;
@@ -123,7 +126,18 @@ export function mountStep4(root, ctx) {
         );
         const resize = new ResizeObserver(() => schedule());
         resize.observe(scroller);
-        return { el, title, range, prev, next, zoomValue, out, into, picture, canvas, empty, scroller, resize, rendered: null };
+        // a numbered page: the keys and the wheel page through as in step 5 (K31) — the wheel only
+        // while the page fits (zoom 100 %, wide screen); zoomed in, it scrolls the page
+        const paging = withNav
+            ? bindPagePaging({
+                  stage: scroller,
+                  go,
+                  to: (index) => go(index - (pageIndex() ?? 0)),
+                  count: () => store.pages().length,
+                  wheel: () => store.getState().ui.zoom <= 1 + 1e-9 && !window.matchMedia(STACKED).matches,
+              })
+            : null;
+        return { el, title, range, prev, next, zoomValue, out, into, picture, canvas, empty, scroller, resize, paging, rendered: null };
     }
 
     /** px per mm of the page at zoom 1: as large as the middle column allows. */
@@ -202,6 +216,11 @@ export function mountStep4(root, ctx) {
         page: () => shownPage,
     };
 
+    function dropPageView() {
+        pageView.resize.disconnect();
+        if (pageView.paging) pageView.paging.destroy();
+    }
+
     // ---- right aside in style mode -----------------------------------------------------------
     function buildStyleAside() {
         const head = h('div', { class: 'cal-p4h cal-4styh' }, h('b', null, 'Styl stránek'), h('span', { class: 'cap' }, 'Změny se projeví na všech stranách kalendáře.'));
@@ -246,7 +265,7 @@ export function mountStep4(root, ctx) {
         for (const part of mounted.reverse()) part.destroy();
         mounted = [];
         styleAside = null;
-        if (pageView) pageView.resize.disconnect();
+        if (pageView) dropPageView();
         pageView = null;
         shownPage = null;
         scale = 0;
@@ -287,7 +306,7 @@ export function mountStep4(root, ctx) {
             unsubscribe();
             if (frameRequest) cancelAnimationFrame(frameRequest);
             for (const part of mounted.reverse()) part.destroy();
-            if (pageView) pageView.resize.disconnect();
+            if (pageView) dropPageView();
             list.destroy();
             chip.destroy();
             toolbar.destroy();
