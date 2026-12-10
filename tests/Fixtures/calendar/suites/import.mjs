@@ -266,6 +266,38 @@ export default async function (t, load) {
         assert.deepEqual(add.ops.map((op) => op.v.heading), ['A'], 'adding keeps the current group, so one fits');
     });
 
+    t.test('contacts: a group stays within the server\'s 16 000-byte item limit — the lines that do not fit are listed, in order', () => {
+        // 30 lines × (40 + 200) characters pass the character caps; at 3 bytes a character they do not fit one item
+        const big = [['Skupina', 'Popisek', 'Hodnota']];
+        for (let i = 1; i <= 30; i++) big.push(['Spolky', `${i} ${'€'.repeat(36)}`.slice(0, 40), '€'.repeat(200)]);
+        const read = im.readContacts(big);
+        assert.equal(read.groups[0].lines.length, 30);
+        assert.deepEqual(read.issues, [], 'the character caps alone see nothing wrong');
+        const serverBytes = (v) => Buffer.byteLength(JSON.stringify({ page: v.page, heading: v.heading, lines: v.lines.map((l) => ({ label: l.label, value: l.value })), highlight: v.highlight, pos: v.pos }), 'utf8');
+
+        const plan = im.planContacts({ pageGroups: {} }, read, 'replace', '', seq());
+        const v = plan.ops[0].v;
+        const kept = v.lines.length;
+        assert.ok(kept > 0 && kept < 30, `some lines fit, some do not (${kept})`);
+        assert.ok(serverBytes(v) <= im.MAX_ITEM_BYTES, 'the item the server receives fits');
+        assert.ok(serverBytes({ ...v, lines: [...v.lines, read.groups[0].lines[kept]] }) > im.MAX_ITEM_BYTES, 'one line more would not');
+        assert.deepEqual(plan.issues.map((i) => i.row), Array.from({ length: 30 - kept }, (_, i) => kept + 2 + i), 'every cut line is listed with its row, in order');
+        assert.ok(plan.issues.every((i) => i.reason === 'bytes' && i.text.startsWith('Spolky: ')));
+        assert.equal(plan.lines, kept);
+        assert.match(im.ISSUE_TEXTS.bytes, /příliš velká — zbylé řádky se nevešly/);
+
+        // add: extending a stored group stops at the limit too
+        const stored = { page: 'sp:contacts', heading: 'Spolky', lines: v.lines.slice(0, kept - 2), highlight: false, pos: 1 };
+        const add = im.planContacts({ pageGroups: { g1: stored } }, read, 'add', '', seq());
+        assert.equal(add.ops[0].v.lines.length, kept, 'filled up to the same limit');
+        assert.ok(serverBytes(add.ops[0].v) <= im.MAX_ITEM_BYTES);
+        assert.equal(add.issues.filter((i) => i.reason === 'bytes').length, 30 - kept);
+
+        // U+2028 / U+2029 are 6 bytes in PHP's json_encode, 3 in UTF-8
+        const odd = { page: 'sp:contacts', heading: 'a\u2028b', lines: [], highlight: false, pos: 0 };
+        assert.equal(im.groupBytes(odd), serverBytes(odd) + 3);
+    });
+
     t.test('contacts merge: replace (default) puts the file in place of the page; add extends a group of the same name, skipping lines it has', () => {
         const content = {
             pageGroups: {

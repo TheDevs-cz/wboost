@@ -53,7 +53,33 @@ export const ISSUE_TEXTS = Object.freeze({
     lines: `skupina má víc než ${MAX_CONTACT_LINES} řádků — další se nenačtou`,
     groups: `víc než ${MAX_GROUPS} skupin (včetně textů u svozu odpadů) — skupina se nenačte`,
     same: 'stejný řádek už ve skupině je',
+    bytes: 'skupina by byla příliš velká — zbylé řádky se nevešly',
 });
+
+/**
+ * The server refuses one content item whose JSON is longer than this
+ * (`CalendarContentRules::MAX_ITEM_BYTES`): 30 lines of 40 + 200 characters
+ * fit the character caps yet not this one (Czech letters are 2 bytes in UTF-8).
+ */
+export const MAX_ITEM_BYTES = 16000;
+const utf8 = new TextEncoder();
+
+/**
+ * Bytes of a `pageGroups` item as the server measures them: `json_encode` of the
+ * normalized item (keys page, heading, lines[label, value], highlight, pos) with
+ * JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES — which still writes U+2028 /
+ * U+2029 as a 6-byte `\u2028` (3 bytes more than UTF-8).
+ */
+export function groupBytes(group) {
+    const json = JSON.stringify({
+        page: group.page,
+        heading: group.heading,
+        lines: (group.lines || []).map((line) => ({ label: line.label, value: line.value })),
+        highlight: group.highlight === true,
+        pos: group.pos,
+    });
+    return utf8.encode(json).length + 3 * (json.match(/[\u2028\u2029]/g) || []).length;
+}
 
 const MONTHS = [
     ['leden', 'ledna', 'led', 'i'],
@@ -750,6 +776,31 @@ export function readContacts(rows, columns) {
 }
 
 const lineKey = (line) => `${norm(line.label)}|${norm(line.value)}`;
+const lineText = (heading, line) => `${heading ? `${heading}: ` : ''}${[line.label, line.value].filter(Boolean).join(' — ')}`;
+
+/**
+ * Appends `lines` to the group item `v` (in place) while it stays within
+ * MAX_ITEM_BYTES; from the first line that does not fit on, every remaining line
+ * is listed as 'bytes' (kept in the table's order — nothing jumps ahead). Returns
+ * how many lines were appended.
+ */
+function fitLines(v, lines, heading, issues) {
+    let added = 0;
+    let full = false;
+    for (const line of lines) {
+        if (!full) {
+            v.lines.push({ label: line.label, value: line.value });
+            if (groupBytes(v) <= MAX_ITEM_BYTES) {
+                added++;
+                continue;
+            }
+            v.lines.pop();
+            full = true;
+        }
+        issues.push({ row: line.row, text: lineText(heading, line), reason: 'bytes' });
+    }
+    return added;
+}
 
 /**
  * The write of a contacts import, `mode` `replace` (default: the file's groups take the place of
@@ -783,23 +834,24 @@ export function planContacts(content, read, mode = 'replace', label = '', makeId
             const [id, stored] = same;
             const next = stored.lines.slice();
             const seen = new Set(next.map(lineKey));
-            let added = 0;
+            const fresh = [];
             group.lines.forEach((line) => {
-                if (seen.has(lineKey(line))) issues.push({ row: line.row, text: `${group.heading}: ${[line.label, line.value].filter(Boolean).join(' — ')}`, reason: 'same', note: true });
-                else if (next.length >= MAX_CONTACT_LINES) issues.push({ row: line.row, text: `${group.heading}: ${[line.label, line.value].filter(Boolean).join(' — ')}`, reason: 'lines' });
+                if (seen.has(lineKey(line))) issues.push({ row: line.row, text: lineText(group.heading, line), reason: 'same', note: true });
+                else if (next.length + fresh.length >= MAX_CONTACT_LINES) issues.push({ row: line.row, text: lineText(group.heading, line), reason: 'lines' });
                 else {
-                    next.push({ label: line.label, value: line.value });
+                    fresh.push(line);
                     seen.add(lineKey(line));
-                    added++;
                 }
             });
             const highlight = stored.highlight === true || group.highlight;
+            const v = { page: 'sp:contacts', heading: stored.heading, lines: next, highlight, pos: stored.pos };
+            const added = fitLines(v, fresh, group.heading, issues);
             if (!added && highlight === (stored.highlight === true)) {
                 status[group.key] = 'same';
                 continue;
             }
             status[group.key] = 'extended';
-            ops.push(out({ c: 'pageGroups', id, v: { page: 'sp:contacts', heading: stored.heading, lines: next, highlight, pos: stored.pos } }));
+            ops.push(out({ c: 'pageGroups', id, v }));
             groups++;
             extended++;
             lines += added;
@@ -813,10 +865,12 @@ export function planContacts(content, read, mode = 'replace', label = '', makeId
         room--;
         status[group.key] = 'new';
         const id = makeId();
-        ops.push(out({ c: 'pageGroups', id, v: { page: 'sp:contacts', heading: group.heading, lines: plain, highlight: group.highlight, pos: pos++ } }));
+        const v = { page: 'sp:contacts', heading: group.heading, lines: [], highlight: group.highlight, pos: pos++ };
+        fitLines(v, group.lines, group.heading, issues);
+        ops.push(out({ c: 'pageGroups', id, v }));
         groups++;
         created++;
-        lines += plain.length;
+        lines += v.lines.length;
     }
     return { ops, groups, lines, created, extended, removed: mode === 'add' ? 0 : current.length, status, issues };
 }

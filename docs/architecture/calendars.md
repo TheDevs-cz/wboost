@@ -971,7 +971,15 @@ no new content contract, nothing stored).
   without exponent / decimals. Caps of `CalendarContentRules`: heading 80,
   label 40, value 200 → cut and listed as a note; > 30 lines a group and >
   60 groups (shared with the `sp:waste` texts, which are never touched) →
-  skipped and listed with the file's row. `planContacts`: „Nahradit
+  skipped and listed with the file's row. The character caps still let a
+  group outgrow the server's `MAX_ITEM_BYTES` (16 000 bytes of JSON — 30 ×
+  (40 + 200) characters at 2–3 bytes each), so `planContacts` fills each
+  group line by line while `groupBytes` (the server's `json_encode` count,
+  U+2028/9 as 6 bytes) stays within it and lists every remaining line as
+  „skupina by byla příliš velká — zbylé řádky se nevešly“ (cut, not split
+  into a second group). A group typed by hand that outgrows it is refused
+  with `CalendarContentRules::GROUP_TOO_BIG` (names the group, says to
+  shorten or split it) — the save toast shows that text. `planContacts`: „Nahradit
   kontakty“ (default) removes the page's groups and writes the file's —
   the removal ops come FIRST, because the server counts the 60 groups op by
   op (pinned by `CalendarImportControllerTest`); „Přidat k současným“ adds

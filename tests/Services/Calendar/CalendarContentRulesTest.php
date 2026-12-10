@@ -198,6 +198,18 @@ final class CalendarContentRulesTest extends TestCase
         $rules->validate($op, CalendarActor::client(), self::YEAR, [], null, $now, $full);
     }
 
+    public function testAContactsGroupOverTheItemLimitIsRefusedByItsNameWithWhatToDo(): void
+    {
+        // 30 lines inside every character cap, but 3-byte characters: the JSON outgrows MAX_ITEM_BYTES (K35)
+        [$id, $group] = self::validItems()['pageGroups'];
+        $group['heading'] = 'Spolky';
+        $group['lines'] = array_fill(0, CalendarContentRules::MAX_GROUP_LINES, ['label' => str_repeat('€', 40), 'value' => str_repeat('€', 200)]);
+
+        $this->expectException(InvalidCalendarChange::class);
+        $this->expectExceptionMessage('Skupina kontaktů „Spolky“ je příliš dlouhá na uložení. Zkraťte některé řádky, nebo ji rozdělte do dvou skupin.');
+        self::validate(new CalendarContentOp('pageGroups', $id, $group));
+    }
+
     public function testEveryCollectionOfTheContentHasAValidItemAndIsRebuiltExactly(): void
     {
         $items = self::validItems();

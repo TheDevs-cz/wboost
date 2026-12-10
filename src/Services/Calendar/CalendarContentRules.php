@@ -60,6 +60,9 @@ readonly final class CalendarContentRules
     public const string PAGE_KEY_PATTERN = '/^(?:pre|post|w\d\d|cover|back|sp:[A-Za-z0-9_-]{1,40})$/';
 
     public const int MAX_ITEM_BYTES = 16_000;
+
+    /** A `pageGroups` item over MAX_ITEM_BYTES (%s = the group's name in quotes). */
+    public const string GROUP_TOO_BIG = 'Skupina kontaktů %s je příliš dlouhá na uložení. Zkraťte některé řádky, nebo ji rozdělte do dvou skupin.';
     public const int MAX_SPECIAL_PAGE_BYTES = 32_000;
     public const int MAX_WASTE_DATES = 400;
 
@@ -250,6 +253,12 @@ readonly final class CalendarContentRules
         $limit = $collection === 'specialPages' ? self::MAX_SPECIAL_PAGE_BYTES : self::MAX_ITEM_BYTES;
 
         if (strlen((string) json_encode($item, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) > $limit) {
+            // a contacts group typed by hand can pass every character cap and still not fit (K35):
+            // the toast names the group and what to do instead of the generic text
+            if ($collection === 'pageGroups' && is_string($item['heading'] ?? null)) {
+                throw new InvalidCalendarChange(sprintf(self::GROUP_TOO_BIG, $item['heading'] === '' ? 'bez názvu' : '„' . $item['heading'] . '“'));
+            }
+
             throw new InvalidCalendarChange(sprintf('Položka je příliš velká (%s).', $collection));
         }
 
