@@ -130,7 +130,9 @@ readonly final class UpdateCalendarContentTool
      * - comments {date, text ≤500} — a note for the other side on a day. Insert
      *   only: a comment cannot be edited or deleted, and the server sets its
      *   author and time itself.
-     * - pageCaptions {text ≤80} — the photo caption of a week page (id = page key).
+     * - pageCaptions {text ≤500} — the photo caption of a week page (id = page key).
+     *   "\n" is a line break. A caption longer than its box shrinks (to 62 % of
+     *   the type size), then ends with "…" and the page warns "caption".
      * - pagePhotos {asset, zoom 1–5, px 0–1, py 0–1, rotate?, flip?} — the photo
      *   of a week page and its crop: zoom × "just covers the frame" (1 = 100 %),
      *   px / py the share of the free travel (0.5, 0.5 = centred), optional

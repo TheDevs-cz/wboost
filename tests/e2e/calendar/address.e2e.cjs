@@ -120,7 +120,10 @@ module.exports = {
             await h.waitReady(page);
             await page.$eval('[data-page-field="caption"]', (el) => el.focus());
             await page.keyboard.type('Adresa K9');
+            // Ctrl + Enter leaves the caption textarea (Enter is a new line since K33)
+            await page.keyboard.down('Control');
             await page.keyboard.press('Enter');
+            await page.keyboard.up('Control');
             await h.save(page);
             assert.equal(await shown(page), '4', 'the answer of the save does not jump back to the stored step 3');
             assert.equal((await h.state(page)).design.step, 4);

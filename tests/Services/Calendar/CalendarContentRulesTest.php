@@ -303,7 +303,7 @@ final class CalendarContentRulesTest extends TestCase
         yield ['pagePhotos', ['flip' => 'yes']];
         yield ['pagePhotos', ['px' => 1.01]];
         yield ['pagePhotos', ['py' => '0.5']];
-        yield ['pageCaptions', ['text' => str_repeat('a', 81)]];
+        yield ['pageCaptions', ['text' => str_repeat('a', 501)]];
         yield ['pageImages', ['bg' => '0196f000-0000-7000-8000-00000000dead']];
         yield ['pageQr', ['asset' => null]];
         yield ['specialPages', ['kind' => 'cover']];
@@ -357,6 +357,16 @@ final class CalendarContentRulesTest extends TestCase
 
         self::assertInvalid(new CalendarContentOp('pagePhotos', 'w05', [...$turned, 'flipY' => true]), 'unknown crop key');
         self::assertInvalid(new CalendarContentOp('pagePhotos', 'w05', ['asset' => self::ASSET, 'zoom' => 1, 'px' => 0.5, 'rotate' => 0]), 'missing py');
+    }
+
+    public function testCaptionsTakeFiveHundredCharactersAndKeepTheirLineBreaks(): void
+    {
+        // K33: 500 characters (was 80), counted as characters, not bytes
+        $long = str_repeat('ž', CalendarContentRules::CAPTION_MAX);
+        self::assertSame(['text' => $long], self::validate(new CalendarContentOp('pageCaptions', 'w05', ['text' => $long])));
+        self::assertInvalid(new CalendarContentOp('pageCaptions', 'w05', ['text' => $long . 'x']), '501 characters');
+        // a typed line break is kept; CR and tabs are normalised
+        self::assertSame(['text' => "Zámek v zimě\nfoto J. Novák"], self::validate(new CalendarContentOp('pageCaptions', 'w05', ['text' => "Zámek v zimě\r\nfoto\tJ. Novák"])));
     }
 
     public function testIdsAndPageKeys(): void

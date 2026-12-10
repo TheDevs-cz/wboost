@@ -35,10 +35,10 @@ use WBoost\Web\Mcp\Response\SkillVersionResponse;
  */
 final class SkillRelease
 {
-    public const string VERSION = '0.19.0';
+    public const string VERSION = '0.20.0';
 
     /** One or two lines: what the CURRENT version adds over the previous one. */
-    public const string WHATS_NEW = 'Design DSL: a text `background` („Pozadí textu“) — bars behind the lines that grow with the text: per-line, longest-line or full-width, padding, gap, fixed height, optional user recolouring (a colour field `<textInputId>:bg`).';
+    public const string WHATS_NEW = 'Calendars: a photo caption (`pageCaptions`) takes up to 500 characters and "\\n" line breaks — one too long for its box shrinks (to 62 %), then ends with "…" and the page warns `caption`; new layout style `cap.hug` (the caption plate ends with its text).';
 
     /** A stable download of the latest released skill folder, built by `.github/workflows/plugin-release.yml`. */
     public const string ZIP_URL = 'https://github.com/TheDevs-cz/wboost/releases/latest/download/wboost-skill.zip';

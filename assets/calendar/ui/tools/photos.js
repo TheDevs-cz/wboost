@@ -34,14 +34,14 @@
 // Bootstrap modal and outside its focus trap; one at a time, a rebuild of the list discards it).
 
 import { weekPages } from '../../generate/pages.js';
-import { captionFromFileName } from '../../model/photo-caption.js';
+import { CAPTION_MAX, captionFromFileName, cleanCaption } from '../../model/photo-caption.js';
+import { captionField } from '../caption-field.js';
 import { describeWarning } from '../../render/warning-text.js';
 import { lowPhotoDpi, photoDpi } from '../../render/warnings.js';
 import { h, icon } from '../dom.js';
 import { mountPhotoEditor, weekPhotoEditing } from '../photo-editor.js';
 import { PHOTO_ACCEPT, isPhotoFile } from '../photo-files.js';
 
-export const CAPTION_MAX = 80;
 const PARALLEL_UPLOADS = 3;
 
 /**
@@ -125,7 +125,7 @@ export function setPagePhoto(ctx, page, info) {
     if (doc.design.features.captions) {
         const current = doc.content.pageCaptions[page.key];
         const fromName = !description && !(current && current.text.trim()) ? captionFromFileName(info.name, CAPTION_MAX) : null;
-        const text = description ? description.slice(0, CAPTION_MAX) : fromName;
+        const text = description ? cleanCaption(description) || null : fromName;
         if (text) ops.push({ c: 'pageCaptions', id: page.key, v: { text }, label: page.title });
     }
     ctx.store.applyOps(ops);
@@ -261,20 +261,9 @@ export function mountPhotosTool(root, ctx) {
                 if (info) setPagePhoto(ctx, page, info);
             },
         });
-        const caption = captions
-            ? h('input', {
-                  type: 'text',
-                  placeholder: 'Popisek fotky',
-                  maxlength: String(CAPTION_MAX),
-                  autocomplete: 'off',
-                  'aria-label': `Popisek: ${page.title}`,
-                  'data-photo-caption': '',
-                  onInput: () => setPageCaption(ctx, page, caption.value),
-                  onKeydown: (event) => {
-                      if (event.key === 'Enter') caption.blur();
-                  },
-              })
-            : null;
+        // K33: up to 500 characters, Enter = a new line (`ui/caption-field.js`)
+        const captionBox = captions ? captionField({ label: `Popisek: ${page.title}`, attrs: { 'data-photo-caption': '' }, onInput: (value) => setPageCaption(ctx, page, value) }) : null;
+        const caption = captionBox ? captionBox.input : null;
         const remove = h(
             'button',
             { type: 'button', class: 'btn icon xs btn-ghost', 'aria-label': 'Odebrat fotku', title: 'Odebrat fotku', 'data-photo-remove': '', onClick: () => store.removeItem('pagePhotos', page.key, page.title) },
@@ -286,7 +275,7 @@ export function mountPhotosTool(root, ctx) {
             icon('image-edit', 's16'),
         );
         const meta = h('span', { class: 'cap cal-phm', 'data-photo-name': '', hidden: true });
-        const cell = h('span', { class: 'cal-phc' }, captions ? h('span', { class: 'inp sm' }, caption) : null, meta);
+        const cell = h('span', { class: 'cal-phc' }, captionBox, meta);
         const el = h(
             'div',
             { class: `cal-phr${captions ? '' : ' np'}`, 'data-photo-row': page.key },
@@ -295,7 +284,7 @@ export function mountPhotosTool(root, ctx) {
             cell,
             h('span', { class: 'cal-phx' }, edit, remove),
         );
-        return { key: page.key, page, el, tile, caption, remove, edit, meta, cell, captions };
+        return { key: page.key, page, el, tile, caption, captionBox, remove, edit, meta, cell, captions };
     }
 
     /** The file line of a filled row: name (middle ellipsis) · pixel size · low-dpi hint. */
@@ -346,7 +335,7 @@ export function mountPhotosTool(root, ctx) {
         row.el.classList.toggle('has', Boolean(content.pagePhotos[row.key]));
         if (row.caption && document.activeElement !== row.caption) {
             const item = content.pageCaptions[row.key];
-            row.caption.value = item ? item.text : '';
+            row.captionBox.setValue(item ? item.text : '');
         }
     }
 

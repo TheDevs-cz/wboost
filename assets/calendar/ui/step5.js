@@ -164,6 +164,10 @@ export function mountStep5(root, ctx) {
             show(index);
             openContent();
         },
+        caption: () => {
+            show(index);
+            overlay.editCaption();
+        },
     });
     const chip = warningChip(ctx, { onClick: () => openWarnings(ctx, { onPick: show, handlers: warningHandlers }) });
     // h() skips the `null` of the client (Element.append would print it)

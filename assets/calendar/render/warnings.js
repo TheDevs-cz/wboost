@@ -7,6 +7,7 @@ import { photoDpi as cropDpi, isPortraitAsPlaced } from '../model/photo-crop.js'
 import { layoutWeekPage, placeMonthText } from './week-layout.js';
 import { printLanguages } from '../generate/languages.js';
 import { specialPageIssues } from './special.js';
+import { placeCaption } from './caption.js';
 import { warningMessage } from './warning-text.js';
 
 /** A warning with its facts; `message` is the full text of `render/warning-text.js` (MCP, tooltips). */
@@ -80,6 +81,13 @@ export function pageWarnings(doc, page, opts) {
                 out.push(warn(page, 'event', { date: row.date }, { date: row.date, count: row.info.events.length + row.info.eventsDropped }));
             }
         }
+    }
+    // a caption that does not fit its box even at the smallest size (K33): drawn cut with „…“
+    const caption = doc.content.pageCaptions[page.key];
+    if (caption && caption.text && isElementVisible(design, 'cap')) {
+        const box = design.layout.boxes.cap;
+        const placed = placeCaption(design.layout.styles.cap, (opts.env && opts.env.fonts) || [], caption.text, box, opts.measurer);
+        if (!placed.fits) out.push(warn(page, 'caption', { el: 'cap' }, { chars: [...caption.text].length, boxW: box.w, boxH: box.h }));
     }
     // „Názvy dnů“ wider than the row allows (K15b): drawn anyway, never cut — once per week column
     for (const frame of geometry.frames) {

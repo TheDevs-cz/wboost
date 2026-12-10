@@ -93,6 +93,21 @@ export function wrapText(text, maxWidthMm, font, measurer, opts = {}) {
     return lines;
 }
 
+/**
+ * `wrapText` with hard line breaks (feedback K33): every `\n` starts a new line, an empty line
+ * stays an empty line (`''`). Text without a line break wraps exactly as `wrapText`.
+ */
+export function wrapParagraphs(text, maxWidthMm, font, measurer) {
+    const value = String(text || '');
+    if (!value.includes('\n')) return wrapText(value, maxWidthMm, font, measurer);
+    const out = [];
+    for (const paragraph of value.replace(/\r\n?/g, '\n').split('\n')) {
+        const lines = wrapText(paragraph, maxWidthMm, font, measurer);
+        out.push(...(lines.length ? lines : ['']));
+    }
+    return out;
+}
+
 /** Every project font family a layout refers to. */
 export function usedFamilies(layout) {
     const out = [];

@@ -409,7 +409,7 @@ Arguments are applied in this order; the call is atomic.
 
 | style group | keys |
 |---|---|
-| text styles `num` `numSat` `numSun` `numHol` `day` `name` `hol` `ev` `time` `shift` `placeText` `month` `wk` `cap` `head.text` | `family`, `weight`, `size`, `color` (+ `hol.wrapWidth`; `ev.align/valign/box`; `time.position/align/valign`; `shift.bgMode/bg`; `month.align/upper/pad/bg`; `wk.align/form`; `cap.align/valign/pad/bg`) |
+| text styles `num` `numSat` `numSun` `numHol` `day` `name` `hol` `ev` `time` `shift` `placeText` `month` `wk` `cap` `head.text` | `family`, `weight`, `size`, `color` (+ `hol.wrapWidth`; `ev.align/valign/box`; `time.position/align/valign`; `shift.bgMode/bg`; `month.align/upper/pad/bg`; `wk.align/form`; `cap.align/valign/pad/bg/hug` — `hug: true` shrinks the caption's plate to its text at the aligned edge) |
 | `cal` | `numberSide`, `numAlign`, `dayFormat`, `dayPosition`, `dayAlign`, `satColor`, `sunColor`, `bg {color, opacity}`, `iconSize`, `iconGrid`, `iconCellW`, `iconCells`, `placeLabels`, `emptyIconSlot` |
 | `lines` | `on`, `width`, `style`, `color` |
 | fills `bg`, `head.bg`, `month.bg`, `cap.bg` | `colorOn`, `color`, `colorOpacity`, `gradient {on, type, angle, stops[{color, opacity, pos}]}`, `imageOn`, `asset`, `fit`, `imageOpacity` (+ `effects` of the picture on `bg` and `head.bg`) |
@@ -469,7 +469,7 @@ block, then a WebP (1600 px long edge) of the page as stored.
   "format": "image/webp", "width", "height",
   "viewMm": { "x", "y", "w", "h" },     // what the picture shows; negative x / y with bleed or marks
   "pxPerMm",
-  "warnings": ["…"],                    // Czech: portrait photo, photo under 200 dpi, icons / events that do not fit
+  "warnings": ["…"],                    // Czech: portrait photo, photo under 200 dpi, icons / events that do not fit, a caption cut with „…“
   "pageKeys": ["cover", "pre", "w01", "…"]
 }
 ```
@@ -499,7 +499,7 @@ Dates `YYYY-MM-DD` within `[year−1-12-01, year+1-01-31]`. Weekdays `0` Monday
 | wasteKinds | `{builtin: "kom"\|"bio"\|"plast"\|"papir"\|"sklo"\|null, name ≤30, on, place ≤40, mode: "rule"\|"dates", weekdays: [0–6]+, interval: "w"\|"2e"\|"2o"\|"4w"\|"4w2"\|"m", from\|null, to\|null, dates: [date], pos}` | client, designer |
 | wasteExtras | `{kind: wasteKindId, date}` | client, designer |
 | comments | `{date, text ≤500}` — insert only; author + time set by the server | client, designer |
-| pageCaptions | `{text ≤80}` (id = page key) | client, designer |
+| pageCaptions | `{text ≤500}` (id = page key) — `\n` = a line break; a caption too long for its box shrinks (to 62 %), then ends with `…` and the page warns | client, designer |
 | pagePhotos | `{asset, zoom 1–5, px 0–1, py 0–1, rotate?, flip?}` (id = page key) — the crop, see below | client, designer |
 | pageContent | texts + photo of the cover / back / generated special pages — id is one of `cover`, `back`, `sp:intro`, `sp:contacts`, `sp:year`, `sp:waste`, `sp:notes` and decides the shape (below) | client, designer |
 | pageGroups | `{page: "sp:contacts"\|"sp:waste", heading ≤80, lines: [{label ≤40, value ≤200}] (≤30), highlight, pos}` — ≤ 60 per calendar | client, designer |

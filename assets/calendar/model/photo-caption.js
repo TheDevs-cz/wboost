@@ -9,8 +9,30 @@
 //   - a generic word is a caption like any other: `Foto.jpg` → „Foto“, `Obrázek 1.png` →
 //     „Obrázek 1“, `image (3).png` → „image (3)“ — the user's rule is „the file name without its
 //     extension“, only camera-style names are skipped (K18);
-//   - the result is cut to `max` characters (the caption cap), at a word boundary when one is near.
+//   - the result is cut to `max` characters (the caption cap, `CAPTION_MAX`), at a word boundary when one is near.
 // The caller uses it only when the week has no caption yet and the picture carries no embedded one.
+
+/**
+ * The longest caption of a week photo, in characters — ONE number for every surface (step 5's
+ * popover, the step-4 page panel, „Fotky a popisky“) and the server (`CalendarContentRules::
+ * CAPTION_MAX`, the backfill command, the MCP tool). 500 since feedback K33 (was 80); a long one is
+ * fitted into the caption box by `render/caption.js`.
+ */
+export const CAPTION_MAX = 500;
+
+/**
+ * A caption as it is stored: line breaks kept (`\r\n` → `\n`, K33), tabs and spaces before a line
+ * break dropped, trimmed, at most `CAPTION_MAX` characters. `''` = no caption.
+ */
+export function cleanCaption(text) {
+    return String(text || '')
+        .replace(/\r\n?/g, '\n')
+        .replace(/\t/g, ' ')
+        .replace(/[ ]+\n/g, '\n')
+        .trim()
+        .slice(0, CAPTION_MAX)
+        .trimEnd();
+}
 
 const GENERATED = [
     // camera and phone files: a short prefix followed by digits
@@ -21,7 +43,7 @@ const GENERATED = [
 const UUID = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;
 const HEX = /^[0-9a-f]{12,}$/i;
 
-export function captionFromFileName(name, max = 80) {
+export function captionFromFileName(name, max = CAPTION_MAX) {
     if (typeof name !== 'string') return null;
     let stem = name.normalize('NFC').split(/[\\/]/).pop().trim();
     stem = stem.replace(/\.[a-z0-9]{1,5}$/i, '').trim();

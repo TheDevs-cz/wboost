@@ -118,6 +118,17 @@
 .cal-pop .inp.area { height: auto; padding: 0; align-items: stretch; }
 .cal-pop .inp.area textarea { flex: 1; min-width: 0; min-height: 76px; padding: 10px 12px; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 15px; resize: vertical; }
 .cal-pop .inp.area textarea::placeholder { color: var(--subtle); }
+/* K33: the caption popover — the counter and the „Ctrl + Enter uloží“ hint on one line */
+.cal-5cr { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: -4px; }
+.cal-5cr .cal-5cnt { order: 2; margin: 0; }
+/* K33: the caption field that writes as you type (step-4 panel, „Fotky a popisky“; ui/caption-field.js) */
+.cal-capf { display: flex; flex-direction: column; gap: 4px; width: 100%; min-width: 0; }
+.cal-capf .inp.area { width: 100%; height: auto; padding: 0; align-items: stretch; }
+.cal-capf .inp.area textarea { flex: 1; min-width: 0; min-height: 40px; max-height: 180px; padding: 7px 10px; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 13.5px; line-height: 1.45; resize: vertical; field-sizing: content; }
+.cal-capf .inp.area textarea::placeholder { color: var(--subtle); }
+.cal-capf .cal-capc { align-self: flex-end; font-variant-numeric: tabular-nums; }
+/* in the rows of „Fotky a popisky“ the counter shows while the field is being written */
+.cal-phc .cal-capf:not(:focus-within) .cal-capc { display: none; }
 .cal-5cnt { align-self: flex-end; margin-top: -4px; font-variant-numeric: tabular-nums; }
 
 /* plus menu: three choices + what the day already has */

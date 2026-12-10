@@ -269,7 +269,16 @@ module.exports = {
                 el.select();
             });
             await client.keyboard.type(CAPTION);
+            // K33: a textarea — Enter is a new line (kept), Ctrl + Enter leaves the field
             await client.keyboard.press('Enter');
+            await client.keyboard.type('foto obec');
+            assert.deepEqual((await h.state(client)).content.pageCaptions[week.key], { text: `${CAPTION}\nfoto obec` });
+            for (let i = 0; i < 'foto obec'.length + 1; i += 1) await client.keyboard.press('Backspace');
+            assert.equal(await client.$eval(`${row} [data-counter]`, (el) => el.textContent), `${CAPTION.length} / 500 znaků`);
+            await client.keyboard.down('Control');
+            await client.keyboard.press('Enter');
+            await client.keyboard.up('Control');
+            assert.equal(await client.$eval(`${row} [data-photo-caption]`, (el) => document.activeElement === el), false);
             const s = await h.state(client);
             assert.deepEqual(s.content.pageCaptions[week.key], { text: CAPTION });
             assert.deepEqual({ zoom: s.content.pagePhotos[week.key].zoom, px: s.content.pagePhotos[week.key].px }, { zoom: 1, px: 0.5 });

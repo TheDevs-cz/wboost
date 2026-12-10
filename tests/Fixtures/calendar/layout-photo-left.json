@@ -79,6 +79,7 @@
             "align": "start",
             "valign": "middle",
             "pad": 3,
+            "hug": false,
             "bg": {
                 "colorOn": true,
                 "color": "#D2CED8",

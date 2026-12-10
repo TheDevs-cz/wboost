@@ -293,7 +293,10 @@ module.exports = {
             await client.$eval('[data-caption-edit]', (el) => el.click());
             await client.waitForSelector('[data-cal-popover="caption"] [data-field="caption"]', { timeout: 5000 });
             await client.type('[data-cal-popover="caption"] [data-field="caption"]', captionText);
+            // K33: Ctrl + Enter saves the caption textarea (Enter is a new line)
+            await client.keyboard.down('Control');
             await client.keyboard.press('Enter');
+            await client.keyboard.up('Control');
             await client.waitForFunction(() => !document.querySelector('[data-cal-popover="caption"]'), { timeout: 5000 });
             await h.waitStatus(client, 'dirty');
             assert.equal(await client.$eval('[data-cal-status]', (el) => el.textContent.trim()), 'Neuložené změny');

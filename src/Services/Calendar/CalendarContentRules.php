@@ -63,6 +63,12 @@ readonly final class CalendarContentRules
 
     /** A `pageGroups` item over MAX_ITEM_BYTES (%s = the group's name in quotes). */
     public const string GROUP_TOO_BIG = 'Skupina kontaktů %s je příliš dlouhá na uložení. Zkraťte některé řádky, nebo ji rozdělte do dvou skupin.';
+
+    /**
+     * The longest caption of a week photo, in characters (JS: `CAPTION_MAX` of
+     * `model/photo-caption.js`; 80 until feedback K33). Line breaks are kept.
+     */
+    public const int CAPTION_MAX = 500;
     public const int MAX_SPECIAL_PAGE_BYTES = 32_000;
     public const int MAX_WASTE_DATES = 400;
 
@@ -233,7 +239,7 @@ readonly final class CalendarContentRules
             ),
             'pagePhotos' => self::crop($v, $existingAssets, $collection, 'asset'),
             'pageCaptions' => self::item($v, $collection, ['text'], static fn (array $v): array => [
-                'text' => self::text($v['text'], 80, $collection, 'text'),
+                'text' => str_replace(["\r\n", "\r", "\t"], ["\n", "\n", ' '], self::text($v['text'], self::CAPTION_MAX, $collection, 'text')),
             ]),
             'pageImages' => self::item($v, $collection, ['head', 'bg'], static fn (array $v): array => [
                 'head' => self::asset($v['head'], $existingAssets, true, $collection, 'head'),

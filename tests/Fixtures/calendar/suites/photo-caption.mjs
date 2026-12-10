@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 
 export default async function (t, load) {
-    const { captionFromFileName } = await load('model/photo-caption.js');
+    const { CAPTION_MAX, captionFromFileName, cleanCaption } = await load('model/photo-caption.js');
 
     t.test('human names: extension, separators and the ordering prefix go', () => {
         const kept = {
@@ -53,10 +53,25 @@ export default async function (t, load) {
         assert.equal(caption, caption.trim());
         assert.ok(long.startsWith(`${caption} `), 'cut at a word boundary');
         assert.equal(
-            captionFromFileName('03 Velmi dlouhý název fotky z obecní slavnosti na návsi u kapličky 2024 finální verze.png'),
+            captionFromFileName('03 Velmi dlouhý název fotky z obecní slavnosti na návsi u kapličky 2024 finální verze.png', 80),
             'Velmi dlouhý název fotky z obecní slavnosti na návsi u kapličky 2024 finální',
         );
         // one endless word: a hard cut
-        assert.equal(captionFromFileName(`${'x'.repeat(100)}.jpg`), 'x'.repeat(80));
+        assert.equal(captionFromFileName(`${'x'.repeat(100)}.jpg`, 80), 'x'.repeat(80));
+    });
+
+    t.test('K33: one cap of 500 characters — the default of the file-name caption too', () => {
+        assert.equal(CAPTION_MAX, 500);
+        assert.equal(captionFromFileName(`${'x'.repeat(100)}.jpg`), 'x'.repeat(100), 'a long file name is no longer cut at 80');
+        assert.equal(captionFromFileName(`${'Dlouhý název '.repeat(50)}.jpg`).length <= 500, true);
+    });
+
+    t.test('K33: cleanCaption keeps line breaks, drops CR, tabs and the spaces before a break, trims, caps at 500', () => {
+        assert.equal(cleanCaption('  Zámek v zimě \r\nfoto\tJ. Novák  '), 'Zámek v zimě\nfoto J. Novák');
+        assert.equal(cleanCaption('a\r\rb'), 'a\n\nb');
+        assert.equal(cleanCaption('\n\n'), '');
+        assert.equal(cleanCaption(null), '');
+        assert.equal(cleanCaption('y'.repeat(600)).length, 500);
+        assert.equal(cleanCaption(`${'y'.repeat(499)} z`), 'y'.repeat(499), 'no trailing space after the cut');
     });
 }

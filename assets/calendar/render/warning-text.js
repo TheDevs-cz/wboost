@@ -17,6 +17,7 @@
 //              'events'            the tool „Akce a spolky“ on the warning's month
 //              'element'           designer only: step 3 with `action.selection` selected
 //              'page-content'      the content fields of a cover / back / special page
+//              'caption'           the caption of the page (step 5's caption editor, step 4's field)
 // `warningMessage(warning)`  title + facts + hint as one sentence block (designer wording) — the
 //                            `message` of a warning and the text MCP returns.
 //
@@ -28,6 +29,7 @@
 //   overflow  { issue }                          the sentence of `specialPageIssues`
 //   dayNames  { format, multilingual }           „Názvy dnů“ wider than the row allows (full | short)
 //   month     { lines }                          a multilingual Měsíc taller / wider than its frame
+//   caption   { chars, boxW, boxH }              a caption that does not fit its box even at 62 % (K33)
 
 /** The dpi under which a photo is flagged, and the dpi a print photo should ideally have (`warnings.js`). */
 import { PHOTO_IDEAL_DPI as IDEAL_DPI, PHOTO_MIN_DPI as MIN_DPI } from './warnings.js';
@@ -158,6 +160,22 @@ function describeMonth(f, designer) {
     };
 }
 
+/** A length in mm the Czech way: one decimal at most, a decimal comma („5,5“). */
+const czMm = (mm) => String(Math.round((Number(mm) || 0) * 10) / 10).replace('.', ',');
+
+function describeCaption(f, designer) {
+    const actions = [{ id: 'caption', label: 'Upravit popisek' }];
+    if (designer) actions.push({ id: 'element', label: 'Upravit rámeček popisku', selection: { el: 'cap' } });
+    return {
+        title: 'Popisek se do rámečku nevejde',
+        text: `Popisek má ${czNumber(f.chars)} ${plural(f.chars, ['znak', 'znaky', 'znaků'])} a do rámečku ${czMm(f.boxW)}${NBSP}×${NBSP}${czMm(f.boxH)}${NBSP}mm se nevejde ani zmenšeným písmem — co se nevejde, skončí třemi tečkami „…“.`,
+        hint: designer
+            ? 'Zkraťte popisek, zvětšete rámeček popisku v kroku 3, nebo mu tam zmenšete písmo.'
+            : 'Zkraťte popisek, nebo požádejte grafika o větší rámeček.',
+        actions,
+    };
+}
+
 export function describeWarning(warning, opts = {}) {
     const designer = opts.designer !== false;
     const f = warning.facts || {};
@@ -183,6 +201,9 @@ export function describeWarning(warning, opts = {}) {
             break;
         case 'month':
             out = describeMonth(f, designer);
+            break;
+        case 'caption':
+            out = describeCaption(f, designer);
             break;
         default:
             out = { title: 'Upozornění', text: String(warning.message || ''), hint: '', actions: [] };

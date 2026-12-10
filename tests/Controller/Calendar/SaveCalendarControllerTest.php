@@ -241,7 +241,7 @@ final class SaveCalendarControllerTest extends WebTestCase
         yield 'extra item key' => [['content' => [['c' => 'events', 'id' => 'abcdefgh', 'v' => [...self::event('X'), 'html' => '<b>']]]]];
         yield 'date outside the year' => [['content' => [['c' => 'events', 'id' => 'abcdefgh', 'v' => self::event('X', '2028-02-01')]]]];
         yield 'date that does not exist' => [['content' => [['c' => 'events', 'id' => 'abcdefgh', 'v' => self::event('X', '2027-02-30')]]]];
-        yield 'caption too long' => [['content' => [['c' => 'pageCaptions', 'id' => 'w05', 'v' => ['text' => str_repeat('a', 81)]]]]];
+        yield 'caption too long' => [['content' => [['c' => 'pageCaptions', 'id' => 'w05', 'v' => ['text' => str_repeat('a', 501)]]]]];
         yield 'photo with an unknown asset' => [['content' => [['c' => 'pagePhotos', 'id' => 'w05', 'v' => ['asset' => '0196f000-0000-7000-8000-000000000001', 'zoom' => 1, 'px' => 0.5, 'py' => 0.5]]]]];
         yield 'comment delete' => [['content' => [['c' => 'comments', 'id' => 'abcdefgh', 'v' => null]]]];
         yield 'finish that is not a boolean' => [['finish' => 'yes']];

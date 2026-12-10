@@ -59,7 +59,7 @@ export function defaultStyles(env = {}) {
             border: { on: false, width: 0.7, color: '#FFFFFF' },
             effects: [],
         },
-        cap: { ...text(400, 9, mut), align: 'start', valign: 'middle', pad: 3, bg: fill({ colorOn: true, color: COLORS.ph2 }) },
+        cap: { ...text(400, 9, mut), align: 'start', valign: 'middle', pad: 3, hug: false, bg: fill({ colorOn: true, color: COLORS.ph2 }) },
         logo: { asset: null, fit: 'contain', effects: [] },
         head: { bg: fill({ colorOn: true, color: COLORS.band, stops: [COLORS.band, COLORS.paper], effects: [] }), text: text(800, 15, ink) },
         month: { ...text(800, 15, ink), align: 'end', upper: true, pad: 3, bg: fill({ colorOn: false, color: '#FFFFFF', stops: ['#FFFFFF', COLORS.band] }) },

@@ -16,6 +16,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\Messenger\MessageBusInterface;
 use WBoost\Web\Message\Calendar\BackfillCalendarPhotoCaptions;
 use WBoost\Web\MessageHandler\Calendar\BackfillCalendarPhotoCaptionsHandler;
+use WBoost\Web\Services\Calendar\CalendarContentRules;
 use WBoost\Web\Services\Calendar\CalendarModelBridge;
 
 /**
@@ -30,7 +31,7 @@ use WBoost\Web\Services\Calendar\CalendarModelBridge;
 #[AsCommand('app:calendar:backfill-photo-captions', 'Start empty week-photo captions from the file names (dry run unless --apply)')]
 final class BackfillCalendarPhotoCaptionsConsoleCommand extends Command
 {
-    private const int CAPTION_MAX = 80;
+    private const int CAPTION_MAX = CalendarContentRules::CAPTION_MAX;
 
     public function __construct(
         readonly private Connection $connection,

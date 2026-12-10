@@ -185,7 +185,7 @@ waste kinds to the JS table.
 | `wasteExtras` | `{kind, date}` — single collections added in step 5 | yes |
 | `comments` | `{date, text ≤500, author, at}` | yes (insert only) |
 | `pagePhotos` | `{asset, zoom 1–5, px, py 0–1, rotate?, flip?}` — the crop, § "Photo crop" | yes |
-| `pageCaptions` | `{text ≤80}` | yes |
+| `pageCaptions` | `{text ≤500}` — `\n` kept (§ "Long captions") | yes |
 | `pageImages` | `{head, bg}` | no |
 | `pageQr` | `{asset}` | no |
 | `pageEffects` | `{photo, logo, head, bg}` — each `null` (the style's effect list) or an effect list that REPLACES it on this page (§ "Image effects") | no |
@@ -741,6 +741,41 @@ maths, `model/photo-crop.js` (pure; suite `photo-crop`). Plan and decisions:
   JPG, PNG, WebP, HEIC / HEIF (also `*-sequence`), AVIF — by MIME type, or by
   the extension when the browser gives none (HEIC on Windows / Chrome). The
   server normalises HEIC (`NormalizeImageFormat`).
+
+### Long captions (feedback K33, decision D7, 2026-12)
+
+- **One cap, 500 characters**: `CAPTION_MAX` of `model/photo-caption.js` (every
+  JS surface) = `CalendarContentRules::CAPTION_MAX` (server, 422 above; the
+  backfill command takes it too). Counted in characters (`mb_strlen`). A typed
+  line break is kept (`cleanCaption` / the server turn `\r\n`, `\r` into `\n`
+  and a tab into a space); it prints as a line break (`wrapParagraphs` of
+  `render/measure.js` — text without one wraps exactly as before).
+- **Editing**: a `<textarea>` in step 5's caption popover, step 4's
+  „Popisek fotografie“ and each „Fotky a popisky“ row; Enter is a new line,
+  Ctrl / ⌘ + Enter confirms; the counter says `n / 500 znaků`.
+- **The box is the limit** — `placeCaption` of `render/caption.js`, shared by
+  `renderCap` (`render/week.js`) and the page warnings, so they cannot
+  disagree. A caption **fits** when its block of lines is not taller than the
+  box less the padding (one line always fits in height — the padding gives way,
+  as it always did) and no line is wider than the box less the padding; then
+  it is drawn exactly as before (byte-identical — checked against HEAD for
+  every align / valign / plate on-off / box height of the default presets).
+  Otherwise the type steps down (to `CAPTION_MIN_SCALE` 62 %, as the one-line
+  fields of special pages), and what still does not fit is cut at a word and
+  ends with „…“: it never spills onto the photo or the Kalendárium, in the PDF
+  neither. A cut caption gives the page warning `caption` (target
+  `{ el: 'cap' }`, facts `{ chars, boxW, boxH }`, „Popisek se do rámečku
+  nevejde“; fixes: zkrátit popisek / zvětšit rámeček v kroku 3 / menší písmo;
+  actions `caption` — step 5 opens the caption editor, step 4 focuses the field —
+  and, for the designer, `element` with the caption selected). MCP returns it
+  in `warnings[]`. Stored captions that no longer fit their box (more than one
+  line in the default 5.5 mm box) now shrink and warn instead of overflowing.
+- **„Podklad podle textu“** (`styles.cap.hug`, default `false` = the plate is
+  the box): the plate shrinks to the text block + padding, at the `align` /
+  `valign` edge of the box — a short caption gets a small plate, a long one up
+  to the whole box, never more. Only while the background is on (the switch is
+  in step 3 › Popisek under „Velikost pozadí“). The scan sets it for a source
+  whose plate ends with its text.
 
 ## Server
 

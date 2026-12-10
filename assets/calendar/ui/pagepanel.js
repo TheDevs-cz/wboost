@@ -3,7 +3,8 @@
 // Warnings of the page, then only the fields that apply to it:
 //   Fotografie          upload, „Z galerie“, „Upravit“ (week pages) — also while „Kdo doplní fotky“
 //                       is „Doplní klient“ (decision D6, K32: then a note says so, nothing is locked)
-//   Popisek fotografie  ≤ 80 characters, while captions are on (week pages)
+//   Popisek fotografie  ≤ 500 characters, a textarea (Enter = a new line; K33), while captions are
+//                       on (week pages)
 //   Obrázek v hlavičce  while the Hlavička style has its picture switched on (week pages)
 //   Fotka pozadí        while the Pozadí style has its picture switched on (any page)
 //   QR kód              while QR is on (week pages): „QR kód této strany“ when every page has its
@@ -43,7 +44,8 @@ import { mountPageEffects } from './page-effects.js';
 import { hasGallery, pickGalleryAsset } from './gallery-pick.js';
 import { closePhotoEditor, openPhotoEditor, weekPhotoEditing } from './photo-editor.js';
 import { PHOTO_ACCEPT } from './photo-files.js';
-import { CAPTION_MAX, fileTile, setPageCaption, setPagePhoto, uploadAsset } from './tools/photos.js';
+import { fileTile, setPageCaption, setPagePhoto, uploadAsset } from './tools/photos.js';
+import { captionField } from './caption-field.js';
 import { QR_ACCEPT } from './tools/qr.js';
 import { pageWarnings, warningCard } from './warnings.js';
 import { KIND_ICONS, KIND_LABELS, isLayerKey, layerIdOf, layerLabels, layerOnPage, pageSetText, showLayerOnPage } from '../model/layers.js';
@@ -73,6 +75,12 @@ export function mountPagePanel(root, ctx, opts = {}) {
             const field = contentHost.querySelector('input:not([type="file"]), textarea, select');
             contentHost.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
             if (field) field.focus({ preventScroll: true });
+        },
+        // „Popisek se do rámečku nevejde“ (K33): to the caption field of the page
+        caption: () => {
+            if (!captionInput) return;
+            captionInput.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            captionInput.focus({ preventScroll: true });
         },
     });
     const assetOf = (id) => (id ? ctx.env.assets[id] || null : null);
@@ -194,6 +202,10 @@ export function mountPagePanel(root, ctx, opts = {}) {
 
     function build() {
         signature = signatureOf();
+        // a field being typed in keeps its focus and caret through a rebuild — e.g. the caption warning
+        // (K33) appears, goes or changes its character count while the caption is typed
+        const active = document.activeElement;
+        const typing = active && body.contains(active) && active.dataset && active.dataset.pageField ? { field: active.dataset.pageField, start: active.selectionStart, end: active.selectionEnd } : null;
         captionInput = null;
         const current = page();
         if (!current) {
@@ -250,24 +262,15 @@ export function mountPagePanel(root, ctx, opts = {}) {
                 sections.push(f.el);
                 syncs.push(f.sync);
             } else if (field === 'caption') {
-                captionInput = h('input', {
-                    type: 'text',
-                    placeholder: 'Text popisku',
-                    maxlength: String(CAPTION_MAX),
-                    autocomplete: 'off',
-                    'aria-label': 'Popisek fotografie',
-                    'data-page-field': 'caption',
-                    onInput: () => setPageCaption(ctx, current, captionInput.value),
-                    onKeydown: (event) => {
-                        if (event.key === 'Enter') captionInput.blur();
-                    },
-                });
+                // K33: up to 500 characters, Enter = a new line (`ui/caption-field.js`)
+                const field = captionField({ label: 'Popisek fotografie', rows: 3, attrs: { 'data-page-field': 'caption' }, onInput: (value) => setPageCaption(ctx, current, value) });
+                captionInput = field.input;
                 const input = captionInput;
-                sections.push(h('div', { class: 'cal-p4s' }, h('span', { class: 'lbl' }, 'Popisek fotografie'), h('span', { class: 'inp sm' }, input)));
+                sections.push(h('div', { class: 'cal-p4s' }, h('span', { class: 'lbl' }, 'Popisek fotografie'), field));
                 syncs.push(() => {
                     if (document.activeElement === input) return;
                     const item = content().pageCaptions[key];
-                    input.value = item ? item.text : '';
+                    field.setValue(item ? item.text : '');
                 });
             } else if (field === 'head' || field === 'bg') {
                 const styleAsset = () => {
@@ -326,6 +329,13 @@ export function mountPagePanel(root, ctx, opts = {}) {
         body.dataset.pagePanel = key;
         body.replaceChildren(...[head, warningBox, hasPageContent(current) ? contentHost : null, ...sections, empty, layersSection(current), effectsHost, reset].filter(Boolean));
         sync();
+        if (typing) {
+            const field = body.querySelector(`[data-page-field="${typing.field}"]`);
+            if (field && typeof field.focus === 'function') {
+                field.focus({ preventScroll: true });
+                if (typeof typing.start === 'number' && typeof field.setSelectionRange === 'function') field.setSelectionRange(typing.start, typing.end);
+            }
+        }
     }
 
     function sync() {

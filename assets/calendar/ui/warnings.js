@@ -2,7 +2,7 @@
 //
 // The data is `store.warnings()` (`Map<pageIndex, Warning[]>`, computed by `render/warnings.js`
 // from the page geometry with the real text measurer and from the asset map — nothing is stored).
-// `Warning = { pageIndex, kind: 'portrait' | 'dpi' | 'icons' | 'event' | 'overflow', target, facts, message }`.
+// `Warning = { pageIndex, kind: 'portrait' | 'dpi' | 'icons' | 'event' | 'overflow' | 'caption', target, facts, message }`.
 // Warnings inform; they never block saving, Dokončit or anything else — peach, not rose.
 // What a warning SAYS (title, facts, fix, actions) is `describeWarning` of `render/warning-text.js`;
 // every surface below renders that one description.
@@ -35,7 +35,8 @@
 // built-in ones. Built in (any surface): 'photo-replace' (a file picker, then the page's photo),
 // 'photo-zoom-reset', 'events' (Akce a spolky on the warning's month — when the role has the tool),
 // 'element' (designer: step 3 with the part selected). 'photo-crop', 'day', 'page-content' exist
-// only where the surface hands them in (step 5's overlay / step 4's panel). An action without a
+// only where the surface hands them in (step 5's overlay / step 4's panel), and so does 'caption'
+// (K33: step 5 opens the caption editor, step 4 focuses „Popisek fotografie“). An action without a
 // handler is not shown.
 //
 // Data for the other surfaces (page, thumbnail, day) — pure reads of `store.warnings()`:
@@ -56,8 +57,8 @@ import { setPagePhoto, uploadAsset } from './tools/photos.js';
 
 const EMPTY = Object.freeze([]);
 
-/** The five kinds in the order they are listed on a page. */
-export const WARNING_KINDS = Object.freeze(['portrait', 'dpi', 'icons', 'event', 'overflow']);
+/** The kinds in the order they are listed on a page. */
+export const WARNING_KINDS = Object.freeze(['portrait', 'dpi', 'icons', 'event', 'overflow', 'caption']);
 
 export function warningCount(ctx) {
     let n = 0;

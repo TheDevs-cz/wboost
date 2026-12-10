@@ -1,7 +1,7 @@
 // Everything a user can do ON the large step-5 page (handoff §4.7, §10.14; architecture §D.7
 // "Step 5"). Owner: phase P7a; used only by `step5.js`. CSS: calendar-preview.css.
 //
-// `mountStep5Overlay(overlayRoot, ctx, opts): { update(geometry, scale, page, view), focusCrop(), openDay(date), outerSides(geometry), isCompact(geometry, scale), destroy() }`
+// `mountStep5Overlay(overlayRoot, ctx, opts): { update(geometry, scale, page, view), focusCrop(), openDay(date), editCaption(), outerSides(geometry), isCompact(geometry, scale), destroy() }`
 //   overlayRoot    element lying exactly over the page picture (its origin = the SVG's top-left)
 //   opts.controls  element that receives the photo controls row (`.cal-5ph`)
 //   opts.picture   `() => SVGElement | null` — the page SVG; used ONLY to move the photo's
@@ -26,7 +26,8 @@
 //   [data-photo-edit] („Upravit fotku“ → the photo editor of `ui/photo-editor.js` in a floating panel;
 //                     its draft is previewed on the page and re-applied after every re-render),
 //   [data-photo-gallery] („Z galerie“ — the designer's workspace only, `ui/gallery-pick.js`)
-//   [data-caption-edit]               pencil at the caption → caption editor (`n / 80 znaků`); a
+//   [data-caption-edit]               pencil at the caption → caption editor (a textarea, `n / 500 znaků`,
+//                                     Enter = a new line, Ctrl / ⌘ + Enter = Uložit — K33); a
 //                                     page with a photo and no caption opens it with the file-name
 //                                     suggestion (`captionFromFileName`, K18)
 //   a photo put here (upload, „Z galerie“) goes through `setPagePhoto` of `ui/tools/photos.js`:
@@ -38,10 +39,11 @@
 //                                     the title(s)); hover or click / tap opens the explanation
 //                                     with its fixes (`bindWarningBadge`, `[data-cal-popover="warning"]`)
 //   opts.warningHandlers?()           extra warning actions of the step (`ui/warnings.js` Handlers);
-//                                     the overlay itself does 'photo-crop' and 'day'
+//                                     the overlay itself does 'photo-crop', 'day' and 'caption'
 //   API: `focusCrop()` — opens the photo editor (K14); for a photo without a pixel size it points
 //        at the crop (drag surface pulse, zoom slider focused);
-//        `openDay(date)` — the plus menu of a day row (its collections and events, removable)
+//        `openDay(date)` — the plus menu of a day row (its collections and events, removable);
+//        `editCaption()` — the caption editor of the shown page (warning action 'caption', K33)
 // Popovers carry `data-cal-popover="plus | waste | event | comment | caption"`; inside:
 //   [data-plus-option="waste|event|comment"], [data-day-remove="<collection>/<id>"],
 //   [data-field="kind|name|club|text|caption"], [data-counter]
@@ -51,19 +53,19 @@
 
 import { parts } from '../generate/dates.js';
 import { newId, sorted } from '../model/content.js';
-import { captionFromFileName } from '../model/photo-caption.js';
+import { CAPTION_MAX, captionFromFileName, cleanCaption } from '../model/photo-caption.js';
 import { isElementVisible } from '../model/elements.js';
 import { ZOOM_MAX, ZOOM_MIN, cropItem, normalizeCrop, panBy, photoPlacement, transformAttr, zoomTo } from '../model/photo-crop.js';
 import { h, icon, relativeTime } from './dom.js';
 import { hasGallery, pickGalleryAsset } from './gallery-pick.js';
 import { closePhotoEditor, openPhotoEditor, weekPhotoEditing } from './photo-editor.js';
 import { bindPhotoAdd, emptyPhoto } from './photo-add.js';
+import { CONFIRM_KEYS } from './caption-field.js';
 import { PHOTO_ACCEPT, PHOTO_FORMAT_MESSAGE, isPhotoFile } from './photo-files.js';
 import { closePopover, openPopover } from './popover.js';
 import { setPagePhoto } from './tools/photos.js';
 import { badgeLabel, bindWarningBadge, dayWarnings, photoWarnings } from './warnings.js';
 
-const CAPTION_MAX = 80;
 const EVENT_MAX = 80;
 const COMMENT_MAX = 500;
 const GAP = 6;
@@ -488,9 +490,16 @@ export function mountStep5Overlay(overlayRoot, ctx, opts = {}) {
         surface.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
 
+    /** The caption editor of the shown page, at its pencil (warning „Popisek se do rámečku nevejde“, K33). */
+    function editCaption() {
+        const pen = overlayRoot.querySelector('[data-caption-edit]');
+        openCaption(pen && !pen.closest('[hidden]') ? pen : surface);
+    }
+
     const warningHandlers = () => ({
         'photo-crop': () => focusCrop(),
         day: (action, warning) => openDay(warning.target.date),
+        caption: () => editCaption(),
         ...(opts.warningHandlers ? opts.warningHandlers() : {}),
     });
 
@@ -512,16 +521,18 @@ export function mountStep5Overlay(overlayRoot, ctx, opts = {}) {
         // no caption yet: offer the photo's cleaned file name (K18) — written only on „Uložit“
         const photo = photoItem();
         const suggested = !stored && photo && assetOf(photo) ? captionFromFileName(assetOf(photo).name, CAPTION_MAX) : null;
-        const input = h('input', { type: 'text', maxlength: String(CAPTION_MAX), value: stored ? stored.text : suggested || '', 'aria-label': 'Popisek fotky', 'data-field': 'caption', autocomplete: 'off' });
+        // K33: up to 500 characters, Enter = a new line, Ctrl / ⌘ + Enter = Uložit (popover.js)
+        const input = h('textarea', { rows: '4', maxlength: String(CAPTION_MAX), 'aria-label': 'Popisek fotky', 'data-field': 'caption', autocomplete: 'off' });
+        input.value = stored ? stored.text : suggested || '';
         openPopover({
             kind: 'caption',
             title: 'Popisek fotky',
-            body: h('div', { class: 'cal-pop-form' }, h('span', { class: 'inp' }, input), counter(input, CAPTION_MAX)),
+            body: h('div', { class: 'cal-pop-form' }, h('span', { class: 'inp area' }, input), h('div', { class: 'cal-5cr' }, counter(input, CAPTION_MAX), h('span', { class: 'cap' }, `${CONFIRM_KEYS} uloží`))),
             confirmLabel: 'Uložit',
             anchor,
             returnFocus: refocus('[data-caption-edit]'),
             onConfirm: () => {
-                const text = input.value.trim().slice(0, CAPTION_MAX);
+                const text = cleanCaption(input.value);
                 if (text) store.putItem('pageCaptions', page.key, { text }, page.title);
                 else if (content().pageCaptions[page.key]) store.removeItem('pageCaptions', page.key, page.title);
                 return true;
@@ -689,6 +700,7 @@ export function mountStep5Overlay(overlayRoot, ctx, opts = {}) {
         update,
         focusCrop,
         openDay,
+        editCaption,
         outerSides: (geometry) => outerSides(geometry, design().page.width),
         isCompact: (geometry, scale) => Boolean(geometry) && geometry.frames.some((frame) => frame.rowHeight * scale < COMPACT_ROW),
         destroy() {

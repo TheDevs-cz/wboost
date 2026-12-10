@@ -140,6 +140,11 @@ const PANELS = {
             section('Barva textu', kit.color('cap.color', 'Barva textu')),
             kit.fill('cap.bg'),
             kit.when(section('Odsazení od okraje pozadí', kit.number('cap.pad', 'pad', 'mm', 'Odsazení')), (styles) => fillIsOn(styles.cap.bg)),
+            // K33: the plate shrinks to the text at the aligned edge — a short caption, a small plate
+            kit.when(
+                section('Velikost pozadí', kit.toggle('cap.hug', 'Podklad podle textu'), note('Pozadí jen pod textem, u zarovnaného okraje rámečku. Nikdy není větší než rámeček.')),
+                (styles) => fillIsOn(styles.cap.bg),
+            ),
         ];
     },
 

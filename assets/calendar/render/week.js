@@ -1,13 +1,13 @@
 // Week page markup (architecture §D.5). Returns inner SVG; `render/page.js` wraps it.
 
-import { COLORS, K, ptToMm } from '../model/defaults.js';
+import { COLORS } from '../model/defaults.js';
 import { frameAlign, isElementVisible } from '../model/elements.js';
 import { attrs, fillLayers, fontSpec, num, imageIn, photoWithEffects, pictureShape, rect, slotPlaceholder, textEl } from './svg.js';
 import { drawnRect, withEffects } from './effects.js';
 import { effectsFor } from '../model/effects.js';
 import { iconFragment } from './icons.js';
-import { wrapText } from './measure.js';
-import { fillIsOn, placeMonthText } from './week-layout.js';
+import { placeCaption } from './caption.js';
+import { placeMonthText } from './week-layout.js';
 import { printLanguages } from '../generate/languages.js';
 import { isLayerKey, layerIdOf, layerOnPage } from '../model/layers.js';
 import { renderLayer } from './layers.js';
@@ -135,20 +135,14 @@ function renderCap(doc, page, opts) {
     const s = layout.styles.cap;
     const stored = doc.content.pageCaptions[page.key];
     const value = (stored && stored.text) || (opts.placeholders === 'all' ? SAMPLE_CAPTION : '');
+    // line breaks, shrinking, „…“ and the hugging plate (K33): render/caption.js
+    const placed = value ? placeCaption(s, opts.env.fonts, value, box, opts.measurer) : null;
     let out = '<g data-el="cap">';
-    const bgOn = fillIsOn(s.bg);
-    if (value || opts.placeholders !== 'none') out += fillLayers(box, s.bg, assetOf(opts, s.bg.asset), opts, `${opts.idPrefix}-cap`);
-    if (value) {
-        const padX = bgOn ? s.pad : K.CAP_INSET_X;
-        const padY = bgOn ? Math.min(s.pad, Math.max(0, (box.h - ptToMm(s.size) * 1.2) / 2)) : K.CAP_INSET_Y;
-        const font = fontSpec(s, opts.env.fonts);
-        const lines = wrapText(value, Math.max(1, box.w - 2 * padX), font, opts.measurer);
-        const lh = 1.2 * font.sizeMm;
-        const blockH = lines.length * lh;
-        const top = s.valign === 'top' ? box.y + padY : s.valign === 'bottom' ? box.y + box.h - padY - blockH : box.y + (box.h - blockH) / 2;
-        const x = s.align === 'start' ? box.x + padX : s.align === 'end' ? box.x + box.w - padX : box.x + box.w / 2;
-        lines.forEach((line, i) => {
-            out += textEl(x, top + i * lh + lh / 2 + 0.36 * font.sizeMm, line, font, { 'text-anchor': s.align === 'start' ? null : s.align, fill: s.color });
+    if (value || opts.placeholders !== 'none') out += fillLayers(placed ? placed.plate : box, s.bg, assetOf(opts, s.bg.asset), opts, `${opts.idPrefix}-cap`);
+    if (placed) {
+        const { font, lh, top, x } = placed;
+        placed.lines.forEach((line, i) => {
+            if (line) out += textEl(x, top + i * lh + lh / 2 + 0.36 * font.sizeMm, line, font, { 'text-anchor': s.align === 'start' ? null : s.align, fill: s.color });
         });
     }
     return `${out}</g>`;

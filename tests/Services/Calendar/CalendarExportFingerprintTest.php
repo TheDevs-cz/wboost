@@ -29,7 +29,7 @@ use WBoost\Web\Services\Calendar\CalendarModuleInliner;
  */
 final class CalendarExportFingerprintTest extends TestCase
 {
-    private const string FINGERPRINT = '263a940c11f6030dc86e4d87af0c74d5';
+    private const string FINGERPRINT = 'ed3cfb97c2fc65f6b983b14b9809acaf';
 
     public function testTheRendererIsWhatItWasBeforeCalendarScans(): void
     {

@@ -364,7 +364,10 @@ module.exports = {
             await page.waitForSelector(`${POP}[data-cal-popover="caption"]`);
             assert.equal(await page.$eval(`${POP} [data-field="caption"]`, (el) => el.value), 'foto a');
             await page.$eval(`${POP} [data-field="caption"]`, (el) => { el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); });
+            // Ctrl + Enter confirms the caption textarea (Enter is a new line since K33)
+            await page.keyboard.down('Control');
             await page.keyboard.press('Enter');
+            await page.keyboard.up('Control');
             await popoverGone();
             assert.equal((await state()).content.pageCaptions[week.key], undefined, 'an emptied caption is removed');
             await page.click('[data-caption-edit]');
@@ -384,35 +387,75 @@ module.exports = {
             assert.ok(what.includes(`Odebral fotku — ${week.title}`), what.join(' | '));
         });
 
-        await check('caption editor: live 80-character counter, Enter saves, Esc discards', async () => {
+        await check('caption editor (K33): a textarea, live 500-character counter, Enter = a new line, Ctrl + Enter saves, Esc discards', async () => {
             await page.click('[data-caption-edit]');
             await page.waitForSelector(`${POP}[data-cal-popover="caption"]`);
             assert.equal(await page.$eval(`${POP} .cal-pop-t`, (el) => el.textContent), 'Popisek fotky');
             assert.equal(await page.evaluate(() => document.activeElement.dataset.field), 'caption', 'the field has focus');
-            assert.equal(await page.$eval(`${POP} [data-counter]`, (el) => el.textContent), '0 / 80 znaků');
-            await page.keyboard.type('Zámek v zimě, foto J. Novák');
-            assert.equal(await page.$eval(`${POP} [data-counter]`, (el) => el.textContent), '27 / 80 znaků');
+            assert.equal(await page.evaluate(() => document.activeElement.tagName), 'TEXTAREA');
+            assert.equal(await page.$eval(`${POP} [data-counter]`, (el) => el.textContent), '0 / 500 znaků');
+            await page.keyboard.type('Zámek v zimě');
             await page.keyboard.press('Enter');
+            assert.ok(await exists(page, `${POP}[data-cal-popover="caption"]`), 'Enter keeps the popover open');
+            await page.keyboard.type('foto J. Novák');
+            assert.equal(await page.$eval(`${POP} [data-counter]`, (el) => el.textContent), '26 / 500 znaků');
+            await page.keyboard.down('Control');
+            await page.keyboard.press('Enter');
+            await page.keyboard.up('Control');
             await popoverGone();
-            assert.deepEqual((await state()).content.pageCaptions[week.key], { text: 'Zámek v zimě, foto J. Novák' });
-            assert.match(await page.$eval('.cal-5w svg [data-el="cap"]', (el) => el.textContent), /Zámek v zimě/);
+            assert.deepEqual((await state()).content.pageCaptions[week.key], { text: 'Zámek v zimě\nfoto J. Novák' });
+            // two lines do not fit the default 5.5 mm caption box (D7: the box is the limit) — the first
+            // line is kept, the rest ends with „…“ and the page warns; the node suite `caption` prints both in a taller box
+            assert.match(await page.$eval('.cal-5w svg [data-el="cap"]', (el) => el.textContent), /^Zámek v zimě/);
+            assert.equal((await h.cal(page, (c, i) => c.warnings().filter((w) => w.pageIndex === i && w.kind === 'caption'), week.index)).length, 1);
             assert.equal(await page.evaluate(() => document.activeElement.hasAttribute('data-caption-edit')), true, 'focus returns to the pencil');
 
             await page.click('[data-caption-edit]');
             await page.waitForSelector(`${POP}[data-cal-popover="caption"]`);
-            assert.equal(await page.$eval(`${POP} [data-field="caption"]`, (el) => el.value), 'Zámek v zimě, foto J. Novák');
-            await page.keyboard.type('x'.repeat(90));
-            assert.equal(await page.$eval(`${POP} [data-field="caption"]`, (el) => el.value.length), 80, 'no more than 80 characters');
-            assert.equal(await page.$eval(`${POP} [data-counter]`, (el) => el.textContent), '80 / 80 znaků');
+            assert.equal(await page.$eval(`${POP} [data-field="caption"]`, (el) => el.value), 'Zámek v zimě\nfoto J. Novák');
+            await page.$eval(`${POP} [data-field="caption"]`, (el) => {
+                el.value = 'x'.repeat(498);
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+            await page.keyboard.type('xxxxx');
+            assert.equal(await page.$eval(`${POP} [data-field="caption"]`, (el) => el.value.length), 500, 'no more than 500 characters');
+            assert.equal(await page.$eval(`${POP} [data-counter]`, (el) => el.textContent), '500 / 500 znaků');
             await page.keyboard.press('Escape');
             await popoverGone();
-            assert.deepEqual((await state()).content.pageCaptions[week.key], { text: 'Zámek v zimě, foto J. Novák' }, 'Esc saved nothing');
+            assert.deepEqual((await state()).content.pageCaptions[week.key], { text: 'Zámek v zimě\nfoto J. Novák' }, 'Esc saved nothing');
 
             await page.click('[data-caption-edit]');
             await page.waitForSelector(`${POP}[data-cal-popover="caption"]`);
             await page.click(`${POP} [data-popover-close]`);
             await popoverGone();
-            assert.equal((await state()).content.pageCaptions[week.key].text, 'Zámek v zimě, foto J. Novák');
+            assert.equal((await state()).content.pageCaptions[week.key].text, 'Zámek v zimě\nfoto J. Novák');
+        });
+
+        await check('K33: a caption too long for its box shrinks, ends with „…“ and warns „Popisek se do rámečku nevejde“; Upravit popisek opens the editor', async () => {
+            const long = 'Kaple svaté Anny na návsi byla postavena roku 1868 z peněz místních sedláků a opravena po povodni. '.repeat(4).trim();
+            await page.click('[data-caption-edit]');
+            await page.waitForSelector(`${POP}[data-cal-popover="caption"]`);
+            await page.$eval(`${POP} [data-field="caption"]`, (el, text) => {
+                el.value = text;
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+            }, long);
+            await page.click(`${POP} [data-popover-confirm]`);
+            await popoverGone();
+            const drawn = await page.$$eval('.cal-5w svg [data-el="cap"] text', (n) => n.map((t) => t.textContent));
+            assert.ok(drawn.length >= 1 && /…$/.test(drawn[drawn.length - 1]), `cut with „…“: ${JSON.stringify(drawn)}`);
+            const warned = await h.cal(page, (c, i) => c.warnings().filter((w) => w.pageIndex === i && w.kind === 'caption'), week.index);
+            assert.equal(warned.length, 1, 'one caption warning on the page');
+            await h.shot(page, 'k33-long-caption');
+            // back to a one-line caption (fits: no warning) the later checks expect
+            await page.click('[data-caption-edit]');
+            await page.waitForSelector(`${POP}[data-cal-popover="caption"]`);
+            await page.$eval(`${POP} [data-field="caption"]`, (el) => {
+                el.value = 'Zámek v zimě, foto J. Novák';
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+            await page.click(`${POP} [data-popover-confirm]`);
+            await popoverGone();
+            assert.equal((await h.cal(page, (c, i) => c.warnings().filter((w) => w.pageIndex === i && w.kind === 'caption'), week.index)).length, 0);
         });
 
         await check('plus buttons sit outside the kalendárium on its outer side, one per day', async () => {

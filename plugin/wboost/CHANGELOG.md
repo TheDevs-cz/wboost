@@ -5,6 +5,20 @@ every deploy. When the server is newer than your skill, Claude tells you once
 per session how to update (see the README). Versions follow `x.y.z`: a new or
 changed tool or parameter is at least a minor bump.
 
+## 0.20.0 — 2026-12-10
+
+**Long photo captions in calendars.**
+
+Changed parameters and behaviour
+- `update_calendar_content` `pageCaptions` `text`: up to **500** characters
+  (was 80); a `\n` is a line break and prints as one.
+- A caption too long for its box is drawn smaller (down to 62 % of its type
+  size), and what still does not fit ends with „…“ — it never runs onto the
+  photo. The page then carries the new warning `caption` („Popisek se do
+  rámečku nevejde“) in `render_calendar_page` / `get_calendar` warnings.
+- New layout style `cap.hug` (`false` by default): `true` shrinks the caption's
+  background plate to its text, at the aligned edge of the box.
+
 ## 0.19.0 — 2026-12-10
 
 **A background behind a text („Pozadí textu“).**

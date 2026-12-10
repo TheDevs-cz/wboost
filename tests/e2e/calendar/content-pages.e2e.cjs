@@ -291,7 +291,8 @@ module.exports = {
             assert.equal(await text(page, '.cal-p4h .cap'), `${weeks[2].subtitle} · strana 4 z ${total}`);
             assert.equal(await visible(page, '[data-page-pill]'), false);
             assert.equal(await visible(page, '[data-cal-action="page-reset"]'), false);
-            assert.equal(await page.$eval('[data-page-field="caption"]', (el) => `${el.placeholder}|${el.maxLength}|${el.getAttribute('aria-label')}`), 'Text popisku|80|Popisek fotografie');
+            assert.equal(await page.$eval('[data-page-field="caption"]', (el) => `${el.placeholder}|${el.maxLength}|${el.getAttribute('aria-label')}`), 'Popisek fotky|500|Popisek fotografie');
+            assert.equal(await text(page, '.cal-p4s:has([data-page-field="caption"]) [data-counter]'), '0 / 500 znaků');
             await page.type('[data-page-field="caption"]', 'Kaple sv. Anny, foto: obecní archiv');
             assert.equal(await page.$eval('[data-page-field="caption"]', (el) => document.activeElement === el), true, 'typing keeps the focus in the field');
             assert.deepEqual((await h.state(page)).content.pageCaptions[key], { text: 'Kaple sv. Anny, foto: obecní archiv' });
@@ -301,11 +302,27 @@ module.exports = {
             await page.waitForSelector('[data-page-thumb="3"][data-overridden]');
             assert.equal(await visible(page, '[data-page-thumb="3"] .cal-thd'), true, 'dot on the thumbnail');
             assert.equal(await page.$$eval('[data-page-thumb][data-overridden]', (nodes) => nodes.length), 1);
-            // 80 characters at most
-            await typeInto(page, '[data-page-field="caption"]', 'x'.repeat(95));
-            assert.equal((await h.state(page)).content.pageCaptions[key].text.length, 80);
+            // 500 characters at most (K33); Enter = a new line, Ctrl + Enter leaves the field
+            await page.$eval('[data-page-field="caption"]', (el) => {
+                el.value = 'x'.repeat(497);
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+            await page.type('[data-page-field="caption"]', 'xxxxxxx');
+            assert.equal((await h.state(page)).content.pageCaptions[key].text.length, 500);
+            assert.equal(await text(page, '.cal-p4s:has([data-page-field="caption"]) [data-counter]'), '500 / 500 znaků');
             await typeInto(page, '[data-page-field="caption"]', 'Kaple sv. Anny');
             await page.keyboard.press('Enter');
+            await page.keyboard.type('foto: archiv');
+            assert.equal(await page.$eval('[data-page-field="caption"]', (el) => document.activeElement === el), true, 'Enter keeps the field');
+            assert.deepEqual((await h.state(page)).content.pageCaptions[key], { text: 'Kaple sv. Anny\nfoto: archiv' });
+            // two lines do not fit the default 5.5 mm caption box (D7): cut with „…“ and a page warning
+            assert.match(await stageSvg(page), /Kaple sv\. Anny…?</);
+            assert.equal((await h.cal(page, (c, k) => c.warnings().filter((w) => w.kind === 'caption' && c.pages()[w.pageIndex].key === k), key)).length, 1);
+            await typeInto(page, '[data-page-field="caption"]', 'Kaple sv. Anny');
+            await page.keyboard.down('Control');
+            await page.keyboard.press('Enter');
+            await page.keyboard.up('Control');
+            assert.equal(await page.$eval('[data-page-field="caption"]', (el) => document.activeElement === el), false, 'Ctrl + Enter leaves the field');
             await h.shot(page, 'step4-caption');
 
             await h.save(page);
