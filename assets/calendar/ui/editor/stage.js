@@ -132,6 +132,10 @@ export function mountStage(root, ctx, opts = {}) {
     let renderedSample = null;
     let chromeKey = '';
     let hintKey = '';
+    // a drag / slide in progress (`layout {live: true}`): the hint keeps its text until it ends — a
+    // reset button appearing mid-drag would change the hint's height and slide the centred page
+    // under the pointer
+    let live = false;
     let pending = false;
     let destroyed = false;
 
@@ -235,6 +239,7 @@ export function mountStage(root, ctx, opts = {}) {
     }
 
     function syncHint(state) {
+        if (live) return;
         const selection = state.ui.selection;
         const part = selection && selection.el === 'cal' ? selection.part || null : null;
         const moved = Boolean(part && state.doc.design.layout.styles.offsets[part]);
@@ -587,6 +592,7 @@ export function mountStage(root, ctx, opts = {}) {
     const unsubscribe = store.subscribe((event) => {
         if (event.type === 'status') return;
         if (event.type === 'ui' && !event.keys.some((key) => UI_KEYS.includes(key))) return;
+        if (event.type === 'layout') live = event.live === true;
         schedule();
     });
     const resize = new ResizeObserver(schedule);
