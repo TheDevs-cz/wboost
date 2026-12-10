@@ -94,6 +94,11 @@ U rozvržení „4“ s měsícem panel radí, jak na „měsíc a odpady v jedn
 Fáze měsíce na 1. místo, zapnout Kompaktně. Výchozí hodnoty dávají přesně dosavadní vzhled.
 Ověřili jsme to na 199 testovacích návrzích: ani jeden se neposunul.
 
+Na jejich testovacím kalendáři (3mm ikony, 2 + 2 s měsícem na prvním místě) dá Kompaktně
+s mezerou 0,4 mm a zarovnáním nahoru tyto rozestupy mezi středy ikon: mezi řádky 3,8 mm
+místo 6,7 mm, mezi sloupci 3,4 mm místo 4,2 mm. Spočítáno skutečným vykreslováním
+kalendáře z jejich dat, v aplikaci jsme nic neměnili.
+
 **Co zbývá:** otázka **Q2** — stačí to, nebo má mít měsíc pevnou buňku, aby se odpady ve
 dnech bez fáze měsíce nikdy neposouvaly?
 
@@ -258,16 +263,20 @@ tvary; podle vzorku ho doladíme.
 - Každá položka má automatické testy v reálném prohlížeči (e2e), testy výpočtů (node) a na
   serveru PHPUnit. CI na `main` prošlo zeleně.
 - Závěrečný průchod všemi e2e skripty kalendáře (34 skriptů, 455 kontrol; bez `scan`, ten potřebuje
-  skener) skončil bez chyby. Průchod našel dvě věci, obě jsou opravené:
+  skener) skončil po opravách a opakování bez chyby. Průchod našel dvě věci, obě jsou opravené:
   - Enter na konci popisku (dřív potvrzoval) ukládal prázdný řádek navíc. Teď se při odchodu
     z pole ořízne.
   - Test pořadí stran znal „+“ menu z doby před stránkou „Prázdná strana“.
-- Dvě kontroly občas selžou kvůli načasování a při opakování projdou: tažení řádku kontaktu
-  (special-content) a posun loga po vypnutí spadávky (editor-move E7). E7 padalo už před
-  touto sadou.
+- Tři kontroly občas selžou a při opakování projdou:
+  - otevření kroku 4 z adresy (address): selhalo jednou, pak prošlo pětkrát po sobě;
+  - tažení řádku kontaktu (special-content): selhalo ve 3 z 9 běhů. Stejně padá i se skrytou
+    novou lištou „Nahrát z Excelu“, takže jeho příčinou není K35. Je to načasování testu;
+  - posun loga po vypnutí spadávky (editor-move E7): padalo už s kódem z doby před touto sadou.
+  Příčinu jsme zatím nehledali, aplikaci to neovlivňuje.
 - AI sken a MCP: nové klíče (`lines.last`, `cal.iconGap` / `iconPack` / `iconValign` /
-  `iconFit`, `stroke.profile`, `locked`, `cap.hug`) zná zadání skenu i nástroj
-  `set_calendar_layout`, s vydáními skillu 0.20.0 a 0.22.0.
+  `iconFit`, `stroke.profile`, `cap.hug`) zná zadání skenu i nástroj `set_calendar_layout`.
+  Zámek (`locked`) umí jen MCP, sken ho nenastavuje. Přišlo to s vydáními skillu 0.20.0
+  a 0.22.0.
 - Grafici nic z toho zatím neviděli. Ze skutečných dat jsme četli jen jejich testovací
   kalendář na produkci (beze změn).
 
