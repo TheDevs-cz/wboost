@@ -10,11 +10,13 @@
 //                and the `WeekGeometry` of the page on the stage; nodes are kept and moved, never
 //                rebuilt, so a handle stays the same element for the whole drag
 //
+// A LOCKED element (K29) keeps its frame and tag (with „zamčeno“) but shows no handles.
+//
 // Everything here is positioned from state — never from `getBoundingClientRect` of SVG nodes.
 // DOM hooks (§D.10): `[data-handle="n…nw"]`, `[data-frame-tag]`, `[data-part-box]`, `[data-guide="x|y"]`.
 
 import { bleedOf } from '../../model/defaults.js';
-import { FRAME_LABELS, boxKeysOf, elementLabel, isElementVisible, partLabel } from '../../model/elements.js';
+import { FRAME_LABELS, boxKeysOf, elementLabel, isElementVisible, isLocked, partLabel } from '../../model/elements.js';
 import { h } from '../dom.js';
 
 // corners first, sides last: on a small frame the side handles lie on top
@@ -43,7 +45,8 @@ export function selectedBoxKey(design, selection, page = null) {
 export function mountOverlay(overlayRoot, ctx) {
     const { store } = ctx;
     const tag = h('span', { class: 'cal-tag', 'data-frame-tag': '' });
-    const frame = h('div', { class: 'cal-sel', hidden: true }, ...HANDLE_ORDER.map((d) => h('i', { class: `cal-h cal-h-${d}`, 'data-handle': d })), tag);
+    const handles = HANDLE_ORDER.map((d) => h('i', { class: `cal-h cal-h-${d}`, 'data-handle': d }));
+    const frame = h('div', { class: 'cal-sel', hidden: true }, ...handles, tag);
     const other = h('div', { class: 'cal-sel other', hidden: true });
     const partBoxes = h('div', { class: 'cal-pboxes' });
     const guides = h('div', { class: 'cal-gds' });
@@ -70,6 +73,10 @@ export function mountOverlay(overlayRoot, ctx) {
             const part = selection.part || null;
             place(frame, box, scale);
             frame.classList.toggle('dim', Boolean(part));
+            // a locked element: no handles — it is moved and resized only by typed values (K29)
+            const locked = isLocked(design, selection.el);
+            frame.classList.toggle('locked', locked);
+            for (const handle of handles) handle.hidden = locked;
             // on a small frame the handles keep their bare 10 px, so neighbours do not swallow each other
             frame.classList.toggle('tight', Math.min(box.w, box.h) * scale < TIGHT_PX);
             // a frame that reaches the lower edge of the canvas carries its tag inside
@@ -78,6 +85,7 @@ export function mountOverlay(overlayRoot, ctx) {
             let text = elementLabel(selection.el, design.layout);
             if (part) text += ` › ${partLabel(part)}`;
             else if (keys.length > 1) text += ` · ${FRAME_LABELS[keys.indexOf(key)]}`;
+            if (locked) text += ' · zamčeno';
             if (tag.textContent !== text) tag.textContent = text;
             frame.dataset.box = key;
             if (keys.length > 1) {

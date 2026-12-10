@@ -6,7 +6,8 @@
 //   .cal-els                  one `.cal-eli[data-layer-item]` per element of `layout.order` (top row =
 //                             top layer; the QR row only while `features.qr`), reordered with SortableJS
 //     .cal-elr                grip · [data-layer="<el>"] (click selects, again deselects) ·
-//                             [data-layer-toggle] (Kalendárium parts) · [data-layer-eye="<el>"]
+//                             [data-layer-toggle] (Kalendárium parts) · [data-layer-lock="<el>"] ·
+//                             [data-layer-eye="<el>"]
 //     .cal-parts              [data-part-row="<part>"] of `availableParts`, group label „Číslo dne“
 //   .cal-elr.fixed            Pozadí — locked, always last, outside the sortable list
 //
@@ -38,11 +39,15 @@
 //   - a row that is not drawn (hidden, or its feature is off) is dimmed; it can be selected only
 //     when that makes sense — Číslo týdne while „Zobrazení týdnů“ is off (its panel says so)
 //   - selecting the Kalendárium opens its parts list
+//   - the padlock (K29) on every row but Pozadí — built-ins and own layers — toggles `locked` on the
+//     element's FIRST box (one `store.change`, undoable); a locked row is `.locked` and keeps its
+//     padlock shown (an open one shows on hover / focus / the selected row only). Locked = the
+//     stage ignores it; here it can still be selected and its panel works
 //   - Nahrát layout: `api.importLayout` → `store.replaceLayout` (one undo step) → toast; a file is
 //     checked with `parseLayoutFile` first and rejected without changing anything
 
 import Sortable from 'sortablejs';
-import { ELEMENTS, PARTS, availableParts, elementLabel, isElementVisible } from '../../model/elements.js';
+import { ELEMENTS, PARTS, availableParts, elementLabel, isElementVisible, isLocked } from '../../model/elements.js';
 import { exportLayoutFile, parseLayoutFile } from '../../model/normalize.js';
 import { KIND_ICONS, addLayer, defaultLayerBox, duplicateLayer, isLayerKey, layerIdOf, layerKey, layerLabels, layerOnPage, normalizeLayer, pageSetText, removeLayer, setLayer } from '../../model/layers.js';
 import { isBuiltInEditable, stagePageOf } from '../../editor/stage-page.js';
@@ -57,7 +62,7 @@ import { layerOfMenuEntry } from './props-layer.js';
 
 const EYES = ['cap', 'logo', 'month', 'wk', 'qr'];
 const NOT_A_LAYOUT = 'Soubor neobsahuje layout kalendáře';
-const FOCUS_KEYS = ['layer', 'layerEye', 'layerToggle', 'partRow', 'layerMenu', 'layerMenuOf', 'layerAdd'];
+const FOCUS_KEYS = ['layer', 'layerEye', 'layerLock', 'layerToggle', 'partRow', 'layerMenu', 'layerMenuOf', 'layerAdd'];
 const PICTURE_ACCEPT = 'image/svg+xml,image/png,image/jpeg,image/webp';
 
 const spec = (key) => ELEMENTS.find((e) => e.key === key);
@@ -139,6 +144,26 @@ export function mountLayers(root, ctx, opts = {}) {
         });
     }
 
+    function toggleLock(key) {
+        store.change((layout) => {
+            if (!layout.boxes[key]) return layout;
+            const box = { ...layout.boxes[key] };
+            if (box.locked) delete box.locked;
+            else box.locked = true;
+            return { ...layout, boxes: { ...layout.boxes, [key]: box } };
+        });
+    }
+
+    /** The padlock of a row (K29). */
+    function lockButton(key, label, locked) {
+        const text = `${locked ? 'Odemknout' : 'Zamknout'}: ${label}`;
+        return h(
+            'button',
+            { type: 'button', class: 'btn icon xs btn-ghost cal-lock', 'data-layer-lock': key, 'aria-pressed': String(locked), 'aria-label': text, title: locked ? 'Odemknout — na plátně půjde znovu vybrat a posunout' : 'Zamknout — na plátně nepůjde vybrat ani posunout', onClick: () => toggleLock(key) },
+            icon(locked ? 'lock' : 'unlock', 's16'),
+        );
+    }
+
     // ---- rows -----------------------------------------------------------------------------
 
     function row(key, state, partsOpen) {
@@ -162,12 +187,14 @@ export function mountLayers(root, ctx, opts = {}) {
                 ),
             );
         }
+        const locked = key !== 'bg' && isLocked(d, key);
+        if (key !== 'bg') children.push(lockButton(key, label, locked));
         if (EYES.includes(key)) {
             children.push(
                 h('button', { type: 'button', class: 'btn icon xs btn-ghost cal-eye', 'data-layer-eye': key, 'aria-pressed': String(hiddenByEye), 'aria-label': `${hiddenByEye ? 'Zobrazit' : 'Skrýt'}: ${label}`, title: hiddenByEye ? 'Zobrazit' : 'Skrýt', onClick: () => toggleEye(key) }, icon(hiddenByEye ? 'eye-off' : 'eye', 's16')),
             );
         }
-        return h('div', { class: `cal-elr${selected ? ' sel' : ''}${drawn ? '' : ' off'}${away ? ' away' : ''}${key === 'bg' ? ' fixed' : ''}`, title: away ? 'Upravuje se na týdenní straně' : null }, ...children);
+        return h('div', { class: `cal-elr${selected ? ' sel' : ''}${drawn ? '' : ' off'}${away ? ' away' : ''}${locked ? ' locked' : ''}${key === 'bg' ? ' fixed' : ''}`, title: away ? 'Upravuje se na týdenní straně' : null }, ...children);
     }
 
     /** A row of an own layer: kind icon, name (or the input while renamed), the row menu, the eye. */
@@ -178,6 +205,7 @@ export function mountLayers(root, ctx, opts = {}) {
         const selected = Boolean(selection && selection.el === key);
         const label = layerLabels(d.layout)[key] || '';
         const hidden = Boolean(d.layout.boxes[key] && d.layout.boxes[key].hidden);
+        const locked = isLocked(d, key);
         const kindIcon = layer.kind === 'rect' && layer.radius > 0 ? 'square-round' : KIND_ICONS[layer.kind];
         const shown = stagePageOf(state.doc, store.pages(), state.ui);
         const away = Boolean(shown && !layerOnPage(layer, shown));
@@ -219,10 +247,11 @@ export function mountLayers(root, ctx, opts = {}) {
         const menuOpen = rowMenuOf === key;
         children.push(
             h('button', { type: 'button', class: 'btn icon xs btn-ghost cal-lmenu', 'data-layer-menu-of': key, 'aria-haspopup': 'menu', 'aria-expanded': String(menuOpen), 'aria-label': `Možnosti vrstvy: ${label}`, title: 'Možnosti vrstvy', onClick: () => toggleRowMenu(key) }, icon('more', 's16')),
+            lockButton(key, label, locked),
             h('button', { type: 'button', class: 'btn icon xs btn-ghost cal-eye', 'data-layer-eye': key, 'aria-pressed': String(hidden), 'aria-label': `${hidden ? 'Zobrazit' : 'Skrýt'}: ${label}`, title: hidden ? 'Zobrazit' : 'Skrýt', onClick: () => toggleEye(key) }, icon(hidden ? 'eye-off' : 'eye', 's16')),
         );
         if (menuOpen) children.push(rowMenu(key));
-        return h('div', { class: `cal-elr cal-own${selected ? ' sel' : ''}${hidden ? ' off' : ''}${away ? ' away' : ''}`, title: away ? 'Na straně na plátně není — kliknutím ji zobrazíte' : null }, ...children);
+        return h('div', { class: `cal-elr cal-own${selected ? ' sel' : ''}${hidden ? ' off' : ''}${away ? ' away' : ''}${locked ? ' locked' : ''}`, title: away ? 'Na straně na plátně není — kliknutím ji zobrazíte' : null }, ...children);
     }
 
     function rowMenu(key) {

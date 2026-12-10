@@ -18,7 +18,7 @@ const disabled = (page, action) => page.$eval(`[data-cal-action="${action}"]`, (
 
 module.exports = {
     name: 'editor-layers',
-    checks: ['E10', 'E11', 'E17', 'E19', '§5.7'],
+    checks: ['E10', 'E11', 'E17', 'E19', '§5.7', 'K29'],
     async run({ page, h, check }) {
         const created = [];
         let cal = null;
@@ -130,6 +130,89 @@ module.exports = {
             await h.gotoStep(page, 3);
             assert.equal(await page.$eval('[data-layer-eye="cap"]', (el) => el.getAttribute('aria-label')), 'Zobrazit: Popisek fotografie', 'step 1 and the eye are one switch');
             assert.equal(await page.$eval('[data-layer="cap"]', (el) => el.closest('.cal-elr').classList.contains('off')), true);
+        });
+
+        await check('K29 the padlock: a locked element is click-through, has no handles, no drag / nudge, never a follower; its panel still works; a locked Kalendárium keeps its parts still; undo, save + reload', async () => {
+            await e.restore(page, h, cal.design);
+            const rows = await page.$$eval('[data-layer-lock]', (n) => n.map((x) => x.dataset.layerLock));
+            assert.deepEqual(rows.sort(), ['cal', 'cap', 'head', 'logo', 'month', 'photo', 'wk'], 'a padlock on every row but Pozadí');
+            await page.click('[data-layer-lock="logo"]');
+            assert.equal((await e.allBoxes(page, h)).logo.locked, true);
+            assert.equal(await page.$eval('[data-layer-lock="logo"]', (el) => el.getAttribute('aria-pressed')), 'true');
+            assert.equal(await page.$eval('[data-layer-lock="logo"]', (el) => el.getAttribute('aria-label')), 'Odemknout: Logo');
+            assert.equal(await page.$eval('[data-layer="logo"]', (el) => el.closest('.cal-elr').classList.contains('locked')), true);
+            await page.mouse.move(2, 2);
+            assert.equal(await page.$eval('[data-layer-lock="logo"]', (el) => getComputedStyle(el).opacity), '1', 'a closed padlock always shows');
+            assert.equal(await page.$eval('[data-layer-lock="month"]', (el) => getComputedStyle(el).opacity), '0', 'an open one only on hover / focus / the selected row');
+            // the stage: a click on the logo selects the photo under it; a drag from it moves the photo
+            if (await e.selection(page, h)) await page.keyboard.press('Escape');
+            const from = e.centre(before.logo);
+            await e.clickMm(page, h, from);
+            assert.equal((await e.selection(page, h) || {}).el, 'photo', 'click-through');
+            await page.keyboard.press('Escape');
+            await h.dragMm(page, from, { x: from.x + 6, y: from.y }, { alt: true });
+            let boxes = await e.allBoxes(page, h);
+            h.expectBox(boxes.logo, before.logo, e.TOL, 'the locked logo stayed');
+            h.expectBox(boxes.photo, { ...before.photo, x: before.photo.x + 6 }, e.TOL, 'the photo under it moved');
+            await e.pressMod(page, 'z');
+            // selected in Vrstvy: frame and tag, no handles, no drag inside, no nudge, no Delete — the typed X works
+            await e.selectLayer(page, h, 'logo');
+            assert.equal(await e.visibleHandles(page), 0, 'no handles');
+            assert.equal(await page.$eval('[data-frame-tag]', (el) => el.textContent), 'Logo · zamčeno');
+            await h.dragMm(page, from, { x: from.x + 10, y: from.y }, { alt: true });
+            boxes = await e.allBoxes(page, h);
+            h.expectBox(boxes.logo, before.logo, e.TOL, 'a drag inside the selected locked logo does not move it');
+            // (Figma: the press goes to what lies under it — here the photo, which moved)
+            h.expectBox(boxes.photo, { ...before.photo, x: before.photo.x + 10 }, e.TOL, 'the photo under it took the drag');
+            await e.pressMod(page, 'z');
+            await e.selectLayer(page, h, 'logo');
+            await page.keyboard.press('ArrowRight');
+            await page.keyboard.press('Delete');
+            boxes = await e.allBoxes(page, h);
+            h.expectBox(boxes.logo, before.logo, e.TOL, 'no nudge');
+            assert.equal(Boolean(boxes.logo.hidden), false, 'the Delete key does not hide it');
+            await page.$eval('[data-field="x"]', (el) => {
+                el.focus();
+                el.select();
+            });
+            await page.keyboard.type('100');
+            await page.keyboard.press('Enter');
+            await e.sleep(60);
+            boxes = await e.allBoxes(page, h);
+            h.expectBox(boxes.logo, { ...before.logo, x: 100 }, e.TOL, 'the typed X moves it');
+            assert.equal(boxes.logo.locked, true, 'and it stays locked');
+            await page.evaluate(() => document.activeElement && document.activeElement.blur());
+            await e.pressMod(page, 'z');
+
+            // a locked Kalendárium: never a follower of Propojit prvky, no part on a click, no part bars
+            await page.click('[data-layer-lock="cal"]');
+            await e.resize(page, h, 'photo', 'e', -37, 0);
+            e.assertBoxes(await e.allBoxes(page, h), e.withBoxes(before, { photo: { w: before.photo.w - 37 } }), 'the locked Kalendárium does not follow the photo');
+            await e.pressMod(page, 'z');
+            if (await e.selection(page, h)) await page.keyboard.press('Escape');
+            const day = await h.cal(page, (c) => c.geometry().frames[0].rows[0].parts.find((p) => p.key === 'day').rect);
+            await e.clickMm(page, h, e.centre(day));
+            await e.clickMm(page, h, e.centre(day));
+            assert.notEqual((await e.selection(page, h) || {}).el, 'cal', 'a click on a weekday name does not reach the locked Kalendárium');
+            await page.click('[data-layer="cal"]');
+            await page.click('[data-part-row="name"]');
+            assert.deepEqual(await e.selection(page, h), { el: 'cal', frame: 0, part: 'name' }, 'its parts are still selected in Vrstvy');
+            assert.equal(await page.$$eval('[data-band-bar], [data-iconcell-bar], [data-evbox-bar], [data-holwrap-bar], [data-evbox]', (n) => n.filter((x) => x.offsetParent !== null).length), 0, 'no part bars on the stage');
+            const names = await h.cal(page, (c) => c.geometry().frames[0].rows.map((r) => (r.parts.find((p) => p.key === 'name') || {}).rect).filter(Boolean));
+            await h.dragMm(page, e.centre(names[0]), { x: e.centre(names[0]).x + 4, y: e.centre(names[0]).y });
+            assert.equal(((await h.state(page)).design.layout.styles.offsets || {}).name, undefined, 'a part of the locked Kalendárium is not dragged');
+
+            // the padlocks are design data: undo / redo, save + reload
+            await e.pressMod(page, 'z');
+            assert.equal((await e.allBoxes(page, h)).cal.locked, undefined, 'undo unlocks');
+            await e.pressMod(page, 'z', { shift: true });
+            assert.equal((await e.allBoxes(page, h)).cal.locked, true, 'redo locks');
+            await h.save(page);
+            await h.reload(page);
+            boxes = await e.allBoxes(page, h);
+            assert.deepEqual([boxes.logo.locked, boxes.cal.locked], [true, true], 'after reload');
+            await page.click('[data-layer-lock="logo"]');
+            assert.equal((await e.allBoxes(page, h)).logo.locked, undefined, 'the padlock opens again');
         });
 
         await check('the QR kód row exists only while QR is on in step 1; switching it off clears its selection and keeps the box', async () => {

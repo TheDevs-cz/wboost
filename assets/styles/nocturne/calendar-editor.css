@@ -75,6 +75,11 @@
 .cal-elr .cal-lmenu { opacity: .55; }
 .cal-elr:hover .cal-lmenu, .cal-elr:focus-within .cal-lmenu, .cal-elr .cal-lmenu[aria-expanded="true"] { opacity: 1; }
 .cal-eln-edit { cursor: default; }
+/* the padlock (K29): shown on hover / focus / the selected row, always while locked */
+.cal-elr .cal-lock { opacity: 0; transition: opacity var(--dur-2); }
+.cal-elr:hover .cal-lock, .cal-elr:focus-within .cal-lock, .cal-elr.sel .cal-lock, .cal-elr.locked .cal-lock { opacity: 1; }
+.cal-elr.locked .cal-lock { color: var(--text-2); }
+@media (hover: none) { .cal-elr .cal-lock { opacity: .55; } }
 .cal-lren { flex: 1; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--lav); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
 .cal-lren:focus { outline: 2px solid var(--lav-ink); outline-offset: 0; }
 .cal-lacts { display: flex; flex-wrap: wrap; gap: 6px; }

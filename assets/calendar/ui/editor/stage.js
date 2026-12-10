@@ -26,13 +26,17 @@
 //   - `partsOverlay.update(geometry, scale, selection)` runs after every render (§D.2); a
 //     `pointerdown` that a part bar stopped never reaches the pipeline
 //   - the stage probe (`scale()`, `toClient()`, `page()`) is registered while mounted
+//   - a LOCKED element (K29, `isLocked`) does not exist for the pointer: `hitTest` falls through it,
+//     a press inside it while it is selected (from Vrstvy) does not move it, it has no handles, a
+//     locked Kalendárium lends no band and no part to a press, gets no part bars and never follows
+//     „Propojit prvky“ (`linkKeysFor`); it is still a snap target
 //   - the page shown is `ui.stagePage` (editor/stage-page.js; null = the sample page). On the cover,
 //     back and special pages the built-in content is a picture: only own layers on that page (and
 //     Pozadí) are hit and selected, a selected built-in is dropped. A selected own layer that is
 //     not on the page shown moves the stage to the first page it is on (`showLayerOnStage`).
 
 import { K, bleedOf, roundMm } from '../../model/defaults.js';
-import { boxKeysOf, frameOfBox, isElementVisible, linkBoxKeys, visibleBoxKeys } from '../../model/elements.js';
+import { boxKeysOf, frameOfBox, isElementVisible, isLocked, linkKeysFor, visibleBoxKeys } from '../../model/elements.js';
 import { isBuiltInEditable, stagePageChoices, stagePageOf } from '../../editor/stage-page.js';
 import { isLayerKey } from '../../model/layers.js';
 import { renderPage } from '../../render/page.js';
@@ -209,7 +213,8 @@ export function mountStage(root, ctx, opts = {}) {
 
         const geometry = sample ? store.geometry(sample) : null;
         overlay.update(geometry, scale, sample);
-        partsOverlay.update(geometry, scale, state.ui.selection);
+        // a locked Kalendárium (K29) keeps its parts still on the stage: no bars, no event boxes
+        partsOverlay.update(geometry, scale, isLocked(design, 'cal') ? null : state.ui.selection);
         syncBar(state);
         syncHint(state);
     }
@@ -353,7 +358,7 @@ export function mountStage(root, ctx, opts = {}) {
         const handle = event.target.closest ? event.target.closest('[data-handle]') : null;
         if (handle && canvas.contains(handle)) {
             const key = selectedBoxKey(design, selection, sample);
-            if (!key) return;
+            if (!key || isLocked(design, key)) return;
             gesture = { ...base, kind: 'resize', key, handle: handle.dataset.handle };
             capture(event);
             return;
@@ -365,7 +370,8 @@ export function mountStage(root, ctx, opts = {}) {
             return;
         }
         const selectedKey = selectedBoxKey(design, selection, sample);
-        const inside = Boolean(selectedKey && containsPoint(design.layout.boxes[selectedKey], pt));
+        // a locked selection (chosen in Vrstvy, K29) is not moved by a press inside it
+        const inside = Boolean(selectedKey && !isLocked(design, selectedKey) && containsPoint(design.layout.boxes[selectedKey], pt));
         const calWasSelected = Boolean(selection && selection.el === 'cal');
 
         // „Pozadí čísel“ (K5c) is a target of its own: a press on the band — inside the frame or where
@@ -374,7 +380,7 @@ export function mountStage(root, ctx, opts = {}) {
         // and with the Kalendárium already selected every part does (a number → Číslo dne, as
         // before). The band itself does not move (its edges do, `parts-overlay.js`); a drag from the
         // band selected only now moves the whole Kalendárium, as a drag of any unselected element does.
-        const bandFrame = (target.el === 'cal' || target.el === 'bg') && !(inside && selection.el !== 'cal') ? bandAt(pt, store.geometry(sample)) : null;
+        const bandFrame = (target.el === 'cal' || target.el === 'bg') && !(inside && selection.el !== 'cal') && !isLocked(design, 'cal') ? bandAt(pt, store.geometry(sample)) : null;
         const onPart = bandFrame !== null ? partAt(pt, store.geometry(sample)) : null;
         if (bandFrame !== null && (!onPart || (!calWasSelected && NUMBER_PARTS.includes(onPart.part)))) {
             const wasBand = Boolean(selection && selection.el === 'cal' && selection.part === 'numBg');
@@ -444,7 +450,7 @@ export function mountStage(root, ctx, opts = {}) {
             page: design.page,
             bleedMm: bleedOf(design.print),
             visibleKeys: visibleBoxKeys(design, sample),
-            linkKeys: linkBoxKeys(design, sample),
+            linkKeys: linkKeysFor(design, sample, g.key),
             link: design.linkElements !== false,
         });
         g.last = JSON.stringify(g.session.base);
@@ -593,15 +599,16 @@ export function mountStage(root, ctx, opts = {}) {
         }
         const target = hitTest(pointOf(event), state.doc.design, state.ui.selection, sample);
         const selectedKey = selectedBoxKey(state.doc.design, state.ui.selection, sample);
-        const onSelected = Boolean(selectedKey && containsPoint(state.doc.design.layout.boxes[selectedKey], pointOf(event)));
+        const onSelected = Boolean(selectedKey && !isLocked(state.doc.design, selectedKey) && containsPoint(state.doc.design.layout.boxes[selectedKey], pointOf(event)));
         // the selected band does not move — only its edges (the bars of parts-overlay.js) do
         const sel = state.ui.selection;
-        if (sel && sel.part === 'numBg' && bandAt(pointOf(event), store.geometry(sample)) !== null) {
+        const calLocked = isLocked(state.doc.design, 'cal');
+        if (sel && sel.part === 'numBg' && !calLocked && bandAt(pointOf(event), store.geometry(sample)) !== null) {
             canvas.style.cursor = '';
             return;
         }
         // Ikony selected: the icons and their cells can be grabbed (K26)
-        if (sel && sel.el === 'cal' && sel.part === 'icon' && iconZoneAt(pointOf(event), store.geometry(sample))) {
+        if (sel && sel.el === 'cal' && sel.part === 'icon' && !calLocked && iconZoneAt(pointOf(event), store.geometry(sample))) {
             canvas.style.cursor = 'grab';
             return;
         }

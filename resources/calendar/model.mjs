@@ -358,13 +358,13 @@ async function main(input) {
 
     function mergeBoxes(current, patch) {
         if (Array.isArray(patch) && patch.length === 0) return current;
-        if (!isObject(patch)) refuse('invalid_box', 'boxes must be an object {"<element>": {x?, y?, w?, h?, hidden?}}.');
+        if (!isObject(patch)) refuse('invalid_box', 'boxes must be an object {"<element>": {x?, y?, w?, h?, hidden?, locked?}}.');
         const out = { ...current };
         for (const [key, value] of Object.entries(patch)) {
             if (!Object.prototype.hasOwnProperty.call(current, key)) {
                 refuse('unknown_box', `"${key}" is not an element box of this calendar. Boxes: ${Object.keys(current).join(', ')}.`);
             }
-            if (!isObject(value)) refuse('invalid_box', `boxes.${key} must be an object {x?, y?, w?, h?, hidden?}.`);
+            if (!isObject(value)) refuse('invalid_box', `boxes.${key} must be an object {x?, y?, w?, h?, hidden?, locked?}.`);
             const next = { ...current[key] };
             for (const [field, v] of Object.entries(value)) {
                 if (field === 'hidden') {
@@ -378,7 +378,16 @@ async function main(input) {
                     else delete next.hidden;
                     continue;
                 }
-                if (!['x', 'y', 'w', 'h'].includes(field)) refuse('invalid_box', `boxes.${key}.${field} is not a box field. Fields: x, y, w, h (mm), hidden.`);
+                if (field === 'locked') {
+                    // the padlock of step 3 (K29): the editor's stage ignores a locked element; the
+                    // tools here are not blocked by it
+                    if (typeof v !== 'boolean') refuse('invalid_box', `boxes.${key}.locked must be true or false.`);
+                    if (elementOfBox(key) !== key) refuse('invalid_box', `boxes.${key} is the second frame of "${elementOfBox(key)}": lock "${elementOfBox(key)}", its second frame follows.`);
+                    if (v) next.locked = true;
+                    else delete next.locked;
+                    continue;
+                }
+                if (!['x', 'y', 'w', 'h'].includes(field)) refuse('invalid_box', `boxes.${key}.${field} is not a box field. Fields: x, y, w, h (mm), hidden, locked.`);
                 if (typeof v !== 'number' || !Number.isFinite(v)) refuse('invalid_box', `boxes.${key}.${field} must be a number (mm).`);
                 next[field] = v;
             }

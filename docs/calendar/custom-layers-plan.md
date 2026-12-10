@@ -3,7 +3,9 @@
 Status: **P1 + P2 built** (2026-11-24) — own pictures and shapes on every
 week page (P1); page sets, the cover / back / special pages, the stage page
 switcher, the step-4 page panel, „Prázdná strana“, per-page inlining and the
-import rule (P2). P3 (effects, gradient, crop, dpi warning, lock) is open.
+import rule (P2). P3: the lock is built (K29, 2026-12 — for every layer, built-in
+or own; `docs/architecture/calendars.md` § Own layers › Lock); effects, gradient,
+crop and the dpi warning are open.
 P2 deviations from §4: the stage switcher lists the sample, every non-week
 page and the week pages a layer names (not only pages with a layer — the
 cover and a blank page must be reachable before they have one); a layer
@@ -451,7 +453,7 @@ the proposal schema and the review UI are an AI-scan project of their own.
 |---|---|---|
 | **P1 — own shapes and images on all week pages** (the useful core) | `model/layers.js` + normalize + `CalendarDesignRules`; kinds image / rect (+ rounded) / ellipse / line with fill colour, stroke, radius, opacity, blend; Vrstvy „Přidat“ menu, rows, eye, menu (rename, duplicate, delete), reorder with built-ins; stage drag / resize / snap / nudge / Delete; properties panel; page set fixed to `'weeks'`; render + PDF + CMYK checked; MCP `layers` + skill release; node suite, PHP tests, e2e | **3–4 days** |
 | **P2 — page sets and the other pages** | `pages` / `except` + „Na stránkách“ control and page checklist; cover / back / special pages (under / over bands); stage page switch + `?strana` in step 3; step-4 page panel „Vlastní vrstvy na této straně“ (Skrýt zde, Upravit, Přidat jen sem); „Prázdná strana“ special-page kind; per-page asset inlining; import drops foreign `sp:` keys | **2–3 days** |
-| **P3 — finish** | K2 effects on layers; gradient fill; image crop („Upravit výřez“ via the photo editor); dpi warning for image layers (`render/warnings.js`, target `u:<id>`); lock (`locked`: not hit on the stage, still listed) | **1.5–2 days** |
+| **P3 — finish** | K2 effects on layers; gradient fill; image crop („Upravit výřez“ via the photo editor); dpi warning for image layers (`render/warnings.js`, target `u:<id>`); lock (`locked`: not hit on the stage, still listed — **done in K29**, for every layer) | **1.5–2 days** |
 | P4 — static text layer (optional, D4) | `kind: 'text'`, text style controls (`controls/text.js`), wrap, overflow warning, font usage scan learns `layers` | 1.5–2 days |
 | P5 — client-fillable image layer (only on a real request, D3) | `pageLayerImages` content collection (client-writable, page-keyed), slot in step 5 like the photo, `photo` uploads | 2 days |
 

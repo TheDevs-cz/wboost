@@ -150,6 +150,21 @@ export default async function (t, load) {
         assert.deepEqual([cleaned.month2.hidden, cleaned.wk2.hidden], [undefined, undefined]);
     });
 
+    t.test('K29 the padlock: locked on every first key and own layer, never on a second frame; only true counts; a type change keeps it', () => {
+        const two = L.defaultLayout('twoSided', D.DEFAULT_PAGE, 5, ENV);
+        for (const key of ['photo', 'cap', 'logo', 'head', 'month', 'cal', 'wk', 'qr', 'cal2', 'month2', 'wk2']) two.boxes[key].locked = true;
+        two.boxes.head.locked = 'yes';
+        const boxes = N.normalizeLayout(two, 'fortnight', D.DEFAULT_PAGE, ENV).boxes;
+        for (const key of ['photo', 'cap', 'logo', 'month', 'cal', 'wk', 'qr']) assert.equal(boxes[key].locked, true, key);
+        assert.equal(boxes.head.locked, undefined, 'only true');
+        assert.deepEqual([boxes.cal2.locked, boxes.month2.locked, boxes.wk2.locked], [undefined, undefined, undefined], 'second frames follow the first');
+        const plain = N.normalizeLayout(L.defaultLayout('photoLeft', D.DEFAULT_PAGE, 5, ENV), 'week', D.DEFAULT_PAGE, ENV).boxes;
+        assert.ok(Object.values(plain).every((b) => !('locked' in b)), 'no key without a lock');
+        const rebased = L.rebaseLayoutForType(N.normalizeLayout(two, 'fortnight', D.DEFAULT_PAGE, ENV), 'week', D.DEFAULT_PAGE, 5).layout.boxes;
+        assert.equal(rebased.cal.locked, true, 'a type change keeps the padlocks');
+        assert.equal(rebased.photo.locked, true);
+    });
+
     // ---- 14-day layouts stored before Měsíc / Číslo týdne got one frame per week column ----------
 
     /** The 14-day layout as it was created and stored until 2026-11-11: one `month`, one `wk` (right, end-aligned). */

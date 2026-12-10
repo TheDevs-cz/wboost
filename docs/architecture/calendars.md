@@ -550,6 +550,34 @@ layer P4.
   layer and an own layer never drags a neighbour** (`beginDrag({ linkKeys })`,
   `positionSection`). The hit test walks `order`, so a layer above the photo
   is hit first.
+- **Lock** (K29, decision D3 of `docs/calendar/feedback-2026-12-plan.md` —
+  Figma's behaviour): `boxes[key].locked: true` on any element's FIRST key
+  (`cal`, not `cal2`; `month`, `wk` likewise) and on any own layer's `u:` box —
+  design data like `hidden` (one undo step, saved, carried by mirror, bleed
+  adaptation and every box edit — `keepFlags` in `editor/geometry.js` — and
+  by a type change; a preset card / layout file / scan accept replaces the
+  built-in boxes and with them their padlocks, the own layers it keeps
+  keep theirs). `isLocked(design, key)` (`model/elements.js`) takes an
+  element or any of its box keys. On the stage a locked element does not
+  exist for the pointer: `hitTest` falls through it (the click selects what
+  lies under it), a press inside it while it is selected from Vrstvy does not
+  move it, the resize handles are hidden (the frame stays, `.locked`, tag
+  „… · zamčeno“), no arrow-key nudge, no Delete key (`ui/editor/keys.js`);
+  „Propojit prvky“ never takes it along (`linkKeysFor(design, page, key)` — the
+  stage resize and the typed Š / V of `controls/position.js`); it stays a snap
+  target. A locked Kalendárium locks its parts on the stage too: no band or
+  part is reached by a press, the part bars of `parts-overlay.js` are not
+  drawn (the stage hands it no selection), the band's arrow keys do nothing;
+  its parts are still selected in Vrstvy and their panels work. Vrstvy: every
+  row but Pozadí has the padlock `[data-layer-lock="<key>"]` (`.cal-lock`,
+  shown on hover / focus / the selected row and always while locked; the row
+  gets `.locked`); a locked row is still selectable and its panel (typed X /
+  Y / Š / V included) works. Explicit actions ignore it: the panel, a preset,
+  a layout file, a scan, the MCP tools. A duplicated layer starts unlocked.
+  Mirrors: `normalizeBox` (only `true`, never on a second frame),
+  `CalendarDesignRules::box`, the MCP boxes patch (`model.mjs` `mergeBoxes`)
+  and the `set_calendar_layout` docblock. e2e: `editor-layers` K29,
+  `user-layers` (an own layer).
 - **Layout operations**: Fotka vlevo ↔ vpravo mirrors the boxes (the layers
   follow the composition); a type change (`rebaseLayoutForType`) and a preset
   card over a scanned layout KEEP them (`carryLayers` — they are not part of a

@@ -267,14 +267,19 @@ export function mirrorLayout(layout, page) {
 }
 
 /**
- * Type change (§E.8): positions reset to the default of the new type, styles kept. Own layers
- * (model/layers.js) keep their boxes and places in the stack — they are not part of a preset.
+ * Type change (§E.8): positions reset to the default of the new type, styles kept; the eyes and
+ * padlocks (K29) of the elements stay. Own layers (model/layers.js) keep their boxes and places in
+ * the stack — they are not part of a preset.
  */
 export function rebaseLayoutForType(layout, newType, page, bleedMm) {
     const preset = newType === 'fortnight' ? 'twoSided' : 'photoLeft';
     const boxes = defaultBoxes(preset, page, bleedMm);
     for (const key of HIDEABLE_BOXES) {
         if (layout.boxes[key] && layout.boxes[key].hidden && boxes[key]) boxes[key].hidden = true;
+    }
+    // the padlocks (K29) stay where they were — the new positions are an explicit action, not a drag
+    for (const [key, box] of Object.entries(layout.boxes)) {
+        if (box && box.locked && boxes[key]) boxes[key].locked = true;
     }
     const kept = clone(layout.styles);
     const styles = applyPresetStyles(kept, preset);

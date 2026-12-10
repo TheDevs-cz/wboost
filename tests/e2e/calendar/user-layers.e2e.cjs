@@ -39,7 +39,7 @@ function stripPng(w = 160, hgt = 40) {
 
 module.exports = {
     name: 'user-layers',
-    checks: ['K20'],
+    checks: ['K20', 'K29'],
     async run({ browser, page, h, check }) {
         const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wboost-cal-layers-'));
         const pngFile = path.join(tmp, 'partneri.png');
@@ -199,6 +199,48 @@ module.exports = {
             await page.click(`[data-layer-eye="${line}"]`);
             assert.equal((await boxOf(line)).hidden, undefined);
             assert.equal(await stage(`[data-layer="${line.slice(2)}"]`), 1);
+        });
+
+        await check('K29 the padlock of an own layer: click-through on the stage, no handles, no nudge, no Delete key; its panel still moves it; one undo step', async () => {
+            const box = await boxOf(rounded);
+            await page.click(`[data-layer-lock="${rounded}"]`);
+            assert.equal((await boxOf(rounded)).locked, true);
+            assert.equal(await page.$eval(`[data-layer="${rounded}"]`, (el) => el.closest('.cal-elr').classList.contains('locked')), true);
+            await page.click('.cal-cv', { offset: { x: 2, y: 2 } }).catch(() => null);
+            await e.clickMm(page, h, e.centre(box));
+            assert.notEqual(await selected(), rounded, 'a click falls through the locked layer');
+            await page.click(`[data-layer="${rounded}"]`);
+            assert.equal(await selected(), rounded, 'Vrstvy still selects it');
+            assert.equal(await e.visibleHandles(page), 0, 'no handles');
+            await page.keyboard.press('ArrowRight');
+            await page.keyboard.press('Delete');
+            await h.sleep(60);
+            assert.ok(await itemOf(rounded), 'the Delete key leaves it');
+            h.expectBox(await boxOf(rounded), box, 0.01, 'no nudge');
+            const from = e.centre(box);
+            const others = JSON.stringify((await layout()).boxes);
+            await h.dragMm(page, from, { x: from.x + 8, y: from.y + 4 });
+            h.expectBox(await boxOf(rounded), box, 0.01, 'no drag');
+            // the press went to what lies under the layer (Figma) — put that back
+            if (JSON.stringify((await layout()).boxes) !== others) await undo();
+            await page.click(`[data-layer="${rounded}"]`).catch(() => null);
+            if ((await selected()) !== rounded) await page.click(`[data-layer="${rounded}"]`);
+            await page.$eval(`[data-props="${rounded}"] [data-field="x"]`, (el) => {
+                el.focus();
+                el.select();
+            });
+            await page.keyboard.type(String(box.x + 5));
+            await page.keyboard.press('Enter');
+            await h.sleep(60);
+            h.expectBox(await boxOf(rounded), { ...box, x: box.x + 5 }, 0.01, 'the typed X moves it');
+            assert.equal((await boxOf(rounded)).locked, true, 'still locked');
+            await undo();
+            await page.click(`[data-layer-lock="${rounded}"]`);
+            assert.equal((await boxOf(rounded)).locked, undefined, 'unlocked');
+            await undo();
+            assert.equal((await boxOf(rounded)).locked, true, 'undo locks it again');
+            await redo();
+            assert.equal((await boxOf(rounded)).locked, undefined);
         });
 
         let copy = null;

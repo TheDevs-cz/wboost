@@ -1,7 +1,7 @@
 // Pure box geometry of the editor (architecture §E.1, §E.4).
 
 import { K, roundMm } from '../model/defaults.js';
-import { boxKeysOf, isElementVisible } from '../model/elements.js';
+import { boxKeysOf, isElementVisible, isLocked } from '../model/elements.js';
 
 export const HANDLES = Object.freeze(['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']);
 
@@ -10,7 +10,12 @@ export function pageBounds(page, bleedMm) {
     return { x0: 0 - B, y0: 0 - B, x1: page.width + B, y1: page.height + B };
 }
 
-const keepFlags = (box, out) => (box.hidden ? { ...out, hidden: true } : out);
+// the eye (`hidden`) and the padlock (`locked`, K29) travel with the box through every edit
+function keepFlags(box, out) {
+    if (box.hidden) out.hidden = true;
+    if (box.locked) out.locked = true;
+    return out;
+}
 
 /** Rounds the four edges to the grid, so a fixed edge stays exactly where it was. */
 export function roundBox(box) {
@@ -83,7 +88,8 @@ export function containsPoint(box, pt) {
 
 /**
  * Topmost visible element under a trim-relative point: `{ el, frame? }`, `{ el: 'bg' }` on the bare
- * page (bleed included), `null` outside.
+ * page (bleed included), `null` outside. A locked element (K29) is never hit — the point falls
+ * through to what lies under it.
  */
 export function hitTest(pt, design, selection, page = null) {
     const layout = design.layout;
@@ -91,7 +97,7 @@ export function hitTest(pt, design, selection, page = null) {
     for (const el of layout.order) {
         // with the page on the stage (K20 P2): only what that page draws — own layers within their
         // page set; on the cover, back and special pages no built-in element
-        if (!isElementVisible(design, el, page)) continue;
+        if (!isElementVisible(design, el, page) || isLocked(design, el)) continue;
         const keys = boxKeysOf(el, design);
         for (let i = 0; i < keys.length; i++) {
             const box = layout.boxes[keys[i]];

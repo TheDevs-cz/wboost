@@ -27,6 +27,9 @@ export default async function (t, load) {
         // larger than the page: shrunk to the bounds
         boxNear(assert, G.clampMove({ x: 3, y: 3, w: 9999, h: 9999 }, bounds), { x: -5, y: -5, w: W + 10, h: H + 10 });
         assert.equal(G.clampMove({ x: 1, y: 1, w: 2, h: 2, hidden: true }, bounds).hidden, true);
+        assert.equal(G.clampMove({ x: 1, y: 1, w: 2, h: 2, locked: true }, bounds).locked, true, 'the padlock travels (K29)');
+        assert.equal(G.roundBox({ x: 1.04, y: 1, w: 2, h: 2, locked: true }).locked, true);
+        assert.equal(G.clampResize({ x: 1, y: 1, w: 2, h: 2, locked: true }, bounds).locked, true);
     });
 
     t.test('clampResize stops each edge individually', () => {
@@ -153,6 +156,15 @@ export default async function (t, load) {
         const noMonth = copy(fort.design);
         noMonth.layout.boxes.month.hidden = true;
         assert.deepEqual(G.hitTest({ x: 290, y: 20 }, noMonth, null), { el: 'head' }, 'the eye hides both frames');
+        // K29: a locked element is never hit — the click falls through to what lies under it
+        const locked = copy(d);
+        locked.layout.boxes.logo.locked = true;
+        assert.deepEqual(G.hitTest({ x: 180, y: 40 }, locked, null), { el: 'photo' }, 'the locked logo is click-through');
+        locked.layout.boxes.photo.locked = true;
+        assert.deepEqual(G.hitTest({ x: 180, y: 40 }, locked, null), { el: 'bg' }, 'and the locked photo under it too');
+        const fortLocked = copy(fort.design);
+        fortLocked.layout.boxes.cal.locked = true;
+        assert.equal(G.hitTest({ x: 270, y: 80 }, fortLocked, null).el !== 'cal', true, 'the lock of the first frame locks the second one');
         assert.equal(G.containsPoint({ x: 0, y: 0, w: 2, h: 2 }, { x: 2, y: 2 }), true);
         assert.equal(G.containsPoint({ x: 0, y: 0, w: 2, h: 2 }, { x: 2.1, y: 2 }), false);
     });

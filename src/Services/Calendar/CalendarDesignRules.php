@@ -373,7 +373,7 @@ readonly final class CalendarDesignRules
         $raw = get_object_vars($box);
 
         foreach (array_keys($raw) as $field) {
-            if (!in_array($field, ['x', 'y', 'w', 'h', 'hidden'], true)) {
+            if (!in_array($field, ['x', 'y', 'w', 'h', 'hidden', 'locked'], true)) {
                 throw self::invalid('layout.boxes.' . $key);
             }
         }
@@ -390,6 +390,13 @@ readonly final class CalendarDesignRules
 
         if (array_key_exists('hidden', $raw) && ($raw['hidden'] !== true || !$hideable)) {
             throw self::invalid(sprintf('layout.boxes.%s.hidden', $key));
+        }
+
+        // the padlock (K29): every element and own layer, on its first frame only
+        $secondFrame = $key === 'cal2' || in_array($key, self::SECOND_FRAME_BOX_KEYS, true);
+
+        if (array_key_exists('locked', $raw) && ($raw['locked'] !== true || $secondFrame)) {
+            throw self::invalid(sprintf('layout.boxes.%s.locked', $key));
         }
     }
 

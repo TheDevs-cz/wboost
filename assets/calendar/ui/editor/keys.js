@@ -9,6 +9,8 @@
 //   Ctrl/⌘+Z          undo;  Ctrl/⌘+Shift+Z and Ctrl/⌘+Y  redo
 //   Delete, Backspace  deletes the selected OWN layer (K20; one undo step, so no confirm); built-in
 //                     elements are never deleted
+//   a LOCKED element (K29, `isLocked`) is neither nudged nor deleted here — nor are the band edges
+//   of a locked Kalendárium moved; its panel still works
 // Everything is ignored while focus is in `input, select, textarea, [contenteditable]` or a dialog
 // is open — there the keys belong to the field or the dialog. Ctrl+S is NOT handled here: the
 // workspace controller owns it.
@@ -19,6 +21,7 @@ import { dragBandGrow } from '../../editor/parts.js';
 import { setStyle } from '../controls/bind.js';
 import { stagePageOf } from '../../editor/stage-page.js';
 import { selectedBoxKey } from './overlay.js';
+import { isLocked } from '../../model/elements.js';
 import { isLayerKey, layerIdOf, removeLayer } from '../../model/layers.js';
 
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -60,7 +63,7 @@ export function mountKeys(ctx) {
 
         if (key === 'Delete' || key === 'Backspace') {
             const selection = state.ui.selection;
-            if (!selection || !isLayerKey(selection.el)) return;
+            if (!selection || !isLayerKey(selection.el) || isLocked(design, selection.el)) return;
             event.preventDefault();
             store.change((layout) => removeLayer(layout, layerIdOf(selection.el)));
             ctx.toast('Vrstva smazána — Ctrl+Z ji vrátí');
@@ -70,6 +73,7 @@ export function mountKeys(ctx) {
         const arrow = ARROWS[key];
         if (!arrow) return;
         const selection = state.ui.selection;
+        if (selection && selection.el !== 'bg' && isLocked(design, selection.el)) return;
         if (selection && selection.el === 'cal' && selection.part === 'numBg') {
             if (!arrow[0]) return;
             const geometry = store.geometry(stagePageOf(state.doc, store.pages(), state.ui));

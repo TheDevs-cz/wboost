@@ -13,7 +13,8 @@
 // Behaviour: − / + move by 0.5 mm, typed values accept a decimal comma. Every change is one
 // `store.change` through `setField` (`editor/drag.js`): X / Y move the box (clamped to the outer
 // bleed edge, never touching other elements), Š / V move the right / bottom edge, stop at the bleed
-// edge and at the minimum size, and take the neighbours along when Propojit prvky is on. After a
+// edge and at the minimum size, and take the neighbours along when Propojit prvky is on (never a
+// locked one, K29 — the typed values of a locked element itself still work). After a
 // change the four fields show what the store really holds, so a corrected value is visible at once.
 //
 // Elements with one frame per week column on a 14-day calendar (Kalendárium, Měsíc, Číslo týdne):
@@ -22,7 +23,7 @@
 // on that change). The fields then show and edit that frame's box (`cal2`, `month2`, `wk2`).
 
 import { K, bleedOf } from '../../model/defaults.js';
-import { FRAME_LABELS, boxKeysOf, linkBoxKeys } from '../../model/elements.js';
+import { FRAME_LABELS, boxKeysOf, linkKeysFor } from '../../model/elements.js';
 import { setField } from '../../editor/drag.js';
 import { numberField, segmented } from '../dom.js';
 import { labelled, pair, section } from './panel.js';
@@ -74,7 +75,7 @@ export function positionSection(ctx, elementKey) {
                 const target = boxKey();
                 store.change((layout) => ({
                     ...layout,
-                    boxes: setField(layout.boxes, target, key, value, { page: d.page, bleedMm: bleedOf(d.print), visibleKeys: linkBoxKeys(d), link: d.linkElements }),
+                    boxes: setField(layout.boxes, target, key, value, { page: d.page, bleedMm: bleedOf(d.print), visibleKeys: linkKeysFor(d, null, target), link: d.linkElements }),
                 }));
                 // the store may have corrected the value (limits, minimum size): show what is stored
                 sync(true);

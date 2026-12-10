@@ -113,7 +113,7 @@ function clampStyles(styles, defaults) {
     return styles;
 }
 
-function normalizeBox(stored, fallback, hideable) {
+function normalizeBox(stored, fallback, hideable, lockable) {
     const b = isObject(stored) ? stored : {};
     const out = {
         x: finite(b.x, fallback.x),
@@ -122,6 +122,7 @@ function normalizeBox(stored, fallback, hideable) {
         h: Math.max(0.1, finite(b.h, fallback.h)),
     };
     if (hideable && b.hidden === true) out.hidden = true;
+    if (lockable && b.locked === true) out.locked = true;
     return out;
 }
 
@@ -139,7 +140,7 @@ const centreX = (box) => box.x + box.w / 2;
  *      (`cal` left of `cal2` by box centres → the left one); when that is `M`, the stored box
  *      becomes the SECOND frame and the element's stored `align` is flipped (start ↔ end), so the
  *      text that was already on the page stays exactly where it was
- *   4. `hidden` stays on the first key (it is the eye of the element)
+ *   4. `hidden` and `locked` stay on the first key (the eye and the padlock of the element)
  *
  * Returns `{ first, second, flipped }` in the page's coordinates.
  */
@@ -185,7 +186,8 @@ export function normalizeLayout(layout, type, page, env) {
     const boxes = {};
     for (const key of BOX_KEYS) {
         if (SECOND_FRAMES[key] && type !== 'fortnight') continue;
-        boxes[key] = normalizeBox(storedBoxes[key], fallbackBoxes[key] || fallbackBoxes.cal, HIDEABLE_BOXES.includes(key));
+        // the padlock (K29) of an element sits on its first key, like the eye
+        boxes[key] = normalizeBox(storedBoxes[key], fallbackBoxes[key] || fallbackBoxes.cal, HIDEABLE_BOXES.includes(key), !SECOND_FRAMES[key]);
     }
     // layouts from before the per-column Měsíc / Číslo týdne: derive the second frames
     const flipAlignOf = [];
@@ -194,8 +196,8 @@ export function normalizeLayout(layout, type, page, env) {
             const first = SECOND_FRAMES[second];
             if (isObject(storedBoxes[second]) || !isObject(storedBoxes[first])) continue;
             const derived = deriveSecondFrame(boxes[first], boxes, page);
-            const hidden = boxes[first].hidden === true;
-            boxes[first] = hidden ? { ...derived.first, hidden: true } : derived.first;
+            const flags = { ...(boxes[first].hidden === true ? { hidden: true } : {}), ...(boxes[first].locked === true ? { locked: true } : {}) };
+            boxes[first] = { ...derived.first, ...flags };
             boxes[second] = derived.second;
             if (derived.flipped) flipAlignOf.push(first);
         }

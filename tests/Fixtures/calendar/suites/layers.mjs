@@ -201,6 +201,30 @@ export default async function (t, load) {
         assert.equal(near.boxes.logo.x, 150);
     });
 
+    t.test('K29 a locked element: click-through, never a follower of Propojit prvky, still a snap target; a locked layer is still listed and drawn', async () => {
+        const { linkKeysFor, isLocked } = await load('model/elements.js');
+        const doc = await withLayers((layout) => L.addLayer(layout, 'frame', L.newLayer('rect'), { x: 100, y: 40, w: 50, h: 30 }));
+        const d = copy(doc.design);
+        d.layout.order = ['u:frame', ...d.layout.order.filter((k) => k !== 'u:frame')];
+        d.layout.boxes['u:frame'].locked = true;
+        d.layout.boxes.cal.locked = true;
+        assert.equal(isLocked(d, 'u:frame'), true);
+        assert.equal(isLocked(d, 'cal'), true);
+        assert.deepEqual(hitTest({ x: 120, y: 50 }, d, null), { el: 'photo' }, 'the locked layer on top lets the click through');
+        assert.ok(visibleBoxKeys(d).includes('u:frame') && visibleBoxKeys(d).includes('cal'), 'still snap targets');
+        assert.ok(!linkKeysFor(d, null, 'photo').includes('cal'), 'the locked Kalendárium is no follower');
+        assert.ok(linkKeysFor(d, null, 'cal').includes('cal'), 'the resized element itself stays in');
+        const session = Dg.beginDrag({ boxes: d.layout.boxes, key: 'photo', mode: 'e', page: d.page, bleedMm: bleedOf(d.print), visibleKeys: visibleBoxKeys(d), linkKeys: linkKeysFor(d, null, 'photo'), link: true });
+        const moved = Dg.dragTo(session, 10, 0, { snap: false });
+        assert.deepEqual(moved.boxes.cal, d.layout.boxes.cal, 'the photo grows, the locked Kalendárium stays');
+        assert.equal(moved.boxes.cal.locked, true);
+        const svg = renderPage({ ...doc, design: d }, weekPages(buildPages(doc))[0], opts());
+        assert.ok(svg.includes('data-layer="frame"'), 'a lock changes nothing in print');
+        // a duplicate starts unlocked
+        const dup = L.duplicateLayer(d.layout, 'frame', 'copy', pageBounds(d.page, bleedOf(d.print)));
+        assert.equal(dup.boxes['u:copy'].locked, undefined);
+    });
+
     t.test('operations: add on top, duplicate right above (shifted, inside the page), remove, labels numbered bottom first', async () => {
         const doc = await makeDoc(load);
         let l = { ...doc.design.layout, layers: {} };

@@ -154,6 +154,28 @@ final class CalendarDesignRulesTest extends TestCase
     }
 
     /**
+     * The padlock of step 3 (K29): any element, on its first frame.
+     */
+    public function testLockedBoxesAreAccepted(): void
+    {
+        /** @var array<string, mixed> $layout */
+        $layout = json_decode(TestDataFixture::CALENDAR_LAYOUT_JSON, true, 64, JSON_THROW_ON_ERROR);
+        $box = ['x' => 0, 'y' => 0, 'w' => 10, 'h' => 10];
+        $layout['boxes'] = [
+            'photo' => [...$box, 'locked' => true],
+            'cal' => [...$box, 'locked' => true],
+            'cal2' => $box,
+            'head' => [...$box, 'locked' => true],
+            'month' => [...$box, 'hidden' => true, 'locked' => true],
+            'month2' => $box,
+        ];
+
+        $locked = json_decode(json_encode($layout, JSON_THROW_ON_ERROR));
+
+        self::assertSame($locked, (new CalendarDesignRules())->layout($locked));
+    }
+
+    /**
      * @param array<string, mixed> $change replaces top-level keys of the fixture layout
      */
     #[DataProvider('provideInvalidLayouts')]
@@ -192,6 +214,10 @@ final class CalendarDesignRulesTest extends TestCase
         yield 'second week-number frame without cal2' => [['boxes' => ['wk' => $box, 'wk2' => $box]]];
         yield 'hidden on the second month frame' => [['boxes' => ['cal2' => $box, 'month2' => [...$box, 'hidden' => true]]]];
         yield 'hidden on the second week-number frame' => [['boxes' => ['cal2' => $box, 'wk2' => [...$box, 'hidden' => true]]]];
+        yield 'locked false' => [['boxes' => ['photo' => [...$box, 'locked' => false]]]];
+        yield 'locked as text' => [['boxes' => ['photo' => [...$box, 'locked' => 'yes']]]];
+        yield 'locked on the second Kalendárium frame' => [['boxes' => ['cal' => $box, 'cal2' => [...$box, 'locked' => true]]]];
+        yield 'locked on the second month frame' => [['boxes' => ['cal2' => $box, 'month2' => [...$box, 'locked' => true]]]];
         yield 'order a map' => [['order' => ['a' => 'photo']]];
         yield 'order unknown element' => [['order' => ['photo', 'cal2']]];
         yield 'order with bg' => [['order' => ['photo', 'bg']]];

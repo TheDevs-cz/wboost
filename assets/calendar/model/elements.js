@@ -87,6 +87,18 @@ export function elementOfBox(boxKey) {
     return SECOND_FRAMES[boxKey] || boxKey;
 }
 
+/**
+ * Is the element locked (K29, `boxes[<first key>].locked` — every built-in element and own layer;
+ * a second frame follows its first)? Locked = the stage ignores it (click-through, no handles, no
+ * drag / nudge / Delete key, never a follower of „Propojit prvky“, still a snap target); Vrstvy and
+ * the properties panel still work. Takes an element key or any box key.
+ */
+export function isLocked(design, key) {
+    const boxes = (design.layout && design.layout.boxes) || {};
+    const box = boxes[elementOfBox(key)];
+    return Boolean(box && box.locked);
+}
+
 /** 0 for a first (or only) frame, 1 for a second frame. */
 export function frameOfBox(boxKey) {
     return SECOND_FRAMES[boxKey] ? 1 : 0;
@@ -158,6 +170,15 @@ export function linkBoxKeys(design, page = null) {
         if (SECOND_FRAMES[k] && design.type !== 'fortnight') return false;
         return isElementVisible(design, elementOfBox(k));
     });
+}
+
+/**
+ * The boxes „Propojit prvky“ may take along when `key` is resized: `linkBoxKeys` without the locked
+ * elements (K29 — a locked element is never a follower); the resized element's own frames stay.
+ */
+export function linkKeysFor(design, page, key) {
+    const own = elementOfBox(key);
+    return linkBoxKeys(design, page).filter((k) => elementOfBox(k) === own || !isLocked(design, k));
 }
 
 export function availableParts(design) {

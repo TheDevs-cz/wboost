@@ -66,7 +66,7 @@ readonly final class SetCalendarLayoutTool
      *    one, switching photoLeft ↔ photoRight MIRRORS the current layout and
      *    keeps its styling. reset: true instead throws the current layout away
      *    and applies the preset's untouched default.
-     * 2. boxes — {"<element>": {x?, y?, w?, h?, hidden?}}: only the fields to
+     * 2. boxes — {"<element>": {x?, y?, w?, h?, hidden?, locked?}}: only the fields to
      *    change. Millimetres from the TOP-LEFT TRIM CORNER of the page (x →
      *    right, y → down), 0.1 mm steps; the page is 310 × 145 mm unless
      *    get_calendar page says otherwise. A box may reach into the bleed
@@ -79,6 +79,10 @@ readonly final class SetCalendarLayoutTool
      *    element and takes no hidden flag (hiding month / wk hides both).
      *    hidden: true / false works on logo, month, wk, qr only; the caption is hidden by the feature switch captions and
      *    wk / qr also need their feature (weekNumbers, qr) switched on.
+     *    locked: true / false — the designer's padlock in step 3 (any element
+     *    or own layer, on its first frame): the editor's canvas then ignores
+     *    it (no click, drag or resize). Nothing changes in print, and these
+     *    tools still place it; keep a lock the designer set.
      *    Out-of-range values are brought into range and reported in notes.
      * 3. order — the stacking order: every key of layout.order exactly once
      *    (own layers included, as "u:<id>"), TOP layer first (default qr,
@@ -206,7 +210,7 @@ readonly final class SetCalendarLayoutTool
      * @param string $calendarId UUID of the calendar (list_calendars calendars[].id).
      * @param null|string $preset "photoLeft" | "photoRight" (7 days) or "twoSided" (14 days). Omit to keep the layout the calendar has.
      * @param null|bool $reset With preset: true = replace the current layout by the preset's untouched default (all styling lost).
-     * @param null|array<array-key, mixed> $boxes {"<element>": {x?, y?, w?, h?, hidden?}} in mm from the top-left trim corner.
+     * @param null|array<array-key, mixed> $boxes {"<element>": {x?, y?, w?, h?, hidden?, locked?}} in mm from the top-left trim corner.
      * @param null|list<string> $order Every element key once, top layer first.
      * @param null|array<array-key, mixed> $styles Partial copy of layout.styles — nested objects merge, scalars and lists replace.
      * @param null|array<array-key, mixed> $layers Own layers {"<id>": {kind, …} | null}: a new id adds, an existing id changes, null removes.
