@@ -3403,6 +3403,10 @@
             "iconGrid": "4",
             "iconCellW": null,
             "iconCells": {},
+            "iconGap": 1.2,
+            "iconPack": false,
+            "iconValign": "middle",
+            "iconFit": "fixed",
             "placeLabels": false,
             "emptyIconSlot": true
            },
@@ -3900,6 +3904,10 @@
         "iconGrid": "4",
         "iconCellW": null,
         "iconCells": {},
+        "iconGap": 1.2,
+        "iconPack": false,
+        "iconValign": "middle",
+        "iconFit": "fixed",
         "placeLabels": false,
         "emptyIconSlot": true
        },

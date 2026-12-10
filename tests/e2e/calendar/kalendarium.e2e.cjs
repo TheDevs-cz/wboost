@@ -38,7 +38,11 @@ module.exports = {
             const now = await e.selection(page, h);
             if (!now || now.el !== 'cal') await e.selectLayer(page, h, 'cal');
             // a click on the row of the selected part would deselect it
-            if (!now || now.el !== 'cal' || now.part !== part) await page.click(`[data-part-row="${part}"]`);
+            if (!now || now.el !== 'cal' || now.part !== part) {
+                // into the middle first: at 390 px a row scrolled just into view sits under the sticky top bar
+                await page.$eval(`[data-part-row="${part}"]`, (el) => el.scrollIntoView({ block: 'center' }));
+                await page.click(`[data-part-row="${part}"]`);
+            }
             await page.waitForSelector(`[data-kal-panel="${part}"]`, { timeout: 5000 });
         }
 
@@ -803,7 +807,7 @@ module.exports = {
             await e.restore(page, h, week.design);
             await selectPart('icon');
             assert.equal(await title(), 'Ikony');
-            assert.deepEqual(await page.$$eval('.cal-props-kal .cal-psec > .lbl', (n) => n.map((x) => x.textContent)), ['Rozvržení ikon v řádku', 'Buňka', 'Velikost ikon (výchozí)', 'Ikony v řádku']);
+            assert.deepEqual(await page.$$eval('.cal-props-kal .cal-psec > .lbl', (n) => n.map((x) => x.textContent)), ['Rozvržení ikon v řádku', 'Buňka', 'Velikost ikon (výchozí)', 'Mezera mezi ikonami', 'Šířka buňky', 'Svislé zarovnání', 'Šířka zóny', 'Posun', 'Ikony v řádku']);
             const order = () => page.$$eval('[data-icon-order]', (n) => n.map((x) => x.dataset.iconOrder));
             assert.deepEqual(await order(), ['waste', 'moon']);
             assert.equal(await shown(prop('cal.emptyIconSlot')), false, 'the empty-slot switch only when no icon category is active');
@@ -848,7 +852,9 @@ module.exports = {
             e.assertRect(chrome, await e.svgRectOf(page, cells[3]), 'dashed cell 4');
             await h.shot(page, 'kal-08-ikony-2x2');
 
-            // reorder with the real mouse: Akce above Odpady
+            // reorder with the real mouse: Akce above Odpady (the list sits below the K25 sections — into view first)
+            await page.$eval('[data-icon-order="ev"]', (el) => el.scrollIntoView({ block: 'center' }));
+            await h.sleep(100);
             const from = await centreOf('[data-icon-order="ev"] .cal-grip');
             const to = await page.$eval('[data-icon-order="waste"]', (el) => {
                 const r = el.getBoundingClientRect();
@@ -992,7 +998,92 @@ module.exports = {
             await undo();
             assert.equal((await styles()).cal.iconCellW, null, 'one undo');
             await dragBy('[data-iconcell-bar="start"]', 300, 0);
-            assert.equal((await styles()).cal.iconCellW, 2, 'stops at the minimum cell width');
+            assert.equal((await styles()).cal.iconCellW, null, 'dragged under icon size + gap: automatic again (K25)');
+        });
+
+        await check('K25 Ikony: Mezera, Šířka buňky, Šířka zóny, Kompaktně, Svislé zarovnání, Posun — drawn on the page, one undo step each, saved', async () => {
+            await e.restore(page, h, week.design);
+            await selectPart('icon');
+            const rowOf = async (date) => (await geometry()).frames[0].rows.find((r) => r.date === date);
+            const bins = async (date) => (await rowOf(date)).items.filter((i) => i.type === 'icon' && i.ref.category === 'waste').map((i) => i.box);
+            const zone = async () => (await geometry()).frames[0].iconZone;
+
+            // Mezera: 3 mm icons 0.4 mm apart
+            await type(prop('cal.iconSize'), '3');
+            await type(prop('cal.iconGap'), '0,4');
+            assert.equal((await styles()).cal.iconGap, 0.4);
+            let b = await bins(days[0]);
+            assert.ok(near(Math.abs(b[1].x - b[0].x) - 3, 0.4, 0.02), `bins 0.4 mm apart: ${JSON.stringify(b)}`);
+            assert.ok(near((await zone()).cellW, 3.4, 0.01));
+            await undo();
+            assert.equal((await styles()).cal.iconGap, 1.2, 'one undo step');
+            await redo();
+
+            // Šířka buňky: own width, empty = automatic, under size + gap = automatic
+            assert.equal(await page.$eval(prop('cal.iconCellW'), (el) => `${el.value}|${el.placeholder}`), '|auto');
+            await type(prop('cal.iconCellW'), '6');
+            assert.equal((await styles()).cal.iconCellW, 6);
+            assert.ok(near((await zone()).cellW, 6, 0.01));
+            assert.equal(await page.evaluate(() => [...document.querySelectorAll('.cal-props-kal .cal-note')].some((n) => n.offsetParent && /Vlastní šířka buňky/.test(n.textContent))), true, 'the note says the own width beats the gap');
+            await type(prop('cal.iconCellW'), '');
+            assert.equal((await styles()).cal.iconCellW, null);
+            await type(prop('cal.iconCellW'), '3');
+            assert.equal((await styles()).cal.iconCellW, null, 'narrower than 3 + 0.4: automatic');
+
+            // Šířka zóny: only the cells the fullest day of the page needs
+            const full = (await geometry()).frames[0];
+            const most = Math.max(...full.rows.map((r) => r.iconsTotal));
+            await click(`${prop('cal.iconFit')} [data-value="content"]`);
+            assert.equal((await styles()).cal.iconFit, 'content');
+            const fit = (await geometry()).frames[0];
+            assert.equal(fit.iconZone.cols, most, `${most} cells`);
+            assert.ok(near(full.textColumn.x - fit.textColumn.x, (4 - most) * 3.4, 0.02), 'the text column takes the room back');
+            assert.equal(await page.$$eval('[data-iconcell]', (n) => n.length), 7 * most, 'dashed cells only where icons can go');
+            await click(`${prop('cal.iconFit')} [data-value="fixed"]`);
+
+            // Kompaktně: only for the two-row grids
+            assert.equal(await shown(prop('cal.iconPack')), false, 'not offered for 4 in a line');
+            await click(`${prop('cal.iconGrid')} [data-value="2x2"]`);
+            assert.equal(await shown(prop('cal.iconPack')), true);
+            let cells = (await rowOf(days[0])).iconCells;
+            assert.ok(cells[2].y - cells[0].y > 5, 'unpacked: the cell rows split the row');
+            await toggle(prop('cal.iconPack'));
+            assert.equal((await styles()).cal.iconPack, true);
+            cells = (await rowOf(days[0])).iconCells;
+            assert.ok(near(cells[0].h, 3 * 1.15 + 0.4, 0.02) && near(cells[2].y - cells[0].y, 3 * 1.15 + 0.4, 0.02), `packed rows: ${JSON.stringify(cells)}`);
+
+            // Svislé zarovnání: the block at the top of the row
+            const row = await rowOf(days[0]);
+            await click(`${prop('cal.iconValign')} [data-value="top"]`);
+            assert.equal((await styles()).cal.iconValign, 'top');
+            b = await bins(days[0]);
+            assert.ok(near(b[0].y, row.y + 0.6 + 0.15, 0.02), `the first bin at the top: ${b[0].y} vs row ${row.y}`);
+            await page.evaluate(() => document.querySelector('.cal-cv').scrollIntoView({ block: 'center' }));
+            await h.shot(page, 'kal-k25-ikony-packed-top');
+            await click(`${prop('cal.iconValign')} [data-value="bottom"]`);
+            b = await bins(days[0]);
+            const last = (await rowOf(days[0])).iconCells[1];
+            assert.ok(b[0].y > row.y + row.h / 2 - 3, 'at the bottom');
+            assert.ok(last.y + last.h <= row.y + row.h - 0.6 + 0.01, 'the block stays in its row');
+
+            // Posun: everything in the zone, X / Y fields + Vrátit na původní místo
+            const before = await bins(days[0]);
+            await type('[data-icon-offset="x"]', '1,5');
+            await type('[data-icon-offset="y"]', '-1');
+            assert.deepEqual((await styles()).offsets.icon, { x: 1.5, y: -1 });
+            b = await bins(days[0]);
+            assert.ok(near(b[0].x - before[0].x, 1.5, 0.01) && near(b[0].y - before[0].y, -1, 0.01), 'the bins moved');
+            assert.equal(await shown('[data-cal-action="icon-offset-reset"]'), true);
+            await h.save(page);
+            await h.reload(page);
+            const kept = (await styles()).cal;
+            assert.deepEqual([kept.iconGap, kept.iconGrid, kept.iconPack, kept.iconValign, kept.iconFit], [0.4, '2x2', true, 'bottom', 'fixed'], 'saved');
+            assert.deepEqual((await styles()).offsets.icon, { x: 1.5, y: -1 });
+            await selectPart('icon');
+            assert.equal(await page.$eval('[data-icon-offset="x"] input, input[data-icon-offset="x"]', (el) => el.value), '1,5');
+            await click('[data-cal-action="icon-offset-reset"]');
+            assert.equal((await styles()).offsets.icon, undefined, 'back to the original place');
+            assert.equal(await shown('[data-cal-action="icon-offset-reset"]'), false);
         });
 
         await check('Ikony: custom icons with return-to-default (moon phase, waste kind, time), seasons four or one', async () => {
@@ -1070,6 +1161,7 @@ module.exports = {
             // K19: the icon order lives only in Kalendárium › Ikony — here just a pointer that opens it
             assert.equal(await page.$('.cal-props-kal [data-icon-order]'), null, 'no icon order list in Fáze měsíce');
             assert.equal(await shown('[data-cal-action="icon-order-open"]'), true, 'the moon shares the row with other icons → the pointer shows');
+            assert.equal(await page.$eval('[data-cal-action="icon-order-open"]', (el) => el.parentElement.textContent), 'Fáze měsíce se řadí do mřížky ikon — rozložení a pořadí v Kalendárium › Ikony.', 'K25: the moon takes a cell of the icon grid');
             await click('[data-cal-action="icon-order-open"]');
             assert.equal(await panel(), 'icon', 'the pointer opens Kalendárium › Ikony');
             assert.equal(await shown('[data-icon-order="moon"]'), true, 'the order list there holds the moon');

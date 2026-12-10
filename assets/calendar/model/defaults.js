@@ -82,6 +82,8 @@ export const LIMITS = Object.freeze({
     lineWidth: { min: 0.1, max: 5, step: 0.1 },
     iconSize: { min: 1.5, max: 12, step: 0.5 },
     iconCellSize: { min: 1, max: 30, step: 0.5 },
+    // „Mezera“ between icons of the icon zone (K25; default K.ICON_GAP)
+    iconGap: { min: 0, max: 10, step: 0.1 },
     moonSize: { min: 1.5, max: 9, step: 0.1 },
     photoBorder: { min: 0.1, max: 10, step: 0.1 },
     shadowOffset: { min: -10, max: 10, step: 0.5 },

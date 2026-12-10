@@ -504,6 +504,133 @@ export default async function (t, load) {
         assert.equal(P.resizeIconCell(g.frames[0].iconZone.cellW, g.frames[0].iconZone.cols, 4), 11);
     });
 
+    t.test('icon zone K25 — Mezera: the gap sets the cell width and the space between icons; gap 0 = icons touch', async () => {
+        for (const gap of [0, 0.4, 3]) {
+            const doc = await makeDoc(load, { features: { waste: true, moon: false }, content: wasteContent(3), styles: (l) => { l.styles.cal.iconSize = 3; l.styles.cal.iconGap = gap; } });
+            const g = geo(doc, '2027-01-22');
+            const row = rowOf(g, '2027-01-22');
+            near(assert, g.frames[0].iconZone.cellW, 3 + gap, `cell = size + gap ${gap}`, 1e-9);
+            const icons = row.items.filter((i) => i.type === 'icon').sort((a, b) => a.box.x - b.box.x);
+            assert.equal(icons.length, 3);
+            for (const icon of icons) near(assert, icon.box.w, 3, `icon keeps its size at gap ${gap}`, 1e-9);
+            for (let i = 1; i < icons.length; i++) near(assert, icons[i].box.x - (icons[i - 1].box.x + icons[i - 1].box.w), gap, `gap ${gap} between icons`, 1e-9);
+            near(assert, g.frames[0].iconZone.w, 4 * (3 + gap), 'four cells', 1e-9);
+        }
+        // an own cell width wider than size + gap still holds the icons apart
+        const wide = await makeDoc(load, { features: { waste: true, moon: false }, content: wasteContent(2), styles: (l) => { l.styles.cal.iconSize = 3; l.styles.cal.iconGap = 0.4; l.styles.cal.iconCellW = 6; } });
+        assert.equal(geo(wide, '2027-01-22').frames[0].iconZone.cellW, 6);
+        // the stage bars: dragged down to size + gap the own width goes back to automatic
+        assert.equal(P.resizeIconCell(6, 4, -8, 3.4), 4);
+        assert.equal(P.resizeIconCell(6, 4, -10.4, 3.4), null);
+        assert.equal(P.resizeIconCell(6, 4, -20, 3.4), null);
+    });
+
+    t.test('icon zone K25 — Kompaktně + Svislé zarovnání: 2 + 2 cell rows as tall as the icons, the block at the top / middle / bottom', async () => {
+        const rows = {};
+        for (const valign of ['top', 'middle', 'bottom']) {
+            const doc = await makeDoc(load, { features: { waste: true, moon: false }, content: wasteContent(4), styles: (l) => { l.styles.cal.iconGrid = '2x2'; l.styles.cal.iconSize = 3; l.styles.cal.iconPack = true; l.styles.cal.iconValign = valign; } });
+            const g = geo(doc, '2027-01-22');
+            const row = rowOf(g, '2027-01-22');
+            const line = 3 * 1.15 + 1.2;
+            const cells = row.iconCells;
+            near(assert, cells[0].h, line, 'cell row = icon + gap', 1e-9);
+            near(assert, cells[2].y - cells[0].y, line, 'second row right below', 1e-9);
+            const block = { top: row.y + 0.6, bottom: row.y + 0.6 + 2 * line };
+            const Hc = row.h - 1.2;
+            const shift = valign === 'top' ? 0 : valign === 'bottom' ? Hc - 2 * line : (Hc - 2 * line) / 2;
+            near(assert, cells[0].y, block.top + shift, `${valign}: block placed`, 1e-9);
+            const icons = row.items.filter((i) => i.type === 'icon');
+            assert.equal(icons.length, 4);
+            for (const icon of icons) near(assert, icon.box.w, 3, 'icons keep their size', 1e-9);
+            // between the two icon rows: exactly the gap
+            near(assert, icons[2].box.y - (icons[0].box.y + icons[0].box.h), 1.2, `${valign}: rows 1.2 mm apart`, 1e-9);
+            near(assert, icons[1].box.y, icons[0].box.y, 'a row of icons on one line', 1e-9);
+            rows[valign] = icons[0].box.y - row.y;
+        }
+        assert.ok(rows.top < rows.middle && rows.middle < rows.bottom);
+        near(assert, rows.top, 0.6 + 0.15, 'top: as close to the row top as an icon gets', 1e-9);
+    });
+
+    t.test('icon zone K25 — Svislé zarovnání without packing: bins at the top of their cells, the moon follows them (D5)', async () => {
+        const make = (o) => makeDoc(load, { features: { waste: true, moon: true }, content: wasteContent(2), styles: (l) => { Object.assign(l.styles.cal, o.cal || {}); Object.assign(l.styles.moon, o.moon || {}); } });
+        const pick = (g) => {
+            const row = rowOf(g, '2027-01-22'); // full moon
+            return { row, bins: itemsOf(row, 'waste'), moon: itemsOf(row, 'moon')[0] };
+        };
+        const top = pick(geo(await make({ cal: { iconValign: 'top' } }), '2027-01-22'));
+        for (const bin of top.bins) near(assert, bin.box.y, top.row.y + 0.6 + 0.15, 'bin at the cell top', 1e-9);
+        const binLine = top.bins[0].box.y + top.bins[0].box.h / 2;
+        near(assert, top.moon.box.y + top.moon.box.h / 2, binLine, 'the moon centred on the bins’ line', 1e-9);
+        const fine = pick(geo(await make({ cal: { iconValign: 'top' }, moon: { valign: 'top' } }), '2027-01-22'));
+        near(assert, fine.moon.box.y, fine.bins[0].box.y, 'moon.valign top: flush with the bin tops', 1e-9);
+        const bottom = pick(geo(await make({ cal: { iconValign: 'bottom' } }), '2027-01-22'));
+        for (const bin of bottom.bins) near(assert, bin.box.y + bin.box.h, bottom.row.y + bottom.row.h - 0.6 - 0.15, 'bin at the cell bottom', 1e-9);
+        // „Na střed“ unpacked is today's layout: moon.valign still moves the moon within its whole cell
+        const legacy = pick(geo(await make({ moon: { valign: 'top' } }), '2027-01-22'));
+        near(assert, legacy.moon.box.y, legacy.row.iconCells[2].y + 0.15, 'stored moon.valign top keeps its place', 1e-9);
+    });
+
+    t.test('icon zone K25 — the designers’ block: 14 days, 2 + 2, moon first, packed, top (moon + bin, two bins below)', async () => {
+        const doc = await makeDoc(load, {
+            type: 'fortnight',
+            features: { waste: true, moon: true },
+            content: wasteContent(3),
+            styles: (l) => {
+                Object.assign(l.styles.cal, { iconGrid: '2x2', iconSize: 3, iconCellW: 2, iconPack: true, iconValign: 'top' });
+                l.styles.moon.size = 2.5;
+                l.styles.icons.order = ['moon', 'waste'];
+            },
+        });
+        const g = geo(doc, '2027-01-22');
+        assert.deepEqual(g.frames.map((f) => f.rows.filter((r) => itemsOf(r, 'moon').length).length), [1, 1], 'a moon day in each week column (15 and 22 January)');
+        for (const f of g.frames) {
+            const row = f.rows.find((r) => itemsOf(r, 'moon').length);
+            const [moon, kom, bio, plast] = row.items.filter((i) => i.type === 'icon');
+            assert.deepEqual([moon.part, kom.ref.kindId, bio.ref.kindId, plast.ref.kindId], ['moon', 'kom', 'bio', 'plast']);
+            near(assert, kom.box.y, row.y + 0.75, 'block at the top of the cell', 1e-9);
+            near(assert, moon.box.y + moon.box.h / 2, kom.box.y + kom.box.h / 2, 'moon on the line of the first bin', 1e-9);
+            near(assert, bio.box.y - (kom.box.y + kom.box.h), 1.2, 'two bins right below, the gap apart', 1e-9);
+            near(assert, plast.box.y, bio.box.y, 'side by side', 1e-9);
+            const apart = Math.max(kom.box.x - (moon.box.x + moon.box.w), moon.box.x - (kom.box.x + kom.box.w));
+            near(assert, apart, 1.2 + (3 - 2.5) / 2, 'moon and bin the gap apart (the smaller moon centred in its cell)', 1e-9);
+            near(assert, bio.box.x, moon.box.x - (3 - 2.5) / 2, 'columns line up', 1e-9);
+        }
+        // the second frame mirrors the cells
+        const W = doc.design.page.width;
+        const [a, b] = g.frames.map((f) => f.rows[3].iconCells[0]);
+        near(assert, b.x, W - (a.x + a.w), 'cells mirror', 1e-6);
+        near(assert, b.y, a.y, 'at the same height', 1e-9);
+    });
+
+    t.test('icon zone K25 — Šířka zóny podle nejplnějšího dne: the zone keeps the cells the fullest day of the page needs', async () => {
+        // two kinds on Mondays only, nothing from 2027-02-01 on
+        const content = { wasteKinds: { kom: kind({ builtin: 'kom', name: 'kom', weekdays: [0], to: '2027-01-31' }), bio: kind({ builtin: 'bio', name: 'bio', weekdays: [0], to: '2027-01-31', pos: 1 }) } };
+        const fixed = await makeDoc(load, { features: { waste: true, moon: false }, content });
+        const fit = await makeDoc(load, { features: { waste: true, moon: false }, content, styles: (l) => { l.styles.cal.iconFit = 'content'; } });
+        const a = geo(fixed, '2027-01-11').frames[0];
+        const b = geo(fit, '2027-01-11').frames[0];
+        assert.equal(a.iconZone.cols, 4);
+        assert.equal(b.iconZone.cols, 2, 'two icons on Monday → two cells');
+        near(assert, b.iconZone.w, 2 * b.iconZone.cellW, 'zone width', 1e-9);
+        near(assert, a.textColumn.x - b.textColumn.x, 2 * a.iconZone.cellW, 'the text column takes the room back', 1e-9);
+        assert.deepEqual(b.rows.map((r) => r.iconCells.length), [2, 2, 2, 2, 2, 2, 2]);
+        assert.equal(b.dayFormat, a.dayFormat, 'weekday names judged against the full zone');
+        const none = geo(fit, '2027-02-08').frames[0];
+        assert.equal(none.iconZone.w, 0, 'a page without icons keeps no zone');
+        near(assert, none.textColumn.x, none.inner.x + K.ROW_PAD, 'the text starts at the pad', 1e-9);
+        // 2 + 2 with one icon a day: one column
+        const one = await makeDoc(load, { features: { waste: true, moon: false }, content: { wasteKinds: { kom: kind({ builtin: 'kom', name: 'kom', weekdays: [0] }) } }, styles: (l) => { l.styles.cal.iconGrid = '2x2'; l.styles.cal.iconFit = 'content'; } });
+        const o = geo(one, '2027-01-11').frames[0];
+        assert.equal(o.iconZone.cols, 1);
+        assert.deepEqual(o.rows.map((r) => r.iconCells.length), [1, 1, 1, 1, 1, 1, 1]);
+        // 14 days: both frames from the fullest day of the PAGE, so they mirror
+        const two = await makeDoc(load, { type: 'fortnight', features: { waste: true, moon: false }, content, styles: (l) => { l.styles.cal.iconFit = 'content'; } });
+        const page = pageWith(two, '2027-01-11');
+        const [f1, f2] = layoutWeekPage(two, page, opts).frames;
+        assert.equal(f1.iconZone.cols, f2.iconZone.cols);
+        near(assert, f2.textColumn.w, f1.textColumn.w, 'same text room in both columns', 1e-9);
+    });
+
     t.test('no active icon category: an empty slot when wanted, nothing reserved otherwise', async () => {
         const slot = await makeDoc(load, { features: { moon: false } });
         const g = geo(slot);

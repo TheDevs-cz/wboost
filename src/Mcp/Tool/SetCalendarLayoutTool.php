@@ -137,8 +137,15 @@ readonly final class SetCalendarLayoutTool
      *   names, 0 = just the number column; toEdge true = the outer edge runs
      *   on to the page edge + bleed even when the frame stops short of it;
      *   toBottom true = it runs down to the page bottom + bleed), iconSize (mm
-     *   1.5–12), iconGrid "4"|"2x2"|"1+2"|"2+1", iconCellW (mm|null),
-     *   iconCells (per grid, per cell), placeLabels, emptyIconSlot.
+     *   1.5–12), iconGrid "4"|"2x2"|"1+2"|"2+1", iconCellW (mm|null = icon
+     *   size + iconGap), iconCells (per grid, per cell), iconGap (mm 0–10,
+     *   between icons and between packed cell rows), iconPack (true = the
+     *   two cell rows as tall as the icons — a compact block), iconValign
+     *   "top"|"middle"|"bottom" (where the icons / the block stand in the
+     *   row; the moon follows, moon.valign fine-tunes it on the icon line),
+     *   iconFit "fixed"|"content" (content = the zone only as wide as the
+     *   fullest day of the page needs), placeLabels, emptyIconSlot. The moon
+     *   takes a cell of the grid like any icon (icons.order: first = cell 1).
      * - lines: {on, last, width (pt 0.1–5), style "solid"|"dash"|"dot",
      *   color} — the rules between days, one under each day; last false =
      *   no rule under the last day of a frame (Sunday).

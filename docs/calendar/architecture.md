@@ -219,8 +219,12 @@ type Styles = {
     dayAlign: Align | null;                        // only for 'above'; null = follow numAlign/numberSide
     iconSize: number;                              // mm, default icon size
     iconGrid: '4' | '2x2' | '1+2' | '2+1';
-    iconCellW: number | null;                      // mm; null = iconSize + ICON_GAP
+    iconCellW: number | null;                      // mm; null = iconSize + iconGap
     iconCells: { [grid: string]: { [cell: string]: { size: number | null; align: Align } } };
+    iconGap: number;                               // mm 0–10, default ICON_GAP: between icons / packed cell rows (K25)
+    iconPack: boolean;                             // Kompaktně: cell rows as tall as the icons (K25)
+    iconValign: 'top' | 'middle' | 'bottom';       // where the icons / the packed block stand in the row (K25)
+    iconFit: 'fixed' | 'content';                  // Šířka zóny: all cells | the fullest day of the page (K25)
     placeLabels: boolean;                          // Místo svozu vedle ikony
     emptyIconSlot: boolean;                        // Prázdné místo pro ikonu u každého dne
   };
@@ -497,7 +501,7 @@ All mm unless noted; converted from the prototype's raw units at 0.31 mm per uni
 | `COMPACT_TEXT_MIN` | 24 | — | text column width a compact row tries to keep when the icon slots would squeeze it (§E.6.7) |
 | `SHIFT_MIN_ROW` | 10.5 | 34 u | shift columns need at least this row height |
 | `SHIFT_COL_W`, `SHIFT_COL_GAP`, `SHIFT_END_GAP` | 5, 0.3, 2 | 16, 1, 6 u | shift columns |
-| `ICON_GAP` | 1.2 | 4 u | cell width = icon size + gap |
+| `ICON_GAP` | 1.2 | 4 u | default of `cal.iconGap` (K25): cell width = icon size + gap |
 | `ZONE_END_GAP` | 2 | 6 u | gap between the icon zone and the text column |
 | `EMPTY_SLOT`, `EMPTY_SLOT_W` | 6, 7.5 | 20, 24 u | empty dashed icon slot |
 | `EVBOX_MIN_W`, `EVBOX_MIN_H` | 6, 1.5 | 20 × 4 u | event box minimum |
@@ -1613,7 +1617,9 @@ ops      = features.shifts ? ordered shift operations : []
 shW      = ops.length && !compact && rh ≥ SHIFT_MIN_ROW ? ops.length·(SHIFT_COL_W + SHIFT_COL_GAP) + SHIFT_END_GAP : 0
 zone0    = shW > 0 ? shW : ROW_PAD
 keys     = active icon keys of the calendar (categories of styles.icons.order whose feature is on; 'waste' expanded to the kinds with on = true)
-cellW    = max(S.cal.iconCellW ?? 0, S.cal.iconSize + ICON_GAP)
+gap      = S.cal.iconGap                              // default ICON_GAP (K25)
+inset    = min(0.3, gap)                               // a cell's inner margin (0.15 each side); gap 0 = icons touch
+cellW    = max(S.cal.iconCellW ?? 0, S.cal.iconSize + gap)
 grid     = compact ? null : S.cal.iconGrid          // null = row mode
 cols     = grid === '4' ? 4 : grid ? 2 : keys.length
 iconsW   = keys.length ? cols·cellW : (S.cal.emptyIconSlot ? EMPTY_SLOT_W : 0)
@@ -1621,7 +1627,12 @@ labelsW  = S.cal.placeLabels && features.waste ? (widest place of any kind at sz
 zoneEnd  = zone0 + iconsW + labelsW + (iconsW > 0 ? ZONE_END_GAP : 0)
 ```
 
-In grid mode the zone reserves all `cols` cells on every row, even on days without icons. When the
+In grid mode the zone reserves all `cols` cells on every row, even on days without icons — unless
+`S.cal.iconFit === 'content'` („Šířka zóny: podle nejplnějšího dne“, K25): then only the first
+`most` cells are kept (`most` = the most icons one day of the PAGE carries, both 14-day frames alike so
+they still mirror; row mode: `most·cellW`), `cols` = the columns those cells span, `iconsW = cols·cellW`
+(0 on a page without icons). The weekday-name fit (E.6.3a) is still judged against the full zone, so
+names never flip between pages; the default event box and `ev.box.x` move with the text column. When the
 shifts print as one text (compact rows, or rows under `SHIFT_MIN_ROW`), `zone0` grows by the widest
 shift text of the frame + `SHIFT_END_GAP`, so icons never sit on it. A frame too narrow for its zone
 keeps the text column's number-side end and gives it 1 mm. Text column
@@ -1693,15 +1704,26 @@ needs — icons are packed from the zone edge, so nothing overlaps and nothing i
 - Icon grid (normal mode). Cells in flow order from `zone0`, row area `t + 0.6 … t + rh − 0.6`
   (height `Hc`): `'4'` four cells `cellW × Hc`; `'2x2'` two columns × two rows of `cellW × Hc/2`
   (order: top row first, zone edge first); `'2+1'` two cells `cellW × 0.45·Hc` on top and one
-  `2·cellW × 0.55·Hc` below; `'1+2'` one `2·cellW × 0.55·Hc` on top and two below. The day's icons
-  (`info.icons`) fill the cells in order; icons beyond the cell count are not drawn
-  (`iconsDrawn < iconsTotal`). Icon size in cell `c`:
-  `min(cell.w − 0.3, (cell.h − 0.3) / 1.15, S.cal.iconCells[grid]?.[c]?.size ?? (double-width cell ? ∞ : S.cal.iconSize))`,
-  at least 0.6; moon icons use `min(S.moon.size, 0.8·rh, cell.w − 0.3)` and `S.moon.valign`;
-  horizontal alignment in the cell = `iconCells[grid][c].align ?? 'middle'`; waste and event icons are
-  `size × 1.15·size`.
+  `2·cellW × 0.55·Hc` below; `'1+2'` one `2·cellW × 0.55·Hc` on top and two below. **Kompaktně**
+  (`S.cal.iconPack`, K25): each cell row is `min(its share above, line + gap)` tall, `line` = the
+  tallest icon a cell of that row needs (`1.15 × (iconCells size ?? iconSize)`, a double cell takes
+  `iconSize` too; the moon's `min(moon.size, 0.8·rh, cell.w − inset)` when the moon is active), and
+  the block of rows stands at the top / middle / bottom of `Hc` by `S.cal.iconValign` — so two icon
+  rows are exactly `gap` apart. The day's icons (`info.icons`) fill the cells in order (the moon takes
+  a cell like any icon); icons beyond the cell count are not drawn (`iconsDrawn < iconsTotal`). Icon
+  size in cell `c`:
+  `min(cell.w − inset, (cell.h − inset) / 1.15, S.cal.iconCells[grid]?.[c]?.size ?? (double-width cell and not packed ? ∞ : S.cal.iconSize))`,
+  at least 0.6; moon icons use `min(S.moon.size, 0.8·rh, cell.w − inset, cell.h − inset)`;
+  horizontal alignment in the cell = `iconCells[grid][c].align ?? 'middle'` (`inset/2` from the cell
+  edge); waste and event icons are `size × 1.15·size`. Vertically (K25, D5): unpacked with
+  `iconValign 'middle'` (the default) every icon is centred in its cell and the moon follows
+  `S.moon.valign` within the cell (`inset/2` from its edge) — the layout before K25. Otherwise every
+  cell has an **icon line** `max(1.15·binSize, moonOn ? moonSize : 0)` tall, placed in the cell by
+  `iconValign` (`inset/2` from the cell edge); icons are centred on the line and the moon is placed on
+  it by `S.moon.valign` — the moon moves with the bins, `moon.valign` only fine-tunes it.
 - Row mode (compact): the day's icons are packed from `zone0` in order, slot width `cellW` (moon:
-  `max(cellW, moonSize + ICON_GAP)`), icon height `min(1.15·iconSize, 0.72·rh)`.
+  `max(cellW, moonSize + gap)`), icon height `min(1.15·iconSize, 0.72·rh)`; vertically in
+  `t + 0.6 … t + rh − 0.6` by the same rule (the line is `max(min(1.15·iconSize, 0.72·rh), moonSize)`).
 - Empty slot (no active key, `emptyIconSlot`): dashed rect `EMPTY_SLOT × min(EMPTY_SLOT, 0.62·rh)`,
   only with `placeholders !== 'none'`.
 - Place labels: `info.places` joined ` · ` at flow `zone0 + iconsW + 1`, baseline centred, style
@@ -1714,7 +1736,8 @@ Part bars in the editor (`editor/parts.js`; all deltas are converted to the **fl
 dragged frame, `dFlow = zoneLeft ? dx : −dx`): event box `e`/`w` bars change `w` (and `x` for the
 zone-side bar), `n`/`s` change `y`/`h`, minimum `EVBOX_MIN_*`, rounded to `GRID`, stored in
 `styles.ev.box`; **Výchozí velikost pole** sets `ev.box = null` and deletes `offsets.ev`. Icon cell
-bars: `iconCellW = max(ICON_CELL_MIN, r((cols·cellW ± dFlow) / cols))`. Holiday wrap bars:
+bars: `iconCellW = max(ICON_CELL_MIN, r((cols·cellW ± dFlow) / cols))`, `null` (automatic) once it is
+at or under `iconSize + iconGap` (K25). Holiday wrap bars:
 `hol.wrapWidth = max(HOL_WRAP_MIN, r(width ± dFlow))`. Part-offset drag: `r(start + delta)`; without
 Alt a component with `abs < PART_SNAP_BACK` becomes 0; `{0, 0}` deletes the offset; **Vrátit na
 původní místo** deletes `offsets[part]`.

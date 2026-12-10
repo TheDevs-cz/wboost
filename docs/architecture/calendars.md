@@ -1403,6 +1403,39 @@ Waste rhythms follow ISO week parity (so they shift across a 53-week year).
   drops the one under the frame's last row — Sunday, in both 14-day columns.
   Default `true` = before K24. The AI scan reads 6 rules per column as
   `lines.last: false` (the pre-pass already reports 6 rules and the 7-row frame).
+- **Icon zone** (K25, decision D5 of `docs/calendar/feedback-2026-12-plan.md`;
+  maths in `docs/calendar/architecture.md` §E.6.4 / E.6.8). Every day's icons
+  fill the cells of `cal.iconGrid` in `icons.order` — the moon takes a cell
+  like a bin (no reserved moon cell: Q2 is open). Four `cal` keys, their
+  defaults = the zone before K25 byte for byte: `iconGap` (mm 0–10,
+  `LIMITS.iconGap`, default `K.ICON_GAP` 1.2 — cell width `iconSize + gap`
+  unless `iconCellW` is wider; also the space between packed cell rows; the
+  cell's inner margin is `min(0.3, gap)`, so gap 0 makes icons touch);
+  `iconPack` („Kompaktně“: the cell rows of the two-row grids as tall as their
+  icons + gap — a compact block — instead of splitting the row height);
+  `iconValign` top | middle | bottom (where the icons / the packed block stand);
+  `iconFit` fixed | content („Šířka zóny: podle nejplnějšího dne“: the zone
+  keeps only the first cells the fullest day of the PAGE needs — both 14-day
+  columns alike — `row.iconCells` is that prefix, `frame.iconZone.cols` its
+  columns; the weekday-name fit is still judged on the full zone). Vertical
+  rule: unpacked + „Na střed“ = before K25 (icons centred in their cells,
+  `moon.valign` moves the moon within its whole cell); otherwise each cell has
+  an icon line as tall as its tallest icon, placed by `iconValign`, icons
+  centred on it and the moon placed on it by `moon.valign` — so the moon moves
+  with the bins and `moon.valign` only fine-tunes it. Nothing flips in a
+  mirrored frame. Panel Kalendárium › Ikony: Rozvržení (+ the hint „2 + 2,
+  Fáze měsíce na 1. místo, Kompaktně“ while the grid is 4 and the moon shares
+  the row), Buňka, Velikost, „Mezera mezi ikonami“, „Šířka buňky“
+  (`[data-prop="cal.iconCellW"]`, empty = automatic; a width at or under
+  size + gap stores `null` — the stage bars do the same via `resizeIconCell(…,
+  auto)`), „Kompaktně“ (two-row grids only), „Svislé zarovnání“, „Šířka zóny“,
+  „Posun“ X / Y of `offsets.icon` (`[data-icon-offset="x|y"]`) + „Vrátit na
+  původní místo“ (`[data-cal-action="icon-offset-reset"]`). Fáze měsíce says
+  „Fáze měsíce se řadí do mřížky ikon — rozložení a pořadí v Kalendárium ›
+  Ikony“ (the K19 link). Mirrors: `normalize.js` (clamp / enums),
+  `model.mjs` `ENUMS.iconValign / iconFit`, the MCP docblock of
+  `set_calendar_layout`, the scan prompt (`system.calendar.md` „Icon zone“),
+  the recorded scanner contract (`scanner-api.v1.json`, default layout keys).
 - **Event box**: default = one page-wide box in the free area beside the widest
   *weekday / name-day line* of the page (both 14-day frames share it, so they
   mirror exactly; `frame.evDefault`). A row whose holiday or time text is wider

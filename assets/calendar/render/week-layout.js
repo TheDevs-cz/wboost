@@ -123,7 +123,7 @@ const anchorX = (col, anchor) => (anchor === 'start' ? col.x : anchor === 'end' 
 const opposite = (anchor) => (anchor === 'start' ? 'end' : anchor === 'end' ? 'start' : anchor);
 
 function gridCells(grid, cellW, Hc) {
-    // flow-relative cells: { u, w, y, h, double }
+    // flow-relative cells: { u, w, y, h, double } — the cell rows split the row height (`Hc`)
     switch (grid) {
         case '4':
             return [0, 1, 2, 3].map((i) => ({ u: i * cellW, w: cellW, y: 0, h: Hc, double: false }));
@@ -144,6 +144,30 @@ function gridCells(grid, cellW, Hc) {
         default:
             return [];
     }
+}
+
+/**
+ * „Kompaktně“ (`cal.iconPack`, K25): the cell rows of a grid are as tall as their icons + the gap
+ * (never taller than their share of the row) and the block they make stands at the top, middle or
+ * bottom of the row (`cal.iconValign`). `lineOf(cell, index)` = the icon line a cell needs.
+ */
+function packCells(cells, Hc, gap, valign, lineOf) {
+    const tops = [...new Set(cells.map((cell) => cell.y))].sort((a, b) => a - b);
+    const heights = tops.map((top) => {
+        const row = cells.map((cell, index) => [cell, index]).filter(([cell]) => cell.y === top);
+        return Math.min(row[0][0].h, Math.max(...row.map(([cell, index]) => lineOf(cell, index))) + gap);
+    });
+    const block = heights.reduce((sum, h) => sum + h, 0);
+    let y = valign === 'top' ? 0 : valign === 'bottom' ? Hc - block : (Hc - block) / 2;
+    const at = tops.map((_, i) => {
+        const top = y;
+        y += heights[i];
+        return top;
+    });
+    return cells.map((cell) => {
+        const i = tops.indexOf(cell.y);
+        return { ...cell, y: at[i], h: heights[i] };
+    });
 }
 
 function layoutFrame(c, f) {
@@ -206,9 +230,26 @@ function layoutFrame(c, f) {
         zone0 += widest + K.SHIFT_END_GAP;
     }
     const keys = dc.iconKeys;
-    const cellW = Math.max(S.cal.iconCellW || 0, S.cal.iconSize + K.ICON_GAP);
+    // „Mezera“ (`cal.iconGap`, K25): between two icons along the row and between packed cell rows
+    const gap = S.cal.iconGap;
+    // a cell is inset by up to 0.3 mm (0.15 each side), never by more than the gap — gap 0 = icons touch
+    const inset = Math.min(0.3, gap);
+    const cellW = Math.max(S.cal.iconCellW || 0, S.cal.iconSize + gap);
     const grid = compact ? null : S.cal.iconGrid;
-    const cols = grid === '4' ? 4 : grid ? 2 : keys.length;
+    let cols = grid === '4' ? 4 : grid ? 2 : keys.length;
+    const iconValign = S.cal.iconValign;
+    const moonOn = dc.iconCategories.includes('moon');
+    const Hc = rh - 1.2;
+    const cellConf = (grid && S.cal.iconCells && S.cal.iconCells[grid]) || {};
+    /** The size a bin of a cell asks for: its own, else the default — a double cell takes what fits unless packed. */
+    const wantedIn = (cell, index) => (cellConf[index] || {}).size || (cell.double && !S.cal.iconPack ? Infinity : S.cal.iconSize);
+    let cells = grid ? gridCells(grid, cellW, Hc) : [];
+    if (grid && S.cal.iconPack) {
+        cells = packCells(cells, Hc, gap, iconValign, (cell, index) => {
+            const bin = 1.15 * Math.max(0.6, Math.min(cell.w - inset, wantedIn(cell, index)));
+            return Math.max(bin, moonOn ? Math.min(S.moon.size, 0.8 * rh, cell.w - inset) : 0);
+        });
+    }
     const emptySlot = keys.length === 0 && S.cal.emptyIconSlot;
     let iconsW = keys.length ? cols * cellW : emptySlot ? K.EMPTY_SLOT_W : 0;
     let labelsW = 0;
@@ -258,6 +299,18 @@ function layoutFrame(c, f) {
         for (const info of infos) most = Math.max(most, info.icons.length);
         const room = w - K.ROW_PAD - numW - K.NUM_GAP - zone0 - labelsW - K.ZONE_END_GAP - K.COMPACT_TEXT_MIN;
         iconsW = Math.max(most * cellW, Math.min(iconsW, room));
+    }
+    if (S.cal.iconFit === 'content' && keys.length && c.iconMost !== undefined) {
+        // „Šířka zóny: podle nejplnějšího dne“ (K25): only the cells the fullest day of the PAGE fills
+        // (both 14-day frames alike, so they still mirror) — the text column takes the rest; the
+        // weekday names were judged against the full zone above, so they do not flip per page
+        if (grid) {
+            cells = cells.slice(0, Math.min(c.iconMost, cells.length));
+            cols = cells.length ? Math.round(Math.max(...cells.map((cell) => cell.u + cell.w)) / cellW) : 0;
+            iconsW = cols * cellW;
+        } else {
+            iconsW = c.iconMost * cellW;
+        }
     }
     const zoneEnd = zone0 + iconsW + labelsW + (iconsW > 0 ? K.ZONE_END_GAP : 0);
 
@@ -324,9 +377,19 @@ function layoutFrame(c, f) {
     const offsets = S.offsets || {};
     const offsetOf = (part) => offsets[part] || ((part === 'waste' || part === 'moon') && offsets.icon) || { x: 0, y: 0 };
 
-    const Hc = rh - 1.2;
-    const cells = grid ? gridCells(grid, cellW, Hc) : [];
-    const cellConf = (grid && S.cal.iconCells && S.cal.iconCells[grid]) || {};
+    /**
+     * The line the icons of a cell stand on (K25, D5): unpacked and „Na střed“ it is the whole cell
+     * (as before the setting existed, so `moon.valign` still moves the moon within the cell); else a
+     * line as tall as the tallest icon, placed in the cell by `cal.iconValign`. Bins are centred on
+     * it, the moon follows it and `moon.valign` fine-tunes it within the line.
+     */
+    const iconLine = (cell, lineH, pad = inset / 2) => {
+        if (!S.cal.iconPack && iconValign === 'middle') return { y: cell.y, h: cell.h, pad };
+        const h = Math.min(lineH, cell.h - 2 * pad);
+        const y = iconValign === 'top' ? cell.y + pad : iconValign === 'bottom' ? cell.y + cell.h - pad - h : cell.y + (cell.h - h) / 2;
+        return { y, h, pad: 0 };
+    };
+    const placeIn = (line, ih, valign) => (valign === 'top' ? line.y + line.pad : valign === 'bottom' ? line.y + line.h - line.pad - ih : line.y + (line.h - ih) / 2);
 
     const rows = infos.map((info, i) => {
         const t = inner.y + i * rh;
@@ -409,20 +472,20 @@ function layoutFrame(c, f) {
                 const s = span(zone0 + cell.u, zone0 + cell.u + cell.w);
                 const cellBox = { x: s.x, y: t + 0.6 + cell.y, w: cell.w, h: cell.h };
                 const conf = cellConf[ci] || {};
+                const binW = Math.max(0.6, Math.min(cellBox.w - inset, (cellBox.h - inset) / 1.15, wantedIn(cell, ci)));
+                const moonD = Math.max(0.6, Math.min(S.moon.size, 0.8 * rh, cellBox.w - inset, cellBox.h - inset));
                 let iw;
                 let ih;
-                let valign = 'middle';
                 if (ref.category === 'moon') {
-                    iw = ih = Math.max(0.6, Math.min(S.moon.size, 0.8 * rh, cellBox.w - 0.3, cellBox.h - 0.3));
-                    valign = S.moon.valign;
+                    iw = ih = moonD;
                 } else {
-                    const wanted = conf.size || (cell.double ? Infinity : S.cal.iconSize);
-                    iw = Math.max(0.6, Math.min(cellBox.w - 0.3, (cellBox.h - 0.3) / 1.15, wanted));
+                    iw = binW;
                     ih = ref.category === 'waste' || ref.category === 'ev' ? iw * 1.15 : iw;
                 }
                 const align = conf.align || 'middle';
-                const ix = align === 'start' ? cellBox.x + 0.15 : align === 'end' ? cellBox.x + cellBox.w - 0.15 - iw : cellBox.x + (cellBox.w - iw) / 2;
-                const iy = valign === 'top' ? cellBox.y + 0.15 : valign === 'bottom' ? cellBox.y + cellBox.h - 0.15 - ih : cellBox.y + (cellBox.h - ih) / 2;
+                const ix = align === 'start' ? cellBox.x + inset / 2 : align === 'end' ? cellBox.x + cellBox.w - inset / 2 - iw : cellBox.x + (cellBox.w - iw) / 2;
+                const line = iconLine(cellBox, Math.max(1.15 * binW, moonOn ? moonD : 0));
+                const iy = placeIn(line, ih, ref.category === 'moon' ? S.moon.valign : 'middle');
                 const iconBox = { x: ix, y: iy, w: iw, h: ih };
                 add({ part: partOfIcon(ref), type: 'icon', box: iconBox, ref, rect: iconBox });
                 iconsDrawn++;
@@ -432,13 +495,13 @@ function layoutFrame(c, f) {
             for (const ref of info.icons) {
                 const isMoon = ref.category === 'moon';
                 const moonD = Math.min(S.moon.size, 0.8 * rh);
-                const slot = isMoon ? Math.max(cellW, moonD + K.ICON_GAP) : cellW;
+                const slot = isMoon ? Math.max(cellW, moonD + gap) : cellW;
                 const s = span(u, u + slot);
                 const tall = ref.category === 'waste' || ref.category === 'ev';
                 const ih = isMoon ? moonD : Math.min((tall ? 1.15 : 1) * S.cal.iconSize, 0.72 * rh);
                 const iw = isMoon ? moonD : Math.min(S.cal.iconSize, tall ? ih / 1.15 : ih);
-                const valign = isMoon ? S.moon.valign : 'middle';
-                const iy = valign === 'top' ? t + 0.6 : valign === 'bottom' ? t + rh - 0.6 - ih : t + (rh - ih) / 2;
+                const line = iconLine({ y: t + 0.6, h: rh - 1.2 }, Math.max(Math.min(1.15 * S.cal.iconSize, 0.72 * rh), moonOn ? moonD : 0), 0);
+                const iy = placeIn(line, ih, isMoon ? S.moon.valign : 'middle');
                 const iconBox = { x: s.x + (slot - iw) / 2, y: iy, w: iw, h: ih };
                 add({ part: partOfIcon(ref), type: 'icon', box: iconBox, ref, rect: iconBox });
                 iconsDrawn++;
@@ -653,6 +716,10 @@ export function layoutWeekPage(doc, page, opts) {
     const fonts = (opts.env && opts.env.fonts) || [];
     const measurer = opts.measurer;
     const c = { doc, page, measurer, fonts, dayContext: opts.dayContext || createDayContext(doc) };
+    if (layout.styles.cal.iconFit === 'content') {
+        // „Šířka zóny: podle nejplnějšího dne“ (K25): the most icons one day of this page carries
+        c.iconMost = page.week.frames.flat().reduce((most, d) => Math.max(most, dayInfo(doc, d, c.dayContext).icons.length), 0);
+    }
 
     const boxes = {};
     for (const key of visibleBoxKeys(design)) {

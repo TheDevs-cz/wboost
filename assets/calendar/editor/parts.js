@@ -55,9 +55,14 @@ export function defaultEventBox(geometryFrame, row) {
     return { x: roundMm(flowX), y: roundMm(r.y - off.y - row.y), w: roundMm(r.w), h: roundMm(r.h) };
 }
 
-/** New `cal.iconCellW` after dragging a side bar of the icon zone by `dFlow` (positive = wider). */
-export function resizeIconCell(cellW, cols, dFlow) {
-    return Math.max(K.ICON_CELL_MIN, roundMm((cols * cellW + dFlow) / cols));
+/**
+ * New `cal.iconCellW` after dragging a side bar of the icon zone by `dFlow` (positive = wider).
+ * `auto` = the width a cell has without one (icon size + „Mezera“, K25): a cell dragged down to it
+ * or below stores `null`, so the cells follow the icon size and the gap again.
+ */
+export function resizeIconCell(cellW, cols, dFlow, auto = 0) {
+    const next = Math.max(K.ICON_CELL_MIN, roundMm((cols * cellW + dFlow) / cols));
+    return next <= auto ? null : next;
 }
 
 /** New `hol.wrapWidth` after dragging a wrap bar by `dFlow` (positive = wider). */

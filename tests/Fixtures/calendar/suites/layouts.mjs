@@ -160,7 +160,7 @@ export default async function (t, load) {
     t.test('mirroring flips exactly the list of §B.5', () => {
         const layout = L.defaultLayout('photoLeft', PAGE, 5, ENV);
         layout.boxes.logo.hidden = true;
-        Object.assign(layout.styles.cal, { numAlign: 'start', dayAlign: 'end', iconCellW: 9, iconCells: { '2x2': { 1: { size: 5, align: 'end' }, 3: { size: null, align: 'middle' } } } });
+        Object.assign(layout.styles.cal, { numAlign: 'start', dayAlign: 'end', iconCellW: 9, iconCells: { '2x2': { 1: { size: 5, align: 'end' }, 3: { size: null, align: 'middle' } } }, iconGap: 0.5, iconPack: true, iconValign: 'top', iconFit: 'content' });
         layout.styles.ev = { ...layout.styles.ev, align: 'start', box: { x: 1, y: 2, w: 30, h: 6 } };
         layout.styles.time = { ...layout.styles.time, align: 'end' };
         layout.styles.offsets = { name: { x: 2, y: 1 }, ev: { x: -3, y: 0 } };
@@ -204,6 +204,8 @@ export default async function (t, load) {
         assert.deepEqual(L.mirrorLayout(m, PAGE).styles.photo.effects, layout.styles.photo.effects, 'mirroring twice is the identity');
         assert.equal(m.styles.hol.wrapWidth, 40);
         assert.equal(m.styles.cal.iconCellW, 9);
+        // the icon zone settings (K25) are vertical or symmetric: kept as they are
+        assert.deepEqual([m.styles.cal.iconGap, m.styles.cal.iconPack, m.styles.cal.iconValign, m.styles.cal.iconFit], [0.5, true, 'top', 'content']);
         assert.deepEqual(m.styles.ev.box, { x: 1, y: 2, w: 30, h: 6 });
         assert.deepEqual(m.styles.icons.order, layout.styles.icons.order);
         assert.equal(m.styles.head.bg.gradient.angle, 30);

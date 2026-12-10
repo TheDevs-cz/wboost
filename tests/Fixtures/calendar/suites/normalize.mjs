@@ -99,6 +99,28 @@ export default async function (t, load) {
         assert.equal(layout.styles.num.size, 500, 'the argument is not mutated');
     });
 
+    t.test('icon zone K25: gap clamped to 0–10 mm on 0.1, unknown words and wrong types fall back to the defaults', () => {
+        const defaults = L.defaultStyles(ENV).cal;
+        assert.deepEqual([defaults.iconGap, defaults.iconPack, defaults.iconValign, defaults.iconFit], [D.K.ICON_GAP, false, 'middle', 'fixed'], 'defaults = the zone before K25');
+        const cases = [
+            [{ iconGap: -2, iconPack: true, iconValign: 'top', iconFit: 'content' }, [0, true, 'top', 'content']],
+            [{ iconGap: 33, iconPack: 'yes', iconValign: 'centre', iconFit: 'auto' }, [10, false, 'middle', 'fixed']],
+            [{ iconGap: 0.44, iconValign: 'bottom' }, [0.4, false, 'bottom', 'fixed']],
+            [{ iconGap: '1', iconValign: null }, [D.K.ICON_GAP, false, 'middle', 'fixed']],
+        ];
+        for (const [cal, want] of cases) {
+            const layout = L.defaultLayout('photoLeft', D.DEFAULT_PAGE, 5, ENV);
+            Object.assign(layout.styles.cal, cal);
+            const out = N.normalizeLayout(layout, 'week', D.DEFAULT_PAGE, ENV).styles.cal;
+            assert.deepEqual([out.iconGap, out.iconPack, out.iconValign, out.iconFit], want, JSON.stringify(cal));
+        }
+        // a stored layout from before K25 gets today's zone
+        const old = L.defaultLayout('photoLeft', D.DEFAULT_PAGE, 5, ENV);
+        for (const key of ['iconGap', 'iconPack', 'iconValign', 'iconFit']) delete old.styles.cal[key];
+        const out = N.normalizeLayout(old, 'week', D.DEFAULT_PAGE, ENV).styles.cal;
+        assert.deepEqual([out.iconGap, out.iconPack, out.iconValign, out.iconFit], [1.2, false, 'middle', 'fixed']);
+    });
+
     t.test('layout repair: boxes follow the type, order is completed, hidden only where allowed', () => {
         const layout = L.defaultLayout('photoLeft', D.DEFAULT_PAGE, 5, ENV);
         layout.order = ['cal', 'bogus', 'photo', 'cal', 'head'];

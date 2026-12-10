@@ -64,6 +64,9 @@ function clampStyles(styles, defaults) {
     styles.lines.width = clampLimit('lineWidth', styles.lines.width);
     styles.cal.iconSize = clampLimit('iconSize', styles.cal.iconSize);
     if (styles.cal.iconCellW !== null) styles.cal.iconCellW = Math.max(K.ICON_CELL_MIN, clampLimit('iconCellSize', styles.cal.iconCellW));
+    styles.cal.iconGap = clampLimit('iconGap', styles.cal.iconGap);
+    styles.cal.iconValign = oneOf(styles.cal.iconValign, ['top', 'middle', 'bottom'], defaults.cal.iconValign);
+    styles.cal.iconFit = oneOf(styles.cal.iconFit, ['fixed', 'content'], defaults.cal.iconFit);
     styles.cal.bg.opacity = clampLimit('percent', styles.cal.bg.opacity);
     styles.cal.numBg.opacity = clampLimit('percent', styles.cal.numBg.opacity);
     styles.cal.numBg.grow = clampLimit('numBandGrow', styles.cal.numBg.grow);

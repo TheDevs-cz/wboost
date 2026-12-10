@@ -56,6 +56,8 @@ const ENUMS = {
     dayFormat: ['full', 'short', 'auto'],
     dayPosition: ['side', 'above'],
     iconGrid: ['4', '2x2', '1+2', '2+1'],
+    iconValign: ['top', 'middle', 'bottom'],
+    iconFit: ['fixed', 'content'],
     style: ['solid', 'dash', 'dot'],
     position: ['text', 'sep'],
     bgMode: ['alt', 'all', 'none'],

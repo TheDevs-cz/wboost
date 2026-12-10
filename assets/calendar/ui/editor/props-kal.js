@@ -41,7 +41,7 @@
 //   - an alignment stored as "follow the number side" (`null`) is shown as the side it resolves to.
 
 import Sortable from 'sortablejs';
-import { BUILTIN_WASTE, LIMITS, clampLimit } from '../../model/defaults.js';
+import { BUILTIN_WASTE, K, LIMITS, clampLimit, roundMm } from '../../model/defaults.js';
 import { newId, nextPos, sorted } from '../../model/content.js';
 import { ICON_CATEGORIES, activeIconCategories, addableIconCategories, boxKeysOf, elementLabel, partLabel } from '../../model/elements.js';
 import { MOON_PHASES, SEASONS } from '../../generate/czech.js';
@@ -49,12 +49,12 @@ import { wasteKindColor } from '../../generate/day.js';
 import { defaultOperation } from '../../generate/shifts.js';
 import { bandEdgeLinked } from '../../editor/parts.js';
 import { binIcon, clockIcon, moonIcon, seasonIcon, starIcon } from '../../render/icons.js';
-import { checkRow, formatNumber, h, icon, onOutside, parseNumber, switchRow } from '../dom.js';
+import { checkRow, formatNumber, h, icon, numberField, onOutside, parseNumber, switchRow } from '../dom.js';
 import { alignControl, sideControl, valignControl } from '../controls/align.js';
 import { createRefresher, getPath, setStyle, styleBinding, stylesOf } from '../controls/bind.js';
 import { colorPalette, colorPicker } from '../controls/color.js';
 import { limitField, sliderRow } from '../controls/number.js';
-import { note, panelHead, panelRoot, section, setShown } from '../controls/panel.js';
+import { labelled, note, pair, panelHead, panelRoot, section, setShown } from '../controls/panel.js';
 import { positionSection } from '../controls/position.js';
 import { textProps } from '../controls/text.js';
 
@@ -457,17 +457,12 @@ export function mountKalProps(root, ctx) {
      * The pointer of an icon group's own panel (Fáze měsíce, Odpady) to where the order of all
      * icons is set — shown while the group shares the row with another icon (K19).
      */
-    const orderPointer = (kit, key) =>
-        kit.when(
-            h(
-                'p',
-                { class: 'cap cal-note' },
-                'Pořadí ikon v řádku nastavíte v ',
-                h('button', { type: 'button', class: 'cal-goto', 'data-cal-action': 'icon-order-open', onClick: () => store.setUi({ selection: { ...store.getState().ui.selection, part: 'icon' } }) }, 'Kalendárium › Ikony'),
-                '.',
-            ),
-            () => activeOrder().length > 1 && activeOrder().includes(key),
-        );
+    const orderPointer = (kit, key) => {
+        const link = h('button', { type: 'button', class: 'cal-goto', 'data-cal-action': 'icon-order-open', onClick: () => store.setUi({ selection: { ...store.getState().ui.selection, part: 'icon' } }) }, 'Kalendárium › Ikony');
+        // the moon takes a cell of the icon grid like any icon (K25): said even when it is the only icon
+        if (key === 'moon') return kit.when(h('p', { class: 'cap cal-note' }, 'Fáze měsíce se řadí do mřížky ikon — rozložení a pořadí v ', link, '.'), () => activeOrder().includes(key));
+        return kit.when(h('p', { class: 'cap cal-note' }, 'Pořadí ikon v řádku nastavíte v ', link, '.'), () => activeOrder().length > 1 && activeOrder().includes(key));
+    };
 
     const removeFromIcons = (key) =>
         h(
@@ -730,7 +725,11 @@ export function mountKalProps(root, ctx) {
 
         moon: (kit) => [
             section('Velikost ikonky', moonSize(kit)),
-            section('Svislé zarovnání', kit.valign('moon.valign', 'Svislé zarovnání')),
+            section(
+                'Svislé zarovnání',
+                kit.valign('moon.valign', 'Svislé zarovnání'),
+                kit.when(note('Vůči řádku ikon — celé ikony posunete v Kalendárium › Ikony.'), (s) => s.cal.iconPack || s.cal.iconValign !== 'middle'),
+            ),
             section('Barva', kit.color('moon.color', 'Barva')),
             section('Fáze', moonPhases(kit)),
             orderPointer(kit, 'moon'),
@@ -1046,10 +1045,99 @@ export function mountKalProps(root, ctx) {
             });
             sc.track(() => addableIconCategories(getDesign()).join(','), () => add.sync());
 
+            // Šířka buňky (`cal.iconCellW`, else icon size + Mezera) — the stage bars write the same value
+            const autoCellW = () => styles().cal.iconSize + styles().cal.iconGap;
+            /** The own width that is drawn — a stored one at or under the automatic width does nothing. */
+            const ownCellW = () => {
+                const own = styles().cal.iconCellW;
+                return own !== null && own > autoCellW() ? own : null;
+            };
+            const cellWInput = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', spellcheck: 'false', placeholder: 'auto', 'aria-label': 'Šířka buňky', 'data-prop': 'cal.iconCellW' });
+            const showCellW = () => {
+                const own = ownCellW();
+                cellWInput.value = own === null ? '' : formatNumber(own, 1);
+            };
+            const setCellW = (value) => {
+                // a width at or under the automatic one is no own width: the cells follow size + gap
+                const next = value === null || value <= autoCellW() ? null : Math.max(K.ICON_CELL_MIN, clampLimit('iconCellSize', value));
+                if (next !== styles().cal.iconCellW) change('cal.iconCellW', next);
+                showCellW();
+            };
+            cellWInput.addEventListener('change', () => {
+                const text = cellWInput.value.trim();
+                const typed = text === '' ? null : parseNumber(text);
+                if (Number.isNaN(typed)) showCellW();
+                else setCellW(typed);
+            });
+            cellWInput.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    cellWInput.blur();
+                } else if (event.key === 'Escape') {
+                    showCellW();
+                    cellWInput.blur();
+                } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+                    event.preventDefault();
+                    const base = ownCellW() || roundMm(autoCellW());
+                    setCellW(base + (event.key === 'ArrowUp' ? 0.5 : -0.5));
+                }
+            });
+            cellWInput.addEventListener('focus', () => cellWInput.select());
+            showCellW();
+            sc.track(ownCellW, () => document.activeElement !== cellWInput && showCellW());
+            const cellWStep = (direction) => setCellW((ownCellW() || roundMm(autoCellW())) + direction * 0.5);
+            const cellWField = h(
+                'span',
+                { class: 'cal-num', role: 'group', 'aria-label': 'Šířka buňky' },
+                h('button', { type: 'button', 'aria-label': 'Užší', tabindex: '-1', onClick: () => cellWStep(-1) }, icon('minus', 's14')),
+                cellWInput,
+                h('span', { class: 'u', 'aria-hidden': 'true' }, 'mm'),
+                h('button', { type: 'button', 'aria-label': 'Širší', tabindex: '-1', onClick: () => cellWStep(1) }, icon('plus', 's14')),
+            );
+
+            // Posun (`offsets.icon`, K26): everything in the zone; Odpady and Fáze měsíce keep their own
+            const iconOffset = () => styles().offsets.icon || { x: 0, y: 0 };
+            const writeOffset = (next) =>
+                store.change((layout) => {
+                    const offsets = { ...layout.styles.offsets };
+                    if (next && (next.x !== 0 || next.y !== 0)) offsets.icon = next;
+                    else delete offsets.icon;
+                    return setStyle(layout, 'offsets', offsets);
+                });
+            const offsetField = (axis, label) => {
+                const field = numberField({ value: iconOffset()[axis], min: -50, max: 50, step: 0.5, decimals: 1, unit: 'mm', label, attrs: { 'data-icon-offset': axis }, onChange: (value) => writeOffset({ ...iconOffset(), [axis]: roundMm(value) }) });
+                sc.track(() => iconOffset()[axis], (value) => field.setValue(value));
+                return field;
+            };
+            const offsetReset = h('button', { type: 'button', class: 'btn xs btn-ghost cal-icrm', 'data-cal-action': 'icon-offset-reset', onClick: () => writeOffset(null) }, icon('undo', 's14'), 'Vrátit na původní místo');
+
+            const twoRows = (st) => st.cal.iconGrid !== '4';
             return [
-                section('Rozvržení ikon v řádku', gridGroup),
+                section(
+                    'Rozvržení ikon v řádku',
+                    gridGroup,
+                    // the designers' „měsíc a odpady v jednom bloku“ is 2 + 2 with the moon first (K25)
+                    kit.when(note('Měsíc a odpady v jednom bloku: 2 + 2, Fázi měsíce v pořadí níže na 1. místo a zapněte Kompaktně.'), (st) => st.cal.iconGrid === '4' && activeOrder().includes('moon') && activeOrder().length > 1),
+                ),
                 section('Buňka', map, h('div', { class: 'cal-icset' }, sizeField, cellAlign)),
                 section('Velikost ikon (výchozí)', kit.number('cal.iconSize', 'iconSize', 'mm', 'Velikost ikon')),
+                section(
+                    'Mezera mezi ikonami',
+                    kit.number('cal.iconGap', 'iconGap', 'mm', 'Mezera mezi ikonami'),
+                    kit.when(note('Vlastní šířka buňky drží ikony od sebe víc, než chce mezera.'), (st) => st.cal.iconCellW !== null && st.cal.iconCellW > st.cal.iconSize + st.cal.iconGap),
+                ),
+                section('Šířka buňky', h('div', { class: 'cal-icset' }, cellWField), note('Prázdné = velikost ikony + mezera. Šířku změníte i tažením krajů zóny na stránce.')),
+                kit.when(section(null, kit.toggle('cal.iconPack', 'Kompaktně — řádky buněk jen tak vysoké jako ikony')), twoRows),
+                section('Svislé zarovnání', kit.valign('cal.iconValign', 'Svislé zarovnání ikon')),
+                section(
+                    'Šířka zóny',
+                    kit.side('cal.iconFit', 'Šířka zóny', [
+                        { value: 'fixed', label: 'Pevná' },
+                        { value: 'content', label: 'Podle nejplnějšího dne' },
+                    ]),
+                    kit.when(note('Na každé straně jen tolik buněk, kolik zabere nejplnější den — zbytek dostane text.'), (st) => st.cal.iconFit === 'content'),
+                ),
+                section('Posun', pair(labelled('Posun X', offsetField('x', 'Posun X')), labelled('Posun Y', offsetField('y', 'Posun Y'))), kit.when(offsetReset, (st) => Boolean(st.offsets.icon))),
                 section('Ikony v řádku', orderList(sc, { expand }), add, note('Nabízí se to, co máte zapnuté v kroku 1. Termíny (svoz, akce…) nastavíte v kroku Obsah.')),
                 kit.when(section(null, kit.toggle('cal.emptyIconSlot', 'Prázdné místo pro ikonu u každého dne')), () => activeOrder().length === 0),
             ];

@@ -1,6 +1,6 @@
 // Default layouts, styles and mirroring (architecture §B.2–B.5, §E.8).
 
-import { COLORS, DEFAULT_PAGE, roundMm } from './defaults.js';
+import { COLORS, DEFAULT_PAGE, K, roundMm } from './defaults.js';
 import { DEFAULT_ORDER, HIDEABLE_BOXES } from './elements.js';
 import { fontNames, nearestFace } from './fonts.js';
 import { mirrorEffects } from './effects.js';
@@ -82,6 +82,12 @@ export function defaultStyles(env = {}) {
             iconGrid: '4',
             iconCellW: null,
             iconCells: {},
+            // the icon zone (K25): gap mm between icons, packed cell rows, where the icons stand in
+            // the row, a zone as wide as all cells (fixed) or as the fullest day of the page needs
+            iconGap: K.ICON_GAP,
+            iconPack: false,
+            iconValign: 'middle',
+            iconFit: 'fixed',
             placeLabels: false,
             emptyIconSlot: true,
         },

@@ -300,7 +300,7 @@ export function mountPartsOverlay(overlayRoot, ctx) {
         if (g.kind === 'bandbottom') return setStyle(layout, 'cal.numBg.toBottom', bandReachOf(g.base, g.frameEdge, g.pageEdge, g.from + dy));
         // a bar dragged outwards makes its zone wider
         const wider = g.side === 'end' ? dx : -dx;
-        if (g.kind === 'iconcell') return setStyle(layout, 'cal.iconCellW', resizeIconCell(g.base, g.cols, wider));
+        if (g.kind === 'iconcell') return setStyle(layout, 'cal.iconCellW', resizeIconCell(g.base, g.cols, wider, layout.styles.cal.iconSize + layout.styles.cal.iconGap));
         return setStyle(layout, 'hol.wrapWidth', Math.min(Math.max(g.max, K.HOL_WRAP_MIN), resizeHolWrap(g.base, wider)));
     }
 
