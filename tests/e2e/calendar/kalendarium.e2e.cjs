@@ -636,6 +636,18 @@ module.exports = {
             assert.ok(await page.$eval('.cal-cv svg[data-page] [data-el="cal"] line[data-part="line"]', (el) => el.hasAttribute('stroke-dasharray')), 'dashed on the page');
             await click(`${prop('lines.color')} [data-color="#BE3A2E"]`);
             assert.equal(await page.$eval('.cal-cv svg[data-page] [data-el="cal"] line[data-part="line"]', (el) => el.getAttribute('stroke')), '#BE3A2E');
+            // Linka pod posledním dnem (K24)
+            const lineDates = () => page.$$eval('.cal-cv svg[data-page] [data-el="cal"] line[data-part="line"]', (n) => n.map((l) => l.closest('[data-date]').dataset.date));
+            const lastDay = (await geometry()).frames[0].rows[6].date;
+            assert.ok((await lineDates()).includes(lastDay), 'a rule under Sunday by default');
+            await toggle(prop('lines.last'));
+            assert.equal((await styles()).lines.last, false);
+            assert.equal((await lineDates()).length, 6, 'six rules');
+            assert.equal((await lineDates()).includes(lastDay), false, 'none under Sunday');
+            await h.shot(page, 'kal-lines-last-off');
+            await undo();
+            assert.equal((await styles()).lines.last, true, 'one undo step');
+            assert.equal((await lineDates()).length, 7);
             await toggle(prop('lines.on'));
             assert.equal((await styles()).lines.on, false);
             assert.equal(await page.$$eval('.cal-cv svg[data-page] [data-el="cal"] line[data-part="line"]', (n) => n.length), 0, 'no lines drawn');

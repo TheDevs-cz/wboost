@@ -132,6 +132,21 @@ export default async function (t, load) {
         assert.equal(f2.styles.cal.numberSide, 'end');
     });
 
+    t.test('Linky › Linka pod posledním dnem (K24): lines.last false drops the rule under the last row of every frame', async () => {
+        const lineRows = (g) => g.frames.map((f) => f.rows.map((r) => itemsOf(r, 'line').length));
+        for (const type of ['week', 'fortnight']) {
+            const base = await makeDoc(load, { type });
+            assert.equal(base.design.layout.styles.lines.last, true, 'default: a rule under the last day too');
+            const on = layoutWeekPage(base, pageWith(base, '2027-01-07'), opts);
+            for (const rows of lineRows(on)) assert.deepEqual(rows, [1, 1, 1, 1, 1, 1, 1], `${type}: seven rules`);
+            const off = await makeDoc(load, { type, styles: (l) => { l.styles.lines.last = false; } });
+            const g = layoutWeekPage(off, pageWith(off, '2027-01-07'), opts);
+            for (const rows of lineRows(g)) assert.deepEqual(rows, [1, 1, 1, 1, 1, 1, 0], `${type}: none under Sunday`);
+            g.frames.forEach((f, fi) => f.rows.slice(0, 6).forEach((row, i) => assert.deepEqual(itemsOf(row, 'line')[0], itemsOf(on.frames[fi].rows[i], 'line')[0], 'the other rules stay')));
+            assert.equal(partRect(g.frames[0].rows[6], 'line'), undefined, 'no line part to grab');
+        }
+    });
+
     t.test('part offsets shift a part in every row; mirrored in the second frame; icons share the Ikony offset', async () => {
         const base = await makeDoc(load, { type: 'fortnight' });
         const moved = await makeDoc(load, { type: 'fortnight', styles: (l) => { l.styles.offsets = { name: { x: 3, y: 1 }, icon: { x: -1, y: 0.5 }, numSat: { x: 0, y: 2 } }; } });

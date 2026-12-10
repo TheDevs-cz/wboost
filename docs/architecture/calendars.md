@@ -1390,6 +1390,11 @@ Waste rhythms follow ISO week parity (so they shift across a 53-week year).
   panels (+ „Upravit na stránce“ → the band) hold colour, Krytí, Rozšíření,
   „K okraji stránky až do spadávky“ (hidden in the middle and while the frames
   reach the trim) and „Dolů až do spadávky“.
+- **Linky** (`lines {on, last, width, style, color}`): a rule under every row;
+  `last: false` („Linka pod posledním dnem“ in the Linky part panel, K24)
+  drops the one under the frame's last row — Sunday, in both 14-day columns.
+  Default `true` = before K24. The AI scan reads 6 rules per column as
+  `lines.last: false` (the pre-pass already reports 6 rules and the 7-row frame).
 - **Event box**: default = one page-wide box in the free area beside the widest
   *weekday / name-day line* of the page (both 14-day frames share it, so they
   mirror exactly; `frame.evDefault`). A row whose holiday or time text is wider

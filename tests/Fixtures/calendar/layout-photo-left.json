@@ -251,6 +251,7 @@
         },
         "lines": {
             "on": true,
+            "last": true,
             "width": 1,
             "style": "solid",
             "color": "#D7D3DC"

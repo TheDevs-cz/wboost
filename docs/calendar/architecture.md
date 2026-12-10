@@ -224,7 +224,7 @@ type Styles = {
     placeLabels: boolean;                          // Místo svozu vedle ikony
     emptyIconSlot: boolean;                        // Prázdné místo pro ikonu u každého dne
   };
-  lines: { on: boolean; width: number; style: 'solid' | 'dash' | 'dot'; color: string };
+  lines: { on: boolean; last: boolean; width: number; style: 'solid' | 'dash' | 'dot'; color: string }; // last: under the last day too (K24)
   num: TextStyle; numSat: TextStyle; numSun: TextStyle; numHol: TextStyle;
   day: TextStyle; name: TextStyle;
   hol:  TextStyle & { wrapWidth: number | null };  // mm; null = text column width
@@ -1682,7 +1682,8 @@ needs — icons are packed from the zone edge, so nothing overlaps and nothing i
 
 **E.6.8 Lines, shifts, icons, offsets.**
 
-- Lines (`S.lines.on`): under every row including the last, from `inner.x + ROW_PAD` to
+- Lines (`S.lines.on`): under every row, the last one of the frame only with `S.lines.last` (default
+  `true`; „Linka pod posledním dnem“, K24 — a 14-day page drops it under both Sundays), from `inner.x + ROW_PAD` to
   `inner.x + inner.w − ROW_PAD` at `t + rh`; width `ptToMm(S.lines.width)`; `dash` = `4w 3w`; `dot` =
   `0.01 2.6w` with round caps.
 - Shift columns (`shW > 0`): column `ci` spans flow `[ci·(SHIFT_COL_W + SHIFT_COL_GAP), … + SHIFT_COL_W]`,

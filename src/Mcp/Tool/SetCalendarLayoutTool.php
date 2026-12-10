@@ -139,8 +139,9 @@ readonly final class SetCalendarLayoutTool
      *   toBottom true = it runs down to the page bottom + bleed), iconSize (mm
      *   1.5–12), iconGrid "4"|"2x2"|"1+2"|"2+1", iconCellW (mm|null),
      *   iconCells (per grid, per cell), placeLabels, emptyIconSlot.
-     * - lines: {on, width (pt 0.1–5), style "solid"|"dash"|"dot", color} —
-     *   the rules between days.
+     * - lines: {on, last, width (pt 0.1–5), style "solid"|"dash"|"dot",
+     *   color} — the rules between days, one under each day; last false =
+     *   no rule under the last day of a frame (Sunday).
      * - Fills — bg (page background), head.bg, month.bg, cap.bg: {colorOn,
      *   color, colorOpacity, gradient {on, type "linear"|"radial", angle,
      *   stops [{color, opacity, pos 0–100}, …]}, imageOn, asset (an uploaded

@@ -442,7 +442,7 @@ final class CalendarDesignToolsTest extends WebTestCase
             'styles' => [
                 'num' => ['size' => 80, 'color' => '#1a2b3c'],
                 'month' => ['upper' => false, 'align' => 'start'],
-                'lines' => ['style' => 'dot', 'width' => 0.5],
+                'lines' => ['style' => 'dot', 'width' => 0.5, 'last' => false],
                 'icons' => ['order' => ['moon', 'waste', 'ev']],
                 'offsets' => ['num' => ['x' => 1.5, 'y' => 0]],
                 'waste' => ['kinds' => ['kom' => ['color' => '#00aa00']]],
@@ -462,6 +462,7 @@ final class CalendarDesignToolsTest extends WebTestCase
         self::assertEquals(800, self::dig($layout, 'styles', 'num', 'weight'), 'A key that was not named keeps its value.');
         self::assertFalse(self::dig($layout, 'styles', 'month', 'upper'));
         self::assertSame('dot', self::dig($layout, 'styles', 'lines', 'style'));
+        self::assertFalse(self::dig($layout, 'styles', 'lines', 'last'), 'No rule under the last day (K24).');
         self::assertSame(['moon', 'waste', 'ev'], self::dig($layout, 'styles', 'icons', 'order'));
         self::assertEquals(['x' => 1.5, 'y' => 0], self::dig($layout, 'styles', 'offsets', 'num'));
         self::assertSame('#00AA00', self::dig($layout, 'styles', 'waste', 'kinds', 'kom', 'color'));

@@ -85,7 +85,7 @@ export function defaultStyles(env = {}) {
             placeLabels: false,
             emptyIconSlot: true,
         },
-        lines: { on: true, width: 1, style: 'solid', color: line },
+        lines: { on: true, last: true, width: 1, style: 'solid', color: line },
         num: text(800, 28, ink),
         numSat: text(800, 28, sat),
         numSun: text(800, 28, red),

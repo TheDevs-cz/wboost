@@ -378,8 +378,8 @@ function layoutFrame(c, f) {
             text('shift', X(K.ROW_PAD), t + rh / 2 + 0.36 * spec.sizeMm, shiftLine(info), spec, zoneLeft ? 'start' : 'end', S.shift.color);
         }
 
-        // line under the row
-        if (S.lines.on) {
+        // line under the row — under the last row of the frame only with `lines.last` (K24)
+        if (S.lines.on && (S.lines.last || i < infos.length - 1)) {
             const lw = ptToMm(S.lines.width);
             add({
                 part: 'line',

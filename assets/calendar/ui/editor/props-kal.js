@@ -712,6 +712,7 @@ export function mountKalProps(root, ctx) {
                 h(
                     'div',
                     { class: 'cal-props-more' },
+                    section(null, kit.toggle('lines.last', 'Linka pod posledním dnem')),
                     section('Tloušťka', kit.number('lines.width', 'lineWidth', 'pt', 'Tloušťka')),
                     section(
                         'Styl',
