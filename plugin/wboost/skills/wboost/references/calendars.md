@@ -377,9 +377,12 @@ Arguments are applied in this order; the call is atomic.
   `rect` `{fill {on, color, opacity}, stroke {on, color, width pt 0.1–20,
   style solid|dash|dot}, radius mm}` (radius > 0 = a rounded rectangle) ·
   `ellipse` `{fill, stroke}` · `line` `{stroke {color, width, style, cap
-  butt|round}}` — drawn through the middle of its box, horizontal when the
-  box is wider than high (a box keeps min 4 mm height; the line is `width`
-  pt) · `image` `{asset (an `image` upload of this calendar), fit
+  butt|round, profile uniform|both|start|end}}` — drawn through the middle of
+  its box, horizontal when the box is wider than high (a box keeps min 4 mm
+  height; the line is `width` pt). `profile` tapers a SOLID line to a point
+  over its full length: `both` ends, the `start` (left / top) or the `end`;
+  `width` is then its thickest part (default `uniform`; a dashed / dotted line
+  draws even and keeps the profile) · `image` `{asset (an `image` upload of this calendar), fit
   contain|cover, radius mm}`. Strokes sit inside the box. Which pages:
   `pages` `"weeks"` (default — every week page) | `"all"` (also the cover,
   the special pages and the back) | a list of page keys (`get_calendar`
@@ -389,13 +392,16 @@ Arguments are applied in this order; the call is atomic.
   special pages a layer below EVERY built-in element in `order` is drawn
   under that page's content, any other above it. Refusals: `invalid_layer`,
   `unknown_layer`, `too_many_layers`, `invalid_color`.
-- `boxes`: `{"<element>": {x?, y?, w?, h?, hidden?}}` — mm from the top-left
+- `boxes`: `{"<element>": {x?, y?, w?, h?, hidden?, locked?}}` — mm from the top-left
   trim corner, 0.1 mm steps, inside `[-bleed, size + bleed]`, min 6 × 4.
   Elements `photo`, `cap`, `logo`, `head`, `month`, `cal`, `wk`, `qr` (+ the
   second-week frames of a 14-day layout: `cal2`, `month2`, `wk2`) and every
   own layer as `u:<id>` (also one added in the same call). `hidden` only on
   `logo`, `month`, `wk`, `qr` and own layers — hiding `month` / `wk` hides
-  both frames; the `*2` frames take no `hidden`.
+  both frames; the `*2` frames take no `hidden`. `locked: true / false` is the
+  designer's padlock in step 3 (any element or own layer, first frame only):
+  the editor's canvas ignores a locked element (no click, drag or resize);
+  print and these tools are not affected — keep a lock the designer set.
 - `order`: every key of `layout.order` once (own layers as `u:<id>`), top
   layer first. An own layer below every built-in element lies under the
   photo and the Kalendárium.
@@ -410,8 +416,8 @@ Arguments are applied in this order; the call is atomic.
 | style group | keys |
 |---|---|
 | text styles `num` `numSat` `numSun` `numHol` `day` `name` `hol` `ev` `time` `shift` `placeText` `month` `wk` `cap` `head.text` | `family`, `weight`, `size`, `color` (+ `hol.wrapWidth`; `ev.align/valign/box`; `time.position/align/valign`; `shift.bgMode/bg`; `month.align/upper/pad/bg`; `wk.align/form`; `cap.align/valign/pad/bg/hug` — `hug: true` shrinks the caption's plate to its text at the aligned edge) |
-| `cal` | `numberSide`, `numAlign`, `dayFormat`, `dayPosition`, `dayAlign`, `satColor`, `sunColor`, `bg {color, opacity}`, `iconSize`, `iconGrid`, `iconCellW`, `iconCells`, `placeLabels`, `emptyIconSlot` |
-| `lines` | `on`, `width`, `style`, `color` |
+| `cal` | `numberSide`, `numAlign`, `dayFormat`, `dayPosition`, `dayAlign`, `satColor`, `sunColor`, `bg {color, opacity}`, `numBg {color (null = off), opacity, grow mm, toEdge, toBottom}` (the band behind the day numbers: `grow` widens it, `toEdge` / `toBottom` run it into the bleed), `iconSize`, `iconGrid`, `iconCellW` (`null` = automatic), `iconCells`, `iconGap` (mm 0–10, default 1.2 — space between icons), `iconPack` (`true`: the two-row grids packed as one block), `iconValign` (`top` \| `middle` \| `bottom`; the moon follows, `moon.valign` fine-tunes it), `iconFit` (`fixed` \| `content`: the zone only as wide as the fullest day of the page needs), `placeLabels`, `emptyIconSlot` |
+| `lines` | `on`, `last` (default `true`; `false` = no line under the last day), `width`, `style`, `color` |
 | fills `bg`, `head.bg`, `month.bg`, `cap.bg` | `colorOn`, `color`, `colorOpacity`, `gradient {on, type, angle, stops[{color, opacity, pos}]}`, `imageOn`, `asset`, `fit`, `imageOpacity` (+ `effects` of the picture on `bg` and `head.bg`) |
 | `photo` | `source`, `radius`, `border {on, width, color}`, `effects` |
 | `logo`, `qr`, `specialPhoto` | `logo {asset, fit, effects}`, `qr {perPage, asset}`, `specialPhoto {effects}` (the photos of the cover, intro and contacts pages) |

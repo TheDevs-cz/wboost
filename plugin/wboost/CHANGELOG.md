@@ -5,6 +5,24 @@ every deploy. When the server is newer than your skill, Claude tells you once
 per session how to update (see the README). Versions follow `x.y.z`: a new or
 changed tool or parameter is at least a minor bump.
 
+## 0.22.0 — 2026-12-10
+
+**Locked elements and tapered lines in calendars.**
+
+Changed parameters
+- `set_calendar_layout` `boxes`: a new field `locked` (`true` / `false`) — the
+  designer's padlock from step 3 (any element or own layer, first frame
+  only). The editor's canvas ignores a locked element; print and the tools are
+  not affected. Keep a lock the designer set.
+- Own `line` layers: `stroke.profile` `uniform` (default) | `both` | `start` |
+  `end` — a solid line that tapers to a point over its full length (start =
+  left / top), `width` its thickest part. Dashed / dotted lines draw even.
+
+Reference
+- `references/calendars.md` now also lists `lines.last`, `cal.numBg` and the
+  icon-zone keys `cal.iconGap`, `iconPack`, `iconValign`, `iconFit`
+  (`iconCellW` `null` = automatic).
+
 ## 0.21.0 — 2026-12-10
 
 **Recolourable gradient shapes.**
