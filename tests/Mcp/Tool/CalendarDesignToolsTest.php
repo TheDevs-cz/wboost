@@ -437,7 +437,7 @@ final class CalendarDesignToolsTest extends WebTestCase
     {
         $patched = $this->ok('set_calendar_layout', [
             'calendarId' => TestDataFixture::CALENDAR_2_ID,
-            'boxes' => ['cal' => ['x' => 200.04, 'w' => 500], 'logo' => ['hidden' => true], 'photo' => ['w' => 2]],
+            'boxes' => ['cal' => ['x' => 200.04, 'w' => 500], 'logo' => ['hidden' => true], 'photo' => ['w' => 2], 'head' => ['locked' => true]],
             'order' => ['logo', 'qr', 'cap', 'wk', 'month', 'head', 'cal', 'photo'],
             'styles' => [
                 'num' => ['size' => 80, 'color' => '#1a2b3c'],
@@ -454,6 +454,7 @@ final class CalendarDesignToolsTest extends WebTestCase
         self::assertEquals(200, self::dig($layout, 'boxes', 'cal', 'x'), 'Geometry is rounded to 0.1 mm.');
         self::assertEquals(315, self::number(self::dig($layout, 'boxes', 'cal', 'x')) + self::number(self::dig($layout, 'boxes', 'cal', 'w')), 'A box ends at the bleed edge at the latest.');
         self::assertTrue(self::dig($layout, 'boxes', 'logo', 'hidden'));
+        self::assertTrue(self::dig($layout, 'boxes', 'head', 'locked'), 'The padlock of step 3 (K29) is stored.');
         self::assertEquals(6, self::dig($layout, 'boxes', 'photo', 'w'), 'Never narrower than the minimum box.');
         self::assertSame('logo', self::dig($layout, 'order', 0));
 
@@ -477,9 +478,10 @@ final class CalendarDesignToolsTest extends WebTestCase
         self::assertSame(['layout'], $patched['changed']);
 
         // Removing an entry of a data-keyed map: null.
-        $removed = $this->ok('set_calendar_layout', ['calendarId' => TestDataFixture::CALENDAR_2_ID, 'styles' => ['offsets' => ['num' => null]], 'boxes' => ['logo' => ['hidden' => false]]]);
+        $removed = $this->ok('set_calendar_layout', ['calendarId' => TestDataFixture::CALENDAR_2_ID, 'styles' => ['offsets' => ['num' => null]], 'boxes' => ['logo' => ['hidden' => false], 'head' => ['locked' => false]]]);
         self::assertSame([], self::dig($removed, 'layout', 'styles', 'offsets'));
         self::assertArrayNotHasKey('hidden', self::arr(self::dig($removed, 'layout', 'boxes', 'logo')));
+        self::assertArrayNotHasKey('locked', self::arr(self::dig($removed, 'layout', 'boxes', 'head')));
     }
 
     /**
@@ -544,9 +546,9 @@ final class CalendarDesignToolsTest extends WebTestCase
             'layers' => [
                 'stripe' => ['kind' => 'rect', 'name' => 'Pruh', 'fill' => ['color' => '#c8102e'], 'radius' => 2, 'opacity' => 137],
                 'partners' => ['kind' => 'image', 'asset' => $picture['assetId']],
-                'rule' => ['kind' => 'line', 'stroke' => ['style' => 'dot', 'width' => 1.5]],
+                'rule' => ['kind' => 'line', 'stroke' => ['style' => 'dot', 'width' => 1.5, 'profile' => 'end']],
             ],
-            'boxes' => ['u:stripe' => ['x' => -5, 'y' => 60, 'w' => 320, 'h' => 10], 'u:rule' => ['hidden' => true]],
+            'boxes' => ['u:stripe' => ['x' => -5, 'y' => 60, 'w' => 320, 'h' => 10], 'u:rule' => ['hidden' => true, 'locked' => true]],
         ]);
 
         $layout = self::arr($added['layout']);
@@ -558,6 +560,8 @@ final class CalendarDesignToolsTest extends WebTestCase
         self::assertSame('dot', self::dig($layout, 'layers', 'rule', 'stroke', 'style'));
         self::assertEquals(['x' => -5, 'y' => 60, 'w' => 320, 'h' => 10], self::dig($layout, 'boxes', 'u:stripe'));
         self::assertTrue(self::dig($layout, 'boxes', 'u:rule', 'hidden'));
+        self::assertSame('end', self::dig($layout, 'layers', 'rule', 'stroke', 'profile'), 'A width profile (K23) is stored, also on a dotted line that draws it even.');
+        self::assertTrue(self::dig($layout, 'boxes', 'u:rule', 'locked'), 'An own layer takes the padlock (K29).');
         $order = self::arr(self::dig($layout, 'order'));
         self::assertSame(['u:rule', 'u:partners', 'u:stripe'], array_slice($order, 0, 3), 'each new layer goes on top, in the order given');
         self::assertStringContainsString('layers.stripe.opacity: 137 → 100', self::text($added['notes']));
@@ -598,6 +602,7 @@ final class CalendarDesignToolsTest extends WebTestCase
             ['unknown_layer', '"ghost"', ['layers' => ['ghost' => null]]],
             ['invalid_order', 'u:stripe', ['order' => ['qr', 'logo', 'cap', 'wk', 'month', 'head', 'cal', 'photo']]],
             ['unknown_box', '"u:ghost"', ['boxes' => ['u:ghost' => ['x' => 1]]]],
+            ['invalid_layer', 'layers.x.stroke.profile', ['layers' => ['x' => ['kind' => 'line', 'stroke' => ['profile' => 'taper']]]]],
         ] as [$reason, $names, $arguments]) {
             $refusal = $this->refused('set_calendar_layout', ['calendarId' => TestDataFixture::CALENDAR_2_ID] + $arguments);
             self::assertStringEndsWith('(' . $reason . ')', $refusal, $names);
@@ -619,6 +624,7 @@ final class CalendarDesignToolsTest extends WebTestCase
             ['invalid_box', 'boxes.cal.x', ['boxes' => ['cal' => ['x' => 'vlevo']]]],
             ['not_hideable', 'photo', ['boxes' => ['photo' => ['hidden' => true]]]],
             ['not_hideable', 'captions', ['boxes' => ['cap' => ['hidden' => true]]]],
+            ['invalid_box', 'boxes.logo.locked', ['boxes' => ['logo' => ['locked' => 'yes']]]],
             ['invalid_order', 'every element exactly once', ['order' => ['photo', 'cal']]],
             ['invalid_color', 'styles.num.color', ['styles' => ['num' => ['color' => 'red']]]],
             ['invalid_color', 'styles.bg.gradient.stops[0].color', ['styles' => ['bg' => ['gradient' => ['stops' => [['color' => 'blue', 'opacity' => 100, 'pos' => 0], ['color' => '#FFFFFF', 'opacity' => 100, 'pos' => 100]]]]]]],

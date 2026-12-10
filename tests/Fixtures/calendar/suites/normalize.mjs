@@ -150,7 +150,7 @@ export default async function (t, load) {
         assert.deepEqual([cleaned.month2.hidden, cleaned.wk2.hidden], [undefined, undefined]);
     });
 
-    t.test('K29 the padlock: locked on every first key and own layer, never on a second frame; only true counts; a type change keeps it', () => {
+    t.test('K29 the padlock: locked on every first key and own layer, never on a second frame; only true counts; a type change, a mirror and a bleed change keep it', async () => {
         const two = L.defaultLayout('twoSided', D.DEFAULT_PAGE, 5, ENV);
         for (const key of ['photo', 'cap', 'logo', 'head', 'month', 'cal', 'wk', 'qr', 'cal2', 'month2', 'wk2']) two.boxes[key].locked = true;
         two.boxes.head.locked = 'yes';
@@ -163,6 +163,14 @@ export default async function (t, load) {
         const rebased = L.rebaseLayoutForType(N.normalizeLayout(two, 'fortnight', D.DEFAULT_PAGE, ENV), 'week', D.DEFAULT_PAGE, 5).layout.boxes;
         assert.equal(rebased.cal.locked, true, 'a type change keeps the padlocks');
         assert.equal(rebased.photo.locked, true);
+        // Fotka vlevo ↔ vpravo and a bleed change keep them too
+        const week = N.normalizeLayout(L.defaultLayout('photoLeft', D.DEFAULT_PAGE, 5, ENV), 'week', D.DEFAULT_PAGE, ENV);
+        week.boxes.photo.locked = true;
+        week.boxes.logo.locked = true;
+        assert.equal(L.mirrorLayout(week, D.DEFAULT_PAGE).boxes.photo.locked, true, 'mirror');
+        const { adaptBoxesToBleed } = await load('editor/bleed.js');
+        const bled = adaptBoxesToBleed(week.boxes, D.DEFAULT_PAGE, 5, 0);
+        assert.deepEqual([bled.photo.locked, bled.logo.locked], [true, true], 'bleed adaptation (the photo runs into the bleed and is moved)');
     });
 
     // ---- 14-day layouts stored before Měsíc / Číslo týdne got one frame per week column ----------
