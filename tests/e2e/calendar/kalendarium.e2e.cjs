@@ -1086,6 +1086,18 @@ module.exports = {
             assert.equal(await shown('[data-cal-action="icon-offset-reset"]'), false);
         });
 
+        await check('Ikony: Posun takes along a moon moved on its own, like the stage drag of the zone (K26)', async () => {
+            const styled = week.design.layout.styles;
+            await e.restore(page, h, { ...week.design, layout: { ...week.design.layout, styles: { ...styled, offsets: { ...styled.offsets, moon: { x: 1.1, y: -1.2 } } } } });
+            await selectPart('icon');
+            await type('[data-icon-offset="x"]', '2');
+            assert.deepEqual((await styles()).offsets.icon, { x: 2, y: 0 });
+            assert.deepEqual((await styles()).offsets.moon, { x: 3.1, y: -1.2 }, 'the moon moved with the zone');
+            await click('[data-cal-action="icon-offset-reset"]');
+            assert.equal((await styles()).offsets.icon, undefined);
+            assert.deepEqual((await styles()).offsets.moon, { x: 1.1, y: -1.2 }, 'the reset takes it back with the zone');
+        });
+
         await check('Ikony: custom icons with return-to-default (moon phase, waste kind, time), seasons four or one', async () => {
             await e.restore(page, h, week.design);
             await selectPart('icon');

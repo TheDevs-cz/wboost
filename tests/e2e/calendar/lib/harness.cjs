@@ -83,6 +83,8 @@ function ensureFixture() {
     if (psql(`SELECT count(*) FROM "user" WHERE email = ${quote(config.email)}`) === '0') {
         compose(['web', 'bin/console', 'app:user:register', config.email, config.password]);
     }
+    // a project owner without ROLE_DESIGNER is a client in Kalendáře (ProjectVoter::DESIGN, 2026-12-10)
+    psql(`UPDATE "user" SET roles = '["ROLE_DESIGNER"]' WHERE email = ${quote(config.email)} AND roles::text NOT LIKE '%ROLE_DESIGNER%'`);
     psql(`
         INSERT INTO project (id, created_at, name, owner_id, sharing, slug, modules)
         SELECT ${quote(config.projectId)}, now(), ${quote(config.projectName)}, u.id, '[]', ${quote('e2e-kalendare-' + config.projectId.slice(-4))}, '["manuals", "templates", "calendars"]'

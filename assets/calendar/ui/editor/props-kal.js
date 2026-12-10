@@ -1097,11 +1097,23 @@ export function mountKalProps(root, ctx) {
 
             // Posun (`offsets.icon`, K26): everything in the zone; Odpady and Fáze měsíce keep their own
             const iconOffset = () => styles().offsets.icon || { x: 0, y: 0 };
+            // like the stage drag of the zone: bins / moon with an offset of their own move by the same step
             const writeOffset = (next) =>
                 store.change((layout) => {
                     const offsets = { ...layout.styles.offsets };
-                    if (next && (next.x !== 0 || next.y !== 0)) offsets.icon = next;
+                    const before = offsets.icon || { x: 0, y: 0 };
+                    const after = next && (next.x !== 0 || next.y !== 0) ? next : null;
+                    if (after) offsets.icon = after;
                     else delete offsets.icon;
+                    const dx = (after ? after.x : 0) - before.x;
+                    const dy = (after ? after.y : 0) - before.y;
+                    for (const part of ['waste', 'moon']) {
+                        const own = offsets[part];
+                        if (!own || (dx === 0 && dy === 0)) continue;
+                        const moved = { x: roundMm(own.x + dx), y: roundMm(own.y + dy) };
+                        if (!after && moved.x === 0 && moved.y === 0) delete offsets[part];
+                        else offsets[part] = moved;
+                    }
                     return setStyle(layout, 'offsets', offsets);
                 });
             const offsetField = (axis, label) => {

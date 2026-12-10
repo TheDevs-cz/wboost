@@ -48,7 +48,7 @@ Google Chrome.
 The dev database is usually a copy of production, so the scripts work only in their own project:
 
 - `ensureFixture()` (run by `run.cjs`) registers the user `USER_EMAIL` through
-  `bin/console app:user:register` (a plain user, not an admin — it sees no other project) and inserts
+  `bin/console app:user:register` (not an admin — it sees no other project; it gets ROLE_DESIGNER, because a project owner without it is a client in Kalendáře) and inserts
   the project `PROJECT_ID` „E2E Kalendáře“ owned by it, with the module Kalendáře switched on.
   The module is opt-in, so for speed it is written straight into `project.modules`
   instead of going through „Objevte další moduly“.
