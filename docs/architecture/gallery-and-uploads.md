@@ -146,6 +146,41 @@ group editor and every fill surface): the `FileSource` enum case is
 `social_network_image`; the rename migration updated `file_upload.source` +
 `file_directory.source` in place).
 
+### Paste from the clipboard — Ctrl+V / ⌘V (K27, 2026-12)
+
+A picture on the clipboard (a screenshot, an image copied in a browser, a
+file copied in Finder) is uploaded into the open folder exactly like a drop:
+`gallery_uploader_controller.js` listens to `paste` on the document and hands
+the picture files to `addFiles` (same image/* + 10 MB check, progress row,
+grid refresh, toast). The dropzone says so („…nebo vložte obrázek ze
+schránky (Ctrl+V / ⌘V)“). Rules:
+
+- **Only the visible instance acts.** The component is mounted in several
+  modals at once (editor, manual, AI scan, calendar „Z galerie“) and on the
+  standalone page: an instance inside a `.modal` takes a paste only while
+  that modal is `.show`; the standalone one only while no `.modal.show` /
+  `dialog[open]` is over the page and it is rendered.
+- **Text wins.** A paste whose target is an input / textarea / select /
+  contenteditable, or whose clipboard holds no picture, is left alone (no
+  `preventDefault`). Pictures come from `clipboardData.files`, else the
+  file `items` (some browsers leave `files` empty for a screenshot).
+- **Names.** Browsers name clipboard bytes `image.png` (`blob`, `Untitled`…):
+  those become `Vlozeny-obrazek-YYYY-MM-DD-HHMMSS.<ext>` (extension from
+  the MIME type; `-2`, `-3` for several pictures in one paste) — the tile
+  shows the name. A real file name (Finder copy) is kept.
+- **The template editor gives way.** `canvas_editor_controller.js`
+  `handleKeydown` returns early while any `.modal.show` is open — its
+  Ctrl+V `preventDefault` (the canvas clipboard) would otherwise cancel the
+  browser's `paste` event inside the gallery modal; it also stops Delete /
+  arrows editing the canvas behind an open modal. With no modal open the
+  canvas Ctrl+C / Ctrl+V are unchanged. The calendar editor's own keys
+  (`assets/calendar/ui/editor/keys.js`) already ignore an open dialog.
+- Pasting straight onto a calendar page / photo is NOT built (open question
+  Q4 of `docs/calendar/feedback-2026-12-plan.md`).
+- e2e: `tests/e2e/calendar/gallery-paste.e2e.cjs` (gallery page + the
+  calendar's „Z galerie“ modal; synthetic `ClipboardEvent` with a
+  `DataTransfer` holding a `File`).
+
 ### Manual pictures live in the gallery (content pages P3, 2026-11-09)
 
 The gallery is the single source of manual pictures. Per project there is a

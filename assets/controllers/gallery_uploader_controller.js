@@ -22,6 +22,17 @@ import { Controller } from "@hotwired/stimulus";
  * folder field pointing at the currently open folder. The queue rows live
  * INSIDE data-live-ignore so the per-file grid refreshes can never wipe an
  * in-flight batch.
+ *
+ * Ctrl+V / ⌘V (feedback K27): a picture on the clipboard (a screenshot, an
+ * image copied in a browser or a file copied in Finder) goes through the very
+ * same `addFiles` path as a drop. One `paste` listener on the document per
+ * instance, but only the VISIBLE instance acts — the one whose modal is open,
+ * or the standalone gallery page while no modal is open — so a
+ * hidden gallery modal never swallows a paste meant for something else. A
+ * paste into a text field (input / textarea / contenteditable) and a paste
+ * without a picture are left alone. Clipboard pictures carry generic names
+ * („image.png“), so those are renamed `Vlozeny-obrazek-YYYY-MM-DD-HHMMSS.<ext>`
+ * — the gallery tile shows the name; a real file name is kept.
  */
 export default class extends Controller {
     static targets = ["input", "dropzone", "queue"];
@@ -41,9 +52,12 @@ export default class extends Controller {
         this.seq = 0;
         this._processing = false;
         this._batchSuccess = 0;
+        this._onPaste = (event) => this.paste(event);
+        document.addEventListener("paste", this._onPaste);
     }
 
     disconnect() {
+        document.removeEventListener("paste", this._onPaste);
         this.queue.forEach((item) => item.url && URL.revokeObjectURL(item.url));
         this.queue = [];
     }
@@ -79,6 +93,32 @@ export default class extends Controller {
 
     filesChosen(event) {
         this.addFiles(event.target.files);
+    }
+
+    // --- pasting (Ctrl+V / ⌘V) ---------------------------------------------
+
+    paste(event) {
+        if (event.defaultPrevented || !this.isActiveForPaste() || isTextTarget(event.target)) {
+            return;
+        }
+        const files = clipboardImages(event.clipboardData);
+        if (files.length === 0) {
+            return;
+        }
+        event.preventDefault();
+        const stamp = pasteStamp(new Date());
+        this.addFiles(files.map((file, index) => renamePasted(file, stamp, index, files.length)));
+    }
+
+    /** Only the gallery the user is looking at takes a paste: inside a modal
+     *  that modal must be open (whatever else is open under it); standalone, no modal or dialog may be
+     *  open over the page and the gallery must be rendered at all. */
+    isActiveForPaste() {
+        const own = this.element.closest(".modal");
+        if (own) {
+            return own.classList.contains("show");
+        }
+        return !document.querySelector(".modal.show, dialog[open]") && this.element.getClientRects().length > 0;
     }
 
     addFiles(fileList) {
@@ -319,4 +359,60 @@ export default class extends Controller {
         div.textContent = text;
         return div.innerHTML;
     }
+}
+
+function isTextTarget(target) {
+    return Boolean(target && target.closest && target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]'));
+}
+
+/** The pictures on the clipboard: `files` where the browser fills it, else
+ *  the file items (some browsers leave `files` empty for a screenshot).
+ *  Non-picture files are left out: a pasted PDF is not an upload attempt. */
+function clipboardImages(data) {
+    if (!data) {
+        return [];
+    }
+    let files = Array.from(data.files || []);
+    if (files.length === 0) {
+        files = Array.from(data.items || [])
+            .filter((item) => item.kind === "file")
+            .map((item) => item.getAsFile())
+            .filter(Boolean);
+    }
+    return files.filter((file) => (file.type || "").startsWith("image/"));
+}
+
+const EXTENSIONS = {
+    "image/png": "png",
+    "image/jpeg": "jpg",
+    "image/gif": "gif",
+    "image/webp": "webp",
+    "image/svg+xml": "svg",
+    "image/heic": "heic",
+    "image/heif": "heif",
+    "image/avif": "avif",
+    "image/bmp": "bmp",
+    "image/tiff": "tiff",
+};
+
+function pasteStamp(date) {
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
+}
+
+/** A name the browser makes up for clipboard bytes („image.png“, „blob“…)
+ *  rather than a real file's name (a file copied in Finder keeps its own). */
+const GENERIC_NAME = /^(?:image|blob|untitled|clipboard|paste|pasted image|obr[aá]zek)?(?:\s*\(?\d*\)?)?(?:\.[a-z0-9]{2,5})?$/i;
+
+/** `Vlozeny-obrazek-2026-12-10-143205.png`; several pictures of one paste get
+ *  `-2`, `-3`… The extension follows the MIME type (the server normalises
+ *  the bytes anyway), falling back to the original name's, then `png`. */
+function renamePasted(file, stamp, index, count) {
+    if (!GENERIC_NAME.test((file.name || "").trim())) {
+        return file;
+    }
+    const fromName = /\.([a-z0-9]{2,5})$/i.exec(file.name || "");
+    const ext = EXTENSIONS[file.type] || (fromName ? fromName[1].toLowerCase() : "png");
+    const suffix = count > 1 && index > 0 ? `-${index + 1}` : "";
+    return new File([file], `Vlozeny-obrazek-${stamp}${suffix}.${ext}`, { type: file.type, lastModified: file.lastModified || Date.now() });
 }

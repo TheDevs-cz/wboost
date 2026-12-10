@@ -643,6 +643,13 @@ export default class extends Controller {
             return;
         }
 
+        // An open modal owns the keyboard: Ctrl+V there pastes a picture into
+        // the gallery modal (gallery_uploader, K27) instead of the canvas
+        // clipboard, and Delete / arrows must not edit the canvas behind it.
+        if (document.querySelector('.modal.show')) {
+            return;
+        }
+
         // Esc drops the selection — the only way OFF a selected backdrop
         // image (its pixels cover the whole canvas, so there is no empty spot
         // to click; see maybeSelectBackdrop), and standard editor muscle
