@@ -18,6 +18,7 @@
 //
 // DOM hooks: `.cal-b5[data-view="style|special|page"]`, `[data-cal-action="page-prev|page-next|
 // zoom-in|zoom-out|zoom-fit|style-back"]`, `[data-page-title]`, `.cal-m4c` (the page, sized in px),
+// `[data-photo-add-box]` (over the page's EMPTY photo box: a click adds a photo — `ui/photo-add.js`, K32),
 // `[data-special-empty]`; the right aside is `aside.cal-b5-side[aria-label="Úpravy"]`.
 
 import { K } from '../model/defaults.js';
@@ -28,6 +29,7 @@ import { mountEditor } from './editor/index.js';
 import { openExport } from './export.js';
 import { mountPageList } from './pagelist.js';
 import { bindPagePaging } from './page-paging.js';
+import { bindPhotoAdd, emptyPhoto } from './photo-add.js';
 import { mountPagePanel } from './pagepanel.js';
 import { mountSpecialPanel, previewedSpecial } from './tools/special.js';
 import { mountToolbar } from './tools/index.js';
@@ -115,7 +117,9 @@ export function mountStep4(root, ctx) {
         const out = h('button', { type: 'button', class: 'btn icon xs btn-ghost', 'aria-label': 'Oddálit', 'data-cal-action': 'zoom-out', onClick: () => store.setUi({ zoom: zoomOut(store.getState().ui.zoom) }) }, icon('minus', 's16'));
         const into = h('button', { type: 'button', class: 'btn icon xs btn-ghost', 'aria-label': 'Přiblížit', 'data-cal-action': 'zoom-in', onClick: () => store.setUi({ zoom: zoomIn(store.getState().ui.zoom) }) }, icon('plus', 's16'));
         const picture = h('div', { class: 'cal-page-svg' });
-        const canvas = h('div', { class: 'cal-m4c' }, picture);
+        // K32: the empty photo box of the page is a button that adds a photo (`ui/photo-add.js`)
+        const addBox = h('div', { class: 'cal-m4add', 'data-photo-add-box': '', hidden: true });
+        const canvas = h('div', { class: 'cal-m4c' }, picture, addBox);
         const empty = h('p', { class: 'cap cal-m4e', 'data-special-empty': '', hidden: true }, 'Zapněte některou speciální stránku vpravo.');
         const scroller = h('div', { class: 'cal-m4p' }, canvas, empty);
         const el = h(
@@ -137,7 +141,8 @@ export function mountStep4(root, ctx) {
                   wheel: () => store.getState().ui.zoom <= 1 + 1e-9 && !window.matchMedia(STACKED).matches,
               })
             : null;
-        return { el, title, range, prev, next, zoomValue, out, into, picture, canvas, empty, scroller, resize, paging, rendered: null };
+        const add = bindPhotoAdd(addBox, ctx, { page: () => shownPage });
+        return { el, title, range, prev, next, zoomValue, out, into, picture, canvas, addBox, add, empty, scroller, resize, paging, rendered: null };
     }
 
     /** px per mm of the page at zoom 1: as large as the middle column allows. */
@@ -185,6 +190,8 @@ export function mountStep4(root, ctx) {
             scale = 0;
             pageView.picture.replaceChildren();
             pageView.rendered = null;
+            pageView.addBox.hidden = true;
+            pageView.add.sync();
             return;
         }
         scale = fitScale(design.page, pageView.scroller) * zoom;
@@ -201,6 +208,25 @@ export function mountStep4(root, ctx) {
                 console.error('[calendar] page failed to render', error);
             }
         }
+        placeAddBox(page, design.page);
+    }
+
+    /** The empty photo box of the page as a button (K32), clipped to the trimmed page drawn here. */
+    function placeAddBox(page, sheet) {
+        const target = emptyPhoto(ctx, page);
+        const { addBox } = pageView;
+        addBox.hidden = !target;
+        if (target) {
+            const x0 = Math.max(0, target.box.x);
+            const y0 = Math.max(0, target.box.y);
+            const x1 = Math.min(sheet.width, target.box.x + target.box.w);
+            const y1 = Math.min(sheet.height, target.box.y + target.box.h);
+            addBox.style.left = `${x0 * scale}px`;
+            addBox.style.top = `${y0 * scale}px`;
+            addBox.style.width = `${Math.max(0, (x1 - x0) * scale)}px`;
+            addBox.style.height = `${Math.max(0, (y1 - y0) * scale)}px`;
+        }
+        pageView.add.sync();
     }
 
     function schedule() {
@@ -218,6 +244,7 @@ export function mountStep4(root, ctx) {
 
     function dropPageView() {
         pageView.resize.disconnect();
+        pageView.add.destroy();
         if (pageView.paging) pageView.paging.destroy();
     }
 

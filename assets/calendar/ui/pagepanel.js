@@ -1,8 +1,8 @@
 // Per-page right panel of step 4 (handoff §4.6 "Right panel for a page", map §8.10) — phase P6a.
 //
 // Warnings of the page, then only the fields that apply to it:
-//   Fotografie          upload while the photo element is „Doplním sám“, else the note that the
-//                       client supplies photos (week pages)
+//   Fotografie          upload, „Z galerie“, „Upravit“ (week pages) — also while „Kdo doplní fotky“
+//                       is „Doplní klient“ (decision D6, K32: then a note says so, nothing is locked)
 //   Popisek fotografie  ≤ 80 characters, while captions are on (week pages)
 //   Obrázek v hlavičce  while the Hlavička style has its picture switched on (week pages)
 //   Fotka pozadí        while the Pozadí style has its picture switched on (any page)
@@ -42,6 +42,7 @@ import { hasPageContent, mountPageContent } from './pagecontent.js';
 import { mountPageEffects } from './page-effects.js';
 import { hasGallery, pickGalleryAsset } from './gallery-pick.js';
 import { closePhotoEditor, openPhotoEditor, weekPhotoEditing } from './photo-editor.js';
+import { PHOTO_ACCEPT } from './photo-files.js';
 import { CAPTION_MAX, fileTile, setPageCaption, setPagePhoto, uploadAsset } from './tools/photos.js';
 import { QR_ACCEPT } from './tools/qr.js';
 import { pageWarnings, warningCard } from './warnings.js';
@@ -84,7 +85,8 @@ export function mountPagePanel(root, ctx, opts = {}) {
         if (!current || !styles) return [];
         const week = current.kind === 'week';
         const out = [];
-        if (week) out.push(styles.photo.source === 'self' ? 'photo' : 'photo-note');
+        // D6 (K32): the designer may upload even when the client is to supply the photos
+        if (week) out.push('photo');
         if (week && design.features.captions) out.push('caption');
         if (week && styles.head.bg.imageOn) out.push('head');
         if (styles.bg.imageOn) out.push('bg');
@@ -182,7 +184,7 @@ export function mountPagePanel(root, ctx, opts = {}) {
                 const asset = o.asset();
                 const own = o.has();
                 tile.setAsset(asset);
-                hint.textContent = own ? 'Jen pro tuto stranu' : o.fallback;
+                hint.textContent = own ? 'Jen pro tuto stranu' : typeof o.fallback === 'function' ? o.fallback() : o.fallback;
                 hint.hidden = hint.textContent === '';
                 remove.hidden = !own;
                 if (edit) edit.hidden = !(o.editable ? o.editable() : own);
@@ -222,11 +224,11 @@ export function mountPagePanel(root, ctx, opts = {}) {
         const sections = [];
         const syncs = [];
         for (const field of fields()) {
-            if (field === 'photo-note') {
-                sections.push(h('div', { class: 'cal-p4s' }, h('span', { class: 'lbl' }, 'Fotografie'), h('span', { class: 'cap' }, 'Fotky doplní klient.')));
-            } else if (field === 'photo') {
+            if (field === 'photo') {
                 const f = imageField('photo', 'Fotografie', {
-                    fallback: '',
+                    // „Kdo doplní fotky“ = Doplní klient: a note, not a lock (D6)
+                    fallback: () => (state().doc.design.layout.styles.photo.source === 'client' ? 'Fotky doplní klient — nahrát ji můžete i sami.' : ''),
+                    accept: PHOTO_ACCEPT,
                     asset: () => assetOf((content().pagePhotos[key] || {}).asset),
                     has: () => Boolean(content().pagePhotos[key]),
                     upload: async (file) => {
@@ -304,8 +306,7 @@ export function mountPagePanel(root, ctx, opts = {}) {
                 syncs.push(f.sync);
             }
         }
-        // the note about client photos alone is not something to fill in
-        const fillable = fields().some((field) => field !== 'photo-note') || hasPageContent(current);
+        const fillable = fields().length > 0 || hasPageContent(current);
         const blankPage = current.kind === 'special' && current.special && current.special.item.kind === 'blank';
         const empty = fillable || sections.length || blankPage ? null : h('p', { class: 'cap' }, 'Tato strana nemá nic k doplnění — vzhled určuje styl z kroku 3.');
         const reset = h(

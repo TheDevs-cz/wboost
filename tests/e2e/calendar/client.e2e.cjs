@@ -329,9 +329,13 @@ module.exports = {
             await showPage(client, week.index);
             const day = await h.cal(client, (c, i) => c.geometry(i).frames[0].rows[1].date, week.index);
             const [, m, d] = day.split('-').map(Number);
-            const input = await client.$('[data-photo-upload]');
-            await input.uploadFile(await jpegFile(client, 640, 420, 'obec.jpg'));
+            // K32 (D6): a click on the empty photo box opens the file picker straight away for the client
+            assert.equal(await client.$eval('[data-photo-surface]', (el) => [el.getAttribute('role'), el.getAttribute('aria-label')].join('|')), 'button|Přidat fotku');
+            const [chooser] = await Promise.all([client.waitForFileChooser({ timeout: 5000 }), client.click('[data-photo-surface]')]);
+            assert.equal(await client.$('[data-cal-popover="photo-add"]'), null, 'no choice for the client: the client has no gallery');
+            await chooser.accept([await jpegFile(client, 640, 420, 'obec.jpg')]);
             await client.waitForFunction((key) => Boolean(window.__calendar.state().content.pagePhotos[key]), { timeout: 15000 }, week.key);
+            assert.equal(await client.$eval('[data-photo-surface]', (el) => el.hasAttribute('role')), false, 'a filled box is the drag surface again');
             if ((await h.state(client)).status === 'dirty') await h.save(client);
             // a comment and an event straight through the client's save endpoint — the server stamps the author
             // (the popovers themselves are driven in preview.e2e.cjs and client-tools.e2e.cjs)

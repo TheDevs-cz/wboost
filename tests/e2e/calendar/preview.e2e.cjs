@@ -610,6 +610,71 @@ module.exports = {
             await page.waitForFunction(() => !document.querySelector('.cal-tool-modal'));
         });
 
+        await check('K32: a click on the empty photo box adds a photo (designer: Nahrát z počítače / Z galerie), a dropped file too; also the cover\'s photo', async () => {
+            const SURFACE = '[data-photo-surface]';
+            await showPage(week.index);
+            assert.equal((await state()).content.pagePhotos[week.key], undefined, 'the week starts without a photo');
+            assert.equal(await page.$eval(SURFACE, (el) => [el.getAttribute('role'), el.getAttribute('aria-label'), el.tabIndex].join('|')), 'button|Přidat fotku|0');
+            // the keyboard reaches it: Enter opens the choice
+            await page.focus(SURFACE);
+            await page.keyboard.press('Enter');
+            await page.waitForSelector(`${POP}[data-cal-popover="photo-add"]`, { timeout: 3000 });
+            assert.deepEqual(await page.$$eval(`${POP} [data-photo-add]`, (n) => n.map((b) => b.dataset.photoAdd)), ['file', 'gallery']);
+            await page.keyboard.press('Escape');
+            await popoverGone();
+            // a click → the choice → Nahrát z počítače → the file picker
+            await page.click(SURFACE);
+            await page.waitForSelector(`${POP}[data-cal-popover="photo-add"]`, { timeout: 3000 });
+            const [chooser] = await Promise.all([page.waitForFileChooser({ timeout: 5000 }), page.click(`${POP} [data-photo-add="file"]`)]);
+            await chooser.accept([photoB]);
+            await page.waitForFunction((key) => Boolean(window.__calendar.state().content.pagePhotos[key]), { timeout: 15000 }, week.key);
+            const item = (await state()).content.pagePhotos[week.key];
+            assert.deepEqual({ zoom: item.zoom, px: item.px, py: item.py }, { zoom: 1, px: 0.5, py: 0.5 }, 'centred at 100 % (setPagePhoto)');
+            const captionBefore = (await state()).content.pageCaptions[week.key];
+            assert.ok(captionBefore && captionBefore.text, 'the caption of the earlier check is kept (setPagePhoto: only an empty caption starts from the file name)');
+            assert.equal(await page.$eval(SURFACE, (el) => el.hasAttribute('role')), false, 'a filled box is the drag surface again');
+            await page.click('[data-photo-remove]');
+            // a file dropped on the empty box
+            const dropOn = (selector) =>
+                page.evaluate(async (sel) => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 1600;
+                    canvas.height = 1000;
+                    const g = canvas.getContext('2d');
+                    g.fillStyle = '#6a7fb5';
+                    g.fillRect(0, 0, 1600, 1000);
+                    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.8));
+                    const data = new DataTransfer();
+                    data.items.add(new File([blob], 'Náves v létě.jpg', { type: 'image/jpeg' }));
+                    const el = document.querySelector(sel);
+                    const r = el.getBoundingClientRect();
+                    const at = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true, dataTransfer: data };
+                    el.dispatchEvent(new DragEvent('dragenter', at));
+                    const over = new DragEvent('dragover', at);
+                    el.dispatchEvent(over);
+                    const accepted = over.defaultPrevented && el.classList.contains('drop');
+                    el.dispatchEvent(new DragEvent('drop', at));
+                    return accepted;
+                }, selector);
+            assert.equal(await dropOn(SURFACE), true, 'the empty box takes a dragged file');
+            await page.waitForFunction((key) => Boolean(window.__calendar.state().content.pagePhotos[key]), { timeout: 15000 }, week.key);
+            assert.deepEqual((await state()).content.pageCaptions[week.key], captionBefore, 'an existing caption stays');
+            await page.click('[data-photo-remove]');
+
+            // the cover (layout „Fotka s pruhem“): its empty title photo is a button too
+            await showPage(0);
+            const COVER = '[data-content-photo-surface]';
+            assert.equal(await page.$eval(COVER, (el) => !el.hidden && el.dataset.photoAddTarget), 'content');
+            assert.equal(await dropOn(COVER), true);
+            await page.waitForFunction(() => Boolean((window.__calendar.state().content.pageContent.cover || {}).photo), { timeout: 15000 });
+            assert.equal(await page.$eval(COVER, (el) => el.hidden), true, 'a filled cover photo is edited in „Upravit obsah stránky“');
+            assert.ok(await exists(page, '.cal-5w svg [data-el="special"] image, .cal-5w svg image'), 'the cover shows the photo');
+            await h.shot(page, 'preview-cover-photo-added');
+            await h.save(page);
+            await showPage(week.index);
+            await h.shot(page, 'preview-empty-photo-box');
+        });
+
         await check('C11: with bleed and crop marks off in step 1 the preview shows neither', async () => {
             const p = await h.cal(page, (c) => c.page());
             // crop marks off, bleed on → the bleed ring without marks

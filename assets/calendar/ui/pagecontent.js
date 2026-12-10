@@ -42,14 +42,14 @@ import { effectsEditor } from './controls/effects.js';
 import { renderThumb } from './thumb.js';
 import { hasGallery, pickGalleryAsset } from './gallery-pick.js';
 import { mountPhotoEditor } from './photo-editor.js';
+import { PHOTO_ACCEPT } from './photo-files.js';
 import { fileTile, uploadAsset } from './tools/photos.js';
 import { importBar, mountImportReview } from './tools/import.js';
 
-const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp';
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-/** The content key of a page, `null` for pages without editable content. */
-function contentKey(page) {
+/** The content key of a page, `null` for pages without editable content (also `ui/photo-add.js`). */
+export function contentKey(page) {
     if (!page) return null;
     if (page.kind === 'cover' || page.kind === 'back') return page.kind;
     if (page.kind !== 'special' || !page.special) return null;
@@ -612,7 +612,7 @@ export function mountPageContent(root, ctx, opts) {
                 out.push(textField('subtitle', 'Podtitul', L.subtitle, { placeholder: 'např. název obce' }).el);
                 out.push(textField('note', 'Doplňkový řádek', L.coverNote, { placeholder: 'např. www.obec.cz' }).el);
             } else out.push(note('Rozvržení „Jen fotografie“ je pro hotovou grafiku titulní strany — texty se na ni netisknou.'));
-            if (layout !== 2) out.push(photoField('Titulní fotografie', 'JPG, PNG nebo WebP. Fotka pokryje celou plochu.'));
+            if (layout !== 2) out.push(photoField('Titulní fotografie', 'JPG, PNG, WebP nebo HEIC. Fotka pokryje celou plochu.'));
             if (designer) {
                 out.push(
                     setupSegment('logo', 'Logo', [
@@ -639,7 +639,7 @@ export function mountPageContent(root, ctx, opts) {
             out.push(bodyField());
             out.push(textField('signName', 'Podpis — jméno', L.signName, { placeholder: 'např. Ing. Jana Nováková' }).el);
             out.push(textField('signRole', 'Podpis — funkce', L.signRole, { placeholder: 'např. starostka obce' }).el);
-            if (layout !== 1) out.push(photoField(layout === 2 ? 'Portrét' : 'Fotografie', 'JPG, PNG nebo WebP. Průhledné PNG zůstane bez pozadí.'));
+            if (layout !== 1) out.push(photoField(layout === 2 ? 'Portrét' : 'Fotografie', 'JPG, PNG, WebP nebo HEIC. Průhledné PNG zůstane bez pozadí.'));
             if (designer) {
                 out.push(
                     setupSegment('align', 'Zarovnání textu', [
@@ -652,7 +652,7 @@ export function mountPageContent(root, ctx, opts) {
             out.push(textField('heading', 'Nadpis', L.heading, { placeholder: p.title }).el);
             out.push(h('div', { class: 'cal-p4s' }, contactsBar));
             out.push(groupsEditor('sp:contacts', 'Kontakty', 'Přidat skupinu'));
-            if (layout === 3) out.push(photoField('Fotografie', 'JPG, PNG nebo WebP.'));
+            if (layout === 3) out.push(photoField('Fotografie', 'JPG, PNG, WebP nebo HEIC.'));
             if (designer) out.push(h('div', { class: 'cal-p4s' }, h('span', { class: 'lbl' }, 'Na stránce dále'), setupCheck('notes', 'Místo na poznámky (linky)'), setupCheck('clubLegend', 'Vysvětlivky spolků'), setupCheck('wasteLegend', 'Legenda svozu odpadů')));
             if (setup().notes) out.push(textField('notesHeading', 'Nadpis poznámek', L.notesHeading, { placeholder: 'Poznámky' }).el);
         } else if (k === 'sp:year') {

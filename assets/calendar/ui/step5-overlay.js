@@ -57,6 +57,8 @@ import { ZOOM_MAX, ZOOM_MIN, cropItem, normalizeCrop, panBy, photoPlacement, tra
 import { h, icon, relativeTime } from './dom.js';
 import { hasGallery, pickGalleryAsset } from './gallery-pick.js';
 import { closePhotoEditor, openPhotoEditor, weekPhotoEditing } from './photo-editor.js';
+import { bindPhotoAdd, emptyPhoto } from './photo-add.js';
+import { PHOTO_ACCEPT, PHOTO_FORMAT_MESSAGE, isPhotoFile } from './photo-files.js';
 import { closePopover, openPopover } from './popover.js';
 import { setPagePhoto } from './tools/photos.js';
 import { badgeLabel, bindWarningBadge, dayWarnings, photoWarnings } from './warnings.js';
@@ -64,7 +66,6 @@ import { badgeLabel, bindWarningBadge, dayWarnings, photoWarnings } from './warn
 const CAPTION_MAX = 80;
 const EVENT_MAX = 80;
 const COMMENT_MAX = 500;
-const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const GAP = 6;
 /** Below this row height (px) the per-day buttons are replaced by tappable rows. */
 export const COMPACT_ROW = 20;
@@ -105,7 +106,7 @@ export function mountStep5Overlay(overlayRoot, ctx, opts = {}) {
 
     // ---- photo controls (built once, updated in place) ---------------------------------------
 
-    const fileInput = h('input', { type: 'file', class: 'sr', accept: PHOTO_TYPES.join(','), 'data-photo-upload': true });
+    const fileInput = h('input', { type: 'file', class: 'sr', accept: PHOTO_ACCEPT, 'data-photo-upload': true });
     const uploadText = h('span', null, 'Nahrát fotku');
     const uploadLabel = h('label', { class: 'btn sm btn-tertiary cal-5up' }, fileInput, icon('image', 's16'), uploadText);
     // „Upravit fotku“ (feedback K14): the whole crop — zoom, pan, quarter turns, straightening, mirror
@@ -179,8 +180,8 @@ export function mountStep5Overlay(overlayRoot, ctx, opts = {}) {
     async function upload(file) {
         const page = last.page;
         if (!file || !page || busy) return;
-        if (!PHOTO_TYPES.includes(file.type)) {
-            ctx.toast('Fotka musí být JPG, PNG nebo WebP.', true);
+        if (!isPhotoFile(file)) {
+            ctx.toast(PHOTO_FORMAT_MESSAGE, true);
             return;
         }
         if (env.maxFileSize && file.size > env.maxFileSize) {
@@ -250,7 +251,14 @@ export function mountStep5Overlay(overlayRoot, ctx, opts = {}) {
     // ---- photo drag surface -------------------------------------------------------------------
 
     const surface = h('div', { class: 'cal-5ps', 'data-photo-surface': true, hidden: true });
-    overlayRoot.append(surface);
+    // the photo of the cover / intro / contacts page: only its empty box is a button here (K32);
+    // the crop of a content photo is edited in „Upravit obsah stránky“
+    const contentSurface = h('div', { class: 'cal-5ps', 'data-content-photo-surface': true, hidden: true });
+    overlayRoot.append(surface, contentSurface);
+    // K32: a click on an EMPTY photo box (or a file dropped on it) adds a photo — designer and client
+    const shownPage = () => last.page;
+    const addOnPhoto = bindPhotoAdd(surface, ctx, { page: shownPage });
+    const addOnContent = bindPhotoAdd(contentSurface, ctx, { page: shownPage });
 
     surface.addEventListener('pointerdown', (event) => {
         if (event.button !== 0) return;
@@ -580,6 +588,18 @@ export function mountStep5Overlay(overlayRoot, ctx, opts = {}) {
             surface.style.height = `${Math.max(0, (y1 - y0) * scale)}px`;
             surface.classList.toggle('can', Boolean(asset && asset.width > 0 && asset.height > 0));
         }
+        addOnPhoto.sync();
+        const emptyContent = page && page.kind !== 'week' && view ? emptyPhoto(ctx, page) : null;
+        contentSurface.hidden = !emptyContent;
+        if (emptyContent) {
+            const box = emptyContent.box;
+            const x0 = Math.max(box.x, view.area.x0);
+            const y0 = Math.max(box.y, view.area.y0);
+            put(contentSurface, X(x0), Y(y0));
+            contentSurface.style.width = `${Math.max(0, (Math.min(box.x + box.w, view.area.x1) - x0) * scale)}px`;
+            contentSurface.style.height = `${Math.max(0, (Math.min(box.y + box.h, view.area.y1) - y0) * scale)}px`;
+        }
+        addOnContent.sync();
 
         if (week) {
             const warningsByDate = dayWarnings(ctx, page.index);
@@ -675,8 +695,11 @@ export function mountStep5Overlay(overlayRoot, ctx, opts = {}) {
             clearTimeout(cropPulse);
             closePopover();
             closePhotoEditor();
+            addOnPhoto.destroy();
+            addOnContent.destroy();
             controls.remove();
             surface.remove();
+            contentSurface.remove();
             for (const el of nodes.values()) el.remove();
             nodes.clear();
         },

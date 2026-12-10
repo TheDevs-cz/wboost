@@ -714,6 +714,34 @@ maths, `model/photo-crop.js` (pure; suite `photo-crop`). Plan and decisions:
   The quick zoom slider of step 5 / the content field and the drag on the page
   keep the turn and the mirror (`zoomTo`, `panBy`).
 
+### An empty photo box adds a photo (feedback K32, decision D6, 2026-12)
+
+- **Who**: the designer and the client, whatever „Kdo doplní fotky“
+  (`styles.photo.source`) says — `source` only words the hint („Fotky doplní
+  klient — nahrát ji můžete i sami.“), it locks nobody out; step 4's page
+  panel always offers „Fotografie“ on a week page.
+- **Where**: the empty photo frame of a week page and the empty photo of a
+  special page (cover, intro, contacts — `specialPhotoBox`), in step 5
+  (`[data-photo-surface]` / `[data-content-photo-surface]` of the overlay) and
+  in step 4 (`[data-photo-add-box]` over the page in the middle). One module,
+  `ui/photo-add.js`: `emptyPhoto(ctx, page)` says which empty box the page has
+  (`{ kind: 'week' | 'content', key, box }` or null), `bindPhotoAdd(el, ctx,
+  { page })` turns `el` into a button while it is empty (`role="button"`,
+  `tabindex=0`, „Přidat fotku“, focus ring `.cal-padd:focus-visible`, Enter /
+  Space / click) and a drop target for a picture file (`.drop`).
+- **What a click does**: the client (and a designer without a gallery) gets
+  the file picker at once; the designer gets the choice
+  `[data-cal-popover="photo-add"]` — `[data-photo-add="file"]` „Nahrát z
+  počítače“ / `[data-photo-add="gallery"]` „Z galerie“. The upload is
+  `uploadAsset`; a week photo is placed by `setPagePhoto` (centred, 100 %,
+  caption from the file name when empty — K18), a special page's photo as
+  `pageContent[key].photo = cropItem(asset)`. A filled box is the drag surface
+  / content editor again.
+- **Accepted files** (`ui/photo-files.js`, every photo picker of the module):
+  JPG, PNG, WebP, HEIC / HEIF (also `*-sequence`), AVIF — by MIME type, or by
+  the extension when the browser gives none (HEIC on Windows / Chrome). The
+  server normalises HEIC (`NormalizeImageFormat`).
+
 ## Server
 
 Namespace layout follows the app: one invokable controller per action in

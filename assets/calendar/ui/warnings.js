@@ -48,13 +48,13 @@
 
 import { describeWarning } from '../render/warning-text.js';
 import { debounce, h, icon, openModal } from './dom.js';
+import { PHOTO_ACCEPT, PHOTO_FORMAT_MESSAGE, isPhotoFile } from './photo-files.js';
 import { openPopover } from './popover.js';
 import { openTool, visibleTools } from './tools/index.js';
 import { writeToolState, ymOf } from './tools/datepicker.js';
 import { setPagePhoto, uploadAsset } from './tools/photos.js';
 
 const EMPTY = Object.freeze([]);
-const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 /** The five kinds in the order they are listed on a page. */
 export const WARNING_KINDS = Object.freeze(['portrait', 'dpi', 'icons', 'event', 'overflow']);
@@ -107,14 +107,14 @@ export function badgeLabel(list) {
 /** A file picker for the page's photo; the new photo starts centred at 100 % (`setPagePhoto`). */
 function pickPhoto(ctx, page) {
     if (!page) return;
-    const input = h('input', { type: 'file', class: 'sr', accept: PHOTO_TYPES.join(','), 'data-warning-upload': true });
+    const input = h('input', { type: 'file', class: 'sr', accept: PHOTO_ACCEPT, 'data-warning-upload': true });
     document.body.append(input);
     input.addEventListener('change', async () => {
         const file = input.files && input.files[0];
         input.remove();
         if (!file) return;
-        if (!PHOTO_TYPES.includes(file.type)) {
-            ctx.toast('Fotka musí být JPG, PNG nebo WebP.', true);
+        if (!isPhotoFile(file)) {
+            ctx.toast(PHOTO_FORMAT_MESSAGE, true);
             return;
         }
         if (ctx.env.maxFileSize && file.size > ctx.env.maxFileSize) {

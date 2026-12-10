@@ -472,10 +472,10 @@ module.exports = {
 
         await check('page panel shows only the fields that apply; own header / background picture and own photo per page', async () => {
             await showPage(page, 2);
-            let labels = await page.$$eval('.cal-p4b > .cal-p4s:not(.cal-pw) > .lbl', (nodes) => nodes.map((n) => n.textContent));
+            let labels = await page.$$eval('.cal-p4b > .cal-p4s:not(.cal-pw):not([data-page-layers]) > .lbl', (nodes) => nodes.map((n) => n.textContent));
             assert.deepEqual(labels, ['Fotografie', 'Popisek fotografie'], 'default style: the client supplies photos, no picture slots, no QR');
-            assert.equal(await page.$eval('.cal-p4b', (el) => el.textContent.includes('Fotky doplní klient.')), true);
-            assert.equal(await exists(page, '[data-page-field="photo"]'), false);
+            // D6 (K32): „Doplní klient“ locks nobody out — the designer has the upload too
+            assert.equal(await exists(page, '[data-page-field="photo"]'), true);
 
             // the style switches the photo to „Doplním sám“ and enables the header and background pictures
             const layout = (await h.state(page)).design.layout;
@@ -485,7 +485,7 @@ module.exports = {
             await h.seed(page, { design: { layout } });
             await openStep4(page, h, id);
             await showPage(page, 2);
-            labels = await page.$$eval('.cal-p4b > .cal-p4s:not(.cal-pw) > .lbl', (nodes) => nodes.map((n) => n.textContent));
+            labels = await page.$$eval('.cal-p4b > .cal-p4s:not(.cal-pw):not([data-page-layers]) > .lbl', (nodes) => nodes.map((n) => n.textContent));
             assert.deepEqual(labels, ['Fotografie', 'Popisek fotografie', 'Obrázek v hlavičce', 'Fotka pozadí']);
             assert.equal(await text(page, '.cal-p4s:has([data-page-field="head"]) .cal-ftb .cap'), 'Výchozí ze stylu');
             const key = weeks[1].key;
@@ -510,13 +510,73 @@ module.exports = {
             // the cover has a background slot only; removing one picture keeps the other
             await showPage(page, 0);
             // (its own content — title, photo, logo — sits above, in `.cal-p4c`: special-content.e2e.cjs)
-            assert.deepEqual(await page.$$eval('.cal-p4b > .cal-p4s > .lbl', (nodes) => nodes.map((n) => n.textContent)), ['Fotka pozadí']);
+            assert.deepEqual(await page.$$eval('.cal-p4b > .cal-p4s:not([data-page-layers]) > .lbl', (nodes) => nodes.map((n) => n.textContent)), ['Fotka pozadí']);
             await showPage(page, 2);
             await page.click('[data-page-remove="head"]');
             assert.deepEqual((await h.state(page)).content.pageImages[key], { head: null, bg: saved.pageImages[key].bg });
             await page.click('[data-cal-action="page-reset"]');
             const after = (await h.state(page)).content;
             for (const collection of ['pagePhotos', 'pageCaptions', 'pageImages', 'pageQr']) assert.equal(after[collection][key], undefined, collection);
+            await h.save(page);
+        });
+
+        await check('K32 step 4: a click on the empty photo box of the page adds a photo (also while the client is to supply it), a dropped file too; the cover\'s photo too', async () => {
+            const BOX = '[data-photo-add-box]';
+            const key = weeks[1].key;
+            // „Kdo doplní fotky“ back to „Doplní klient“ (D6: nobody is locked out)
+            const layout = (await h.state(page)).design.layout;
+            layout.styles.photo.source = 'client';
+            await h.seed(page, { design: { layout } });
+            await openStep4(page, h, id);
+            await showPage(page, 2);
+            assert.equal((await h.state(page)).content.pagePhotos[key], undefined, 'the page was reset: no photo');
+            assert.equal(await visible(page, BOX), true, 'the empty photo box is a button');
+            assert.equal(await page.$eval(BOX, (el) => [el.getAttribute('role'), el.getAttribute('aria-label'), el.dataset.photoAddTarget].join('|')), 'button|Přidat fotku|week');
+            assert.match(await text(page, '.cal-p4s:has([data-page-field="photo"]) .cal-ftb .cap'), /Fotky doplní klient — nahrát ji můžete i sami/);
+            // the box lies over the photo frame of the page (clipped to the trimmed page)
+            const frame = (await h.boxes(page)).photo;
+            const box = await page.$eval(BOX, (el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; });
+            const corner = await h.cal(page, (c, b) => c.toClient(Math.max(0, b.x), Math.max(0, b.y)), frame);
+            assert.ok(Math.abs(box.left - corner.x) < 1 && Math.abs(box.top - corner.y) < 1, `box at the frame: ${JSON.stringify(box)} vs ${JSON.stringify(corner)}`);
+            await h.shot(page, 'k32-step4-empty-box');
+            await page.click(BOX);
+            await page.waitForSelector('.cal-pop[data-cal-popover="photo-add"]', { timeout: 3000 });
+            const [chooser] = await Promise.all([page.waitForFileChooser({ timeout: 5000 }), page.click('.cal-pop [data-photo-add="file"]')]);
+            await chooser.accept([files.print]);
+            await waitCal(page, (c, k) => Boolean(c.state().content.pagePhotos[k]), key);
+            await page.waitForFunction((sel) => document.querySelector(sel).hidden, { timeout: 5000 }, BOX);
+            assert.equal((await h.state(page)).content.pageCaptions[key].text, 'tisk', 'the caption starts from the file name (K18)');
+            // remove → the box is back; a dropped file goes in too
+            await page.click('[data-page-remove="photo"]');
+            await page.waitForFunction((sel) => !document.querySelector(sel).hidden, { timeout: 5000 }, BOX);
+            const dropOn = (selector) =>
+                page.evaluate(async (sel) => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 1200;
+                    canvas.height = 800;
+                    canvas.getContext('2d').fillRect(0, 0, 1200, 800);
+                    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+                    const data = new DataTransfer();
+                    data.items.add(new File([blob], 'Kaplička.png', { type: 'image/png' }));
+                    const el = document.querySelector(sel);
+                    const r = el.getBoundingClientRect();
+                    const at = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true, dataTransfer: data };
+                    const over = new DragEvent('dragover', at);
+                    el.dispatchEvent(over);
+                    el.dispatchEvent(new DragEvent('drop', at));
+                    return over.defaultPrevented;
+                }, selector);
+            assert.equal(await dropOn(BOX), true);
+            await waitCal(page, (c, k) => Boolean(c.state().content.pagePhotos[k]), key);
+            // the later checks expect the page without own content: Vrátit na styl
+            await page.click('[data-cal-action="page-reset"]');
+            await waitCal(page, (c, k) => !c.state().content.pagePhotos[k] && !c.state().content.pageCaptions[k], key);
+            // the cover's empty title photo
+            await showPage(page, 0);
+            assert.equal(await page.$eval(BOX, (el) => !el.hidden && el.dataset.photoAddTarget), 'content');
+            assert.equal(await dropOn(BOX), true);
+            await waitCal(page, () => Boolean((window.__calendar.state().content.pageContent.cover || {}).photo));
+            await page.waitForFunction((sel) => document.querySelector(sel).hidden, { timeout: 5000 }, BOX);
             await h.save(page);
         });
 
@@ -629,7 +689,7 @@ module.exports = {
             await page.waitForSelector('.cal-spam');
             assert.equal(await page.$eval('[data-cal-action="special-add"]', (el) => `${el.getAttribute('aria-label')}|${el.getAttribute('aria-expanded')}`), 'Přidat speciální stránku|true');
             const menu = await page.$$eval('.cal-spam > *', (nodes) => nodes.map((n) => n.textContent.replace(/\s+/g, ' ').trim()));
-            assert.deepEqual(menu, ['Plánovací kalendář svozu odpadůVygeneruje se automaticky', 'PoznámkyVygeneruje se automaticky', 'Nahrát grafikuHotová strana jako PDF nebo obrázek', 'Text z WorduVysází se do stylu kalendáře']);
+            assert.deepEqual(menu, ['Plánovací kalendář svozu odpadůVygeneruje se automaticky', 'PoznámkyVygeneruje se automaticky', 'Nahrát grafikuHotová strana jako PDF nebo obrázek', 'Text z WorduVysází se do stylu kalendáře', 'Prázdná stranaPro vlastní obrázky a tvary z kroku 3']);
             await h.shot(page, 'step4-plus-menu');
             // Esc closes the menu, not the view
             await page.keyboard.press('Escape');

@@ -39,6 +39,7 @@ import { describeWarning } from '../../render/warning-text.js';
 import { lowPhotoDpi, photoDpi } from '../../render/warnings.js';
 import { h, icon } from '../dom.js';
 import { mountPhotoEditor, weekPhotoEditing } from '../photo-editor.js';
+import { PHOTO_ACCEPT, isPhotoFile } from '../photo-files.js';
 
 export const CAPTION_MAX = 80;
 const PARALLEL_UPLOADS = 3;
@@ -130,9 +131,9 @@ export function setPagePhoto(ctx, page, info) {
     ctx.store.applyOps(ops);
 }
 
-/** Images only, sorted by file name the way a person reads them: `2.jpg` before `10.jpg`. */
+/** Photos only (HEIC too, K32), sorted by file name the way a person reads them: `2.jpg` before `10.jpg`. */
 export function sortedImageFiles(files) {
-    return [...files].filter((file) => String(file.type || '').startsWith('image/')).sort((a, b) => a.name.localeCompare(b.name, 'cs', { numeric: true }));
+    return [...files].filter((file) => isPhotoFile(file)).sort((a, b) => a.name.localeCompare(b.name, 'cs', { numeric: true }));
 }
 
 /** Writes or removes the caption of a page (an empty caption is no caption). */
@@ -168,7 +169,7 @@ export function mountPhotosTool(root, ctx) {
     const count = h('p', { class: 'cap cal-phn', 'data-photo-count': '' });
     const progress = h('span', { class: 'cap', 'data-photo-progress': '', hidden: true, role: 'status' });
     const noteEl = h('p', { class: 'cap cal-phnote', hidden: true });
-    const bulkInput = h('input', { type: 'file', class: 'sr', accept: 'image/*', multiple: true, 'data-photo-bulk': '' });
+    const bulkInput = h('input', { type: 'file', class: 'sr', accept: PHOTO_ACCEPT, multiple: true, 'data-photo-bulk': '' });
     const bulk = h(
         'label',
         { class: 'cal-dpx' },
@@ -253,6 +254,7 @@ export function mountPhotosTool(root, ctx) {
             label: `Fotka: ${page.title}`,
             tip: (has) => (has ? 'Vyměnit fotku' : 'Nahrát fotku'),
             glyph: 'image',
+            accept: PHOTO_ACCEPT,
             attrs: { 'data-photo-file': '' },
             onFiles: async ([file]) => {
                 const info = await uploadAsset(ctx, file, 'photo');
