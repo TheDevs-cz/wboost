@@ -1201,6 +1201,13 @@ The exact contract of each `ui/` file is the comment block at its top.
   and drops a draft; the read-only warning explanation does not block) or a
   dialog. The address follows on its own (`previewPage` / `contentView`).
   e2e: `preview` (K31 check), `address`.
+- **„Spadávka a ořezové značky“** (step 5 header, `[data-cal-action=
+  "print-view"]`, feedback K34) — the designer's switch to see the trimmed
+  page while the calendar has a bleed or crop marks (hidden otherwise; the
+  client never has it and always sees the trimmed page). A view only: kept
+  per browser in localStorage `wb-cal-print-view` (`'0'` = hidden; unset = on,
+  today's view), never written to `design.print`, nothing to save, the PDF
+  unchanged. e2e: `preview` (K34 check; C10 / C11 pin the default).
 - **`Ctx`** — what every `mountX(root, ctx)` gets from the workspace
   controller: `{ store, env, api, measurer, toast, confirm, openTool,
   setStageProbe, actions: { save, leave, finish } }`. Modules return

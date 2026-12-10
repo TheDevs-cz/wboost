@@ -31,6 +31,9 @@
 .cal-5t b { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
 .cal-5t .cal-5n { min-width: 0; text-align: left; font-variant-numeric: tabular-nums; }
 .cal-5ctl { display: flex; min-width: 0; margin-left: auto; }
+/* „Spadávka a ořezové značky“ (K34): a view switch of the designer, beside the page title */
+.cal-5pv { flex: none; white-space: nowrap; font-size: 13px; color: var(--text-2); }
+.cal-5pv[hidden] { display: none; }
 .cal-5ph { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }
 .cal-5ph[hidden], .cal-5ph [hidden] { display: none; }
 .cal-5up { cursor: pointer; }

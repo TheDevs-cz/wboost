@@ -5,7 +5,10 @@
 //   - the shown page is `ui.previewPage` (an index into `store.pages()`)
 //   - the designer sees the page as it goes to print — bleed (when on) and crop marks (when on);
 //     with both switched off in step 1, and always for the client, the page is trimmed.
-//     `.cal-b6[data-view="print | trim"]` says which.
+//     `.cal-b6[data-view="print | trim"]` says which. The switch „Spadávka a ořezové značky“
+//     (`[data-cal-action="print-view"]`, designer only, shown while the calendar has a bleed or
+//     marks; K34) trims the designer's view too — remembered per browser in localStorage
+//     `wb-cal-print-view` ('0' = hidden), never written to `design.print`, the PDF unchanged.
 //   - registers `ctx.setStageProbe({ scale(), toClient(xMm, yMm), page() })` for the large page
 //   - the forward button of the top bar (Dokončit / Uložit vzhled) is NOT part of this module
 //   - buttons: `[data-tool]` (`ui/tools/index.js` decides which the role gets),
@@ -32,7 +35,7 @@
 
 import { K, bleedOf } from '../model/defaults.js';
 import { pageViewBox, renderPage } from '../render/page.js';
-import { h, icon } from './dom.js';
+import { h, icon, switchRow } from './dom.js';
 import { openClientLink } from './client-link.js';
 import { openExport } from './export.js';
 import { openHistory } from './history.js';
@@ -43,6 +46,24 @@ import { closePopover, openPopover } from './popover.js';
 import { mountStep5Overlay } from './step5-overlay.js';
 import { mountToolbar } from './tools/index.js';
 import { openWarnings, warningChip } from './warnings.js';
+
+// „Spadávka a ořezové značky“ (K34): the designer's view of the print extras, per browser; '0' = hidden
+const PRINT_VIEW_KEY = 'wb-cal-print-view';
+const readPrintView = () => {
+    try {
+        return window.localStorage.getItem(PRINT_VIEW_KEY) !== '0';
+    } catch (e) {
+        return true;
+    }
+};
+const writePrintView = (on) => {
+    try {
+        if (on) window.localStorage.removeItem(PRINT_VIEW_KEY);
+        else window.localStorage.setItem(PRINT_VIEW_KEY, '0');
+    } catch (e) {
+        /* private mode: the switch still works for this visit */
+    }
+};
 
 // room beside the drawn page for the day buttons (plus, warning mark, comment bubble), px
 const GUTTER = 88;
@@ -102,7 +123,26 @@ export function mountStep5(root, ctx) {
         });
         contentPopover = { popover, key: shown };
     }
-    const head = h('div', { class: 'cal-5h' }, h('div', { class: 'cal-5nav' }, prev, h('span', { class: 'cal-5t', 'aria-live': 'polite' }, title, range, counter), next), controlsSlot, contentButton, tapHint);
+    // K34: the designer may hide the bleed and the crop marks of the preview — a view only: never
+    // written to `design.print`, the PDF unchanged; the client always sees the trimmed page
+    let printView = readPrintView();
+    const printSwitch = designer
+        ? switchRow({
+              label: 'Spadávka a ořezové značky',
+              checked: printView,
+              attrs: { 'data-cal-action': 'print-view' },
+              onChange: (on) => {
+                  printView = on;
+                  writePrintView(on);
+                  draw();
+              },
+          })
+        : null;
+    if (printSwitch) {
+        printSwitch.classList.add('cal-5pv');
+        printSwitch.title = 'Jen náhled — PDF pro tisk je má dál podle kroku 1';
+    }
+    const head = h('div', { class: 'cal-5h' }, h('div', { class: 'cal-5nav' }, prev, h('span', { class: 'cal-5t', 'aria-live': 'polite' }, title, range, counter), next), printSwitch, controlsSlot, contentButton, tapHint);
     const centre = h('section', { class: 'cal-b6-main' }, head, stage);
     const side = h('aside', { class: 'cal-b6-list' });
     const frame = h('div', { class: 'cal-b6' }, row, centre, side);
@@ -153,12 +193,13 @@ export function mountStep5(root, ctx) {
     const overlay = mountStep5Overlay(overlayRoot, ctx, { controls: controlsSlot, picture: () => picture.querySelector('svg'), warningHandlers: () => ({ 'page-content': () => openContent() }) });
 
     const current = () => store.pages()[store.getState().ui.previewPage] || null;
+    const design = () => store.getState().doc.design;
 
     /** How the large page is drawn for this role and these print settings. */
     function view() {
         const { design } = store.getState().doc;
         const B = bleedOf(design.print);
-        const options = designer ? { marks: design.print.marks === true, bleed: B > 0 } : { marks: false, bleed: false };
+        const options = designer && printView ? { marks: design.print.marks === true, bleed: B > 0 } : { marks: false, bleed: false };
         const shown = options.marks || options.bleed ? B : 0;
         return {
             options,
@@ -233,6 +274,8 @@ export function mountStep5(root, ctx) {
             lastMarkup = markup;
         }
         frame.dataset.view = v.print ? 'print' : 'trim';
+        // the switch only where the calendar has something to hide
+        if (printSwitch) printSwitch.hidden = !(design().print.marks === true || bleedOf(design().print) > 0);
         const index = state.ui.previewPage;
         const count = store.pages().length;
         title.textContent = page ? page.title : '';

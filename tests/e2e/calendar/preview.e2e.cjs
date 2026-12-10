@@ -627,6 +627,7 @@ module.exports = {
             await stepTo(5);
             await showPage(week.index);
             assert.equal(await page.$eval('.cal-b6', (el) => el.dataset.view), 'trim');
+            assert.equal(await page.$eval('[data-cal-action="print-view"]', (el) => el.closest('label').hidden), true, 'nothing to hide: no switch (K34)');
             assert.equal(await exists(page, '.cal-5w svg [data-el="marks"]'), false);
             assert.deepEqual((await svgViewBox()).split(' ').map(Number), [0, 0, p.width, p.height]);
             const corner = await h.cal(page, (c) => c.toClient(0, 0));
@@ -648,6 +649,44 @@ module.exports = {
             await h.save(page);
         });
 
+        await check('K34: „Spadávka a ořezové značky“ hides bleed and marks in the designer\'s preview — per browser, design.print untouched', async () => {
+            const p = await h.cal(page, (c) => c.page());
+            const SWITCH = '[data-cal-action="print-view"]';
+            try {
+                await showPage(week.index);
+                assert.equal(await page.$eval(SWITCH, (el) => el.closest('label').hidden), false, 'the switch is shown while the calendar has a bleed');
+                assert.equal(await page.$eval(SWITCH, (el) => el.checked), true, 'on by default');
+                assert.equal(await page.$eval('.cal-b6', (el) => el.dataset.view), 'print');
+                const before = (await state()).status;
+                await page.click(`label:has(${SWITCH})`);
+                await page.waitForFunction(() => document.querySelector('.cal-b6').dataset.view === 'trim', { timeout: 3000 });
+                assert.deepEqual((await svgViewBox()).split(' ').map(Number), [0, 0, p.width, p.height]);
+                assert.equal(await exists(page, '.cal-5w svg [data-el="marks"]'), false);
+                assert.deepEqual((await state()).design.print, { bleed: true, bleedMm: 5, marks: true }, 'a view only');
+                assert.equal((await state()).status, before, 'nothing to save');
+                assert.equal(await page.evaluate(() => window.localStorage.getItem('wb-cal-print-view')), '0');
+                const corner = await h.cal(page, (c) => c.toClient(0, 0));
+                near(corner.x, (await rectOf(page, '.cal-5w')).left, 0.5, 'the trim corner is the corner of the picture');
+                assert.equal(await page.$$eval('[data-day-plus]', (n) => n.length), 7, 'the day buttons follow the trimmed page');
+                await h.shot(page, 'preview-print-view-off');
+                await page.setViewport({ width: 390, height: 844 });
+                await h.sleep(300);
+                await h.shot(page, 'preview-print-view-off-390');
+                await page.setViewport({ width: 1440, height: 900 });
+                // remembered after a reload
+                await h.reload(page);
+                await showPage(week.index);
+                assert.equal(await page.$eval('.cal-b6', (el) => el.dataset.view), 'trim');
+                assert.equal(await page.$eval(SWITCH, (el) => el.checked), false);
+                await page.click(`label:has(${SWITCH})`);
+                await page.waitForFunction(() => document.querySelector('.cal-b6').dataset.view === 'print', { timeout: 3000 });
+                assert.equal(await page.$$eval('.cal-5w svg [data-el="marks"] line', (n) => n.length), 8);
+                assert.equal(await page.evaluate(() => window.localStorage.getItem('wb-cal-print-view')), null);
+            } finally {
+                await page.evaluate(() => window.localStorage.removeItem('wb-cal-print-view'));
+            }
+        });
+
         await check('C10 client: the trimmed page, four tools, and the same editors — a comment is saved as Klient', async () => {
             const client = await h.newPage(browser);
             try {
@@ -661,6 +700,7 @@ module.exports = {
                 assert.equal(await exists(client, '.cal-5w svg [data-el="marks"]'), false);
                 assert.deepEqual(await client.$$eval('.cal-b6 [data-tool]', (nodes) => nodes.map((n) => n.dataset.tool)), ['photos', 'waste', 'events', 'names']);
                 assert.equal(await exists(client, '[data-cal-action="client-link"]'), false);
+                assert.equal(await exists(client, '[data-cal-action="print-view"]'), false, 'no print-view switch for the client (K34)');
                 assert.equal(await exists(client, '[data-cal-step]'), false, 'no step bar');
                 assert.ok(await exists(client, '[data-cal-action="history"]'));
                 await showPage(week.index, client);
