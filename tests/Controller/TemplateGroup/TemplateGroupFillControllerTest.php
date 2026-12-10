@@ -42,12 +42,12 @@ final class TemplateGroupFillControllerTest extends WebTestCase
         self::assertCount(1, $popovers->filter('textarea[data-action*="variant-fill-overlay#syncText"]'));
 
         // The shared overlay controller is mounted on the same form, with the
-        // single page's chrome: both switches on, the "Všechna pole" panel.
+        // single page's chrome: both switches off, the "Všechna pole" panel.
         $form = $crawler->filter('form[data-controller~="variant-fill-overlay"]');
         self::assertCount(1, $form);
-        self::assertCount(1, $crawler->filter('form.fill-form.fill-highlight-on.fill-captions-on'));
-        self::assertCount(1, $crawler->filter('#fill-highlight-toggle[checked]'));
-        self::assertCount(1, $crawler->filter('#fill-captions-toggle[checked][data-action="change->variant-fill-overlay#toggleCaptions"]'));
+        self::assertCount(1, $crawler->filter('form.fill-form:not(.fill-highlight-on):not(.fill-captions-on)'));
+        self::assertCount(1, $crawler->filter('#fill-highlight-toggle:not([checked])[data-action="change->variant-fill-overlay#toggleHighlight"]'));
+        self::assertCount(1, $crawler->filter('#fill-captions-toggle:not([checked])[data-action="change->variant-fill-overlay#toggleCaptions"]'));
         // "Náhled" — clean-preview mode next to the switches (shared partial).
         self::assertCount(1, $crawler->filter('#fill-preview-toggle[aria-pressed="false"][data-action="variant-fill-overlay#togglePreview"]'));
         // Zpět / Znovu (fill_history.js) — shared partial, disabled until

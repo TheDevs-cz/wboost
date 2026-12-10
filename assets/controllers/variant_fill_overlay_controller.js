@@ -30,9 +30,9 @@ import { FillRowSheet, rowGroups } from "./fill_row_sheet.js";
  * and the icons must stay on the artwork. Icon cluster:
  *  - pencil → text: opens the floating text popover; image: opens the gallery modal;
  *  - eye    → toggles "hide this element" (only when the slot is hidable).
- * The "Zobrazit oblasti k vyplnění" toggle shows/hides the dashed borders AND
- * the icon clusters together (via the `fill-highlight-on` CSS class), so turning
- * it off leaves a clean, undisturbed preview.
+ * The "Oblasti k vyplnění" switch shows/hides only the dashed borders (via the
+ * `fill-highlight-on` CSS class); the icon clusters stay. Only "Náhled"
+ * (`fill-preview-on`) hides the icons. Both switches start off.
  *
  * POPOVERS are per INPUT, not per box: on the group page the pencil on any
  * dimension opens the one popover of that input, anchored to the box it was
@@ -484,7 +484,7 @@ export default class extends Controller {
         }
     }
 
-    // --- Show-areas toggle (borders + icon clusters, gated in CSS) ----------
+    // --- Show-areas toggle (dashed borders only, gated in CSS) --------------
 
     toggleHighlight(event) {
         this.element.classList.toggle("fill-highlight-on", event.target.checked);

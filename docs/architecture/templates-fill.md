@@ -335,12 +335,13 @@ happens ON the preview: every text + image placeholder shows an always-visible
 icon cluster — **pencil** (text → floating popover with the replace input; image
 → a gallery **modal** with thumbnails + folder select + upload) and an **eye**
 (hide, only when `hidable`). Two independent toggles gate the chrome, mirroring
-the admin editor's pair and both on by default: "Zobrazit oblasti k vyplnění"
-(`#fill-highlight-toggle` → `fill-highlight-on`) controls the dashed border AND
-the icon clusters, "Popisky prvků" (`#fill-captions-toggle` → `fill-captions-on`)
-the `.fill-box__name` field tags. Both classes are also stamped on the form in
-the Twig markup — the CSS gates on them, so dropping them there loads the page
-with the chrome invisible. An OVERFLOWING box keeps its red border and its tag
+the admin editor's pair and both OFF by default (2026-12-10): "Oblasti k
+vyplnění" (`#fill-highlight-toggle` → `fill-highlight-on`) controls ONLY the
+dashed border — the icon clusters (and the "+ Řádek" row chips) stay visible
+either way — and "Popisky prvků" (`#fill-captions-toggle` → `fill-captions-on`)
+the `.fill-box__name` field tags. The form markup carries neither class and the
+checkboxes are unchecked; the two must stay in step (a class stamped in Twig
+with an unchecked switch would show chrome the switch says is off). An OVERFLOWING box keeps its red border and its tag
 regardless of either toggle: that is a validation signal, not a hint. The
 third control, **"Náhled"** (`#fill-preview-toggle` → `fill-preview-on`,
 `togglePreview`, Esc leaves when no popover is open), is a clean-preview MODE

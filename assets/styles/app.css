@@ -1499,9 +1499,8 @@ body.is-dragging-guide-h * { cursor: row-resize !important; }
     border-radius: 2px;
 }
 
-/* The icon cluster follows the "Zobrazit oblasti k vyplnění" toggle: shown with
-   the highlight, hidden when it's off so the preview is clean (see the
-   :not(.fill-highlight-on) rule below). */
+/* The icon cluster is always shown — the "Oblasti k vyplnění" switch only
+   draws the dashed areas; "Náhled" (fill-preview-on) is what hides the icons. */
 .fill-box__tools {
     position: absolute;
     top: -14px;
@@ -1612,7 +1611,7 @@ body.is-dragging-guide-h * { cursor: row-resize !important; }
     display: block;
 }
 
-/* The highlight toggle controls ONLY the dashed border. */
+/* The highlight toggle controls ONLY the dashed border (the icons stay). */
 .fill-form.fill-js.fill-highlight-on .fill-box--text {
     border-color: #727cf5;
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
@@ -1633,12 +1632,6 @@ body.is-dragging-guide-h * { cursor: row-resize !important; }
 .fill-form.fill-js.fill-highlight-on .fill-box--shape {
     border-color: #ffbc00;
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
-}
-
-/* Toggle off: hide the pencil/eye clusters too (all boxes, overflow included)
-   so the preview is completely undisturbed. */
-.fill-form.fill-js:not(.fill-highlight-on) .fill-box__tools {
-    display: none;
 }
 
 /* "Náhled" (#fill-preview-toggle): a clean preview as if both switches were

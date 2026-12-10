@@ -367,12 +367,12 @@ final class TemplateVariantEditorControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-controller~="variant-image-fill"]'));
         self::assertCount(1, $crawler->filter('form[action$="/template-variant/' . TestDataFixture::CUSTOM_TEMPLATE_VARIANT_1_ID . '/download"]'));
 
-        // Both overlay halves start on, each on its own switch — and the two
-        // classes are what the CSS gates on, so the initial markup must carry
-        // them or the page loads with the chrome invisible.
-        self::assertCount(1, $crawler->filter('form.fill-form.fill-highlight-on.fill-captions-on'));
-        self::assertCount(1, $crawler->filter('#fill-highlight-toggle[checked]'));
-        self::assertCount(1, $crawler->filter('#fill-captions-toggle[checked][data-action="change->variant-fill-overlay#toggleCaptions"]'));
+        // Both overlay switches start OFF (areas + name tags hidden, the
+        // icons always shown) — the CSS gates on the two classes, so the
+        // initial markup must NOT carry them while the switches are unchecked.
+        self::assertCount(1, $crawler->filter('form.fill-form:not(.fill-highlight-on):not(.fill-captions-on)'));
+        self::assertCount(1, $crawler->filter('#fill-highlight-toggle:not([checked])[data-action="change->variant-fill-overlay#toggleHighlight"]'));
+        self::assertCount(1, $crawler->filter('#fill-captions-toggle:not([checked])[data-action="change->variant-fill-overlay#toggleCaptions"]'));
         // "Náhled" — clean-preview mode next to the switches (shared partial).
         self::assertCount(1, $crawler->filter('#fill-preview-toggle[aria-pressed="false"][data-action="variant-fill-overlay#togglePreview"]'));
         // Zpět / Znovu (fill_history.js) — shared partial, disabled until
