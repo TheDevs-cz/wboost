@@ -272,7 +272,7 @@ tvary; podle vzorku ho doladíme.
   - tažení řádku kontaktu (special-content): selhalo ve 3 z 9 běhů. Stejně padá i se skrytou
     novou lištou „Nahrát z Excelu“, takže jeho příčinou není K35. Je to načasování testu;
   - posun loga po vypnutí spadávky (editor-move E7): padalo už s kódem z doby před touto sadou.
-  Příčinu jsme zatím nehledali, aplikaci to neovlivňuje.
+  Příčinu jsme zatím nedohledali.
 - AI sken a MCP: nové klíče (`lines.last`, `cal.iconGap` / `iconPack` / `iconValign` /
   `iconFit`, `stroke.profile`, `cap.hug`) zná zadání skenu i nástroj `set_calendar_layout`.
   Zámek (`locked`) umí jen MCP, sken ho nenastavuje. Přišlo to s vydáními skillu 0.20.0
