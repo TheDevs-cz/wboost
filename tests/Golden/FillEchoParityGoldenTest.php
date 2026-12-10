@@ -131,6 +131,16 @@ final class FillEchoParityGoldenTest extends KernelTestCase
             'echo composite must be pixel-equal to the full render (artifacts in ' . sys_get_temp_dir() . '/echo-golden)',
         );
 
+        // The backgrounds really are painted (on both sides): the headline's
+        // bar inside its left padding, the paragraph's gradient at its start.
+        foreach (['full render' => $fullImage, 'echo composite' => $compositeImage] as $label => $image) {
+            $bar = $image->getImagePixelColor(86, 86)->getColor();
+            self::assertSame([0x28, 0x5e, 0x58], [$bar['r'], $bar['g'], $bar['b']], $label . ': the headline\'s background');
+            $gradient = $image->getImagePixelColor(84, 484)->getColor();
+            self::assertGreaterThan(240, $gradient['r'], $label . ': the paragraph\'s gradient background');
+            self::assertLessThan(40, $gradient['b'], $label . ': the paragraph\'s gradient background');
+        }
+
         // Positive control: the base alone must NOT match the full render —
         // otherwise "pixel-equal" would be vacuously true of empty text.
         $baseImage = new Imagick();
@@ -179,9 +189,18 @@ final class FillEchoParityGoldenTest extends KernelTestCase
             'version' => '5.2.4',
             'objects' => [
                 ['type' => 'Rect', 'left' => 0, 'top' => 0, 'width' => $width, 'height' => $height, 'fill' => '#e9eef5', 'originX' => 'left', 'originY' => 'top'],
-                $textbox(80, 80, $width - 160.0, 64, 'Nadpis'),
+                // „Pozadí textu“ on the headline (per-line bars + gap) and
+                // on the reflowing paragraph (one block wrapped inside the
+                // padding, pushing its container sibling): the echo must
+                // lay out and paint the background exactly like the render.
+                $textbox(80, 80, $width - 160.0, 64, 'Nadpis') + ['textBackground' => [
+                    'fill' => '#285e58', 'padding' => ['top' => 10, 'right' => 24, 'bottom' => 10, 'left' => 24], 'widthMode' => 'line', 'gap' => 6,
+                ]],
                 $textbox(80, 260, $width - 160.0, 40, 'Podtitulek'),
-                $textbox(80, 480, $width - 160.0, 36, 'Odstavec A'),
+                $textbox(80, 480, $width - 160.0, 36, 'Odstavec A') + ['textBackground' => [
+                    'fill' => ['type' => 'linear', 'gradientUnits' => 'percentage', 'coords' => ['x1' => 0, 'y1' => 0, 'x2' => 1, 'y2' => 0], 'colorStops' => [['offset' => 0, 'color' => '#ffd400'], ['offset' => 1, 'color' => '#ff7a00']]],
+                    'padding' => ['top' => 8, 'right' => 40, 'bottom' => 8, 'left' => 40], 'widthMode' => 'longest', 'gap' => 0,
+                ]],
                 $textbox(80, 570, $width - 160.0, 36, 'Odstavec B'),
                 $textbox(80, 900, $width - 160.0, 36, 'Volitelný'),
             ],

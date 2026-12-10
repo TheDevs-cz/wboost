@@ -492,7 +492,10 @@ never see any of this.
 - **`EchoCapableTextInputs`** (Services/Editor) is the single source of the
   set that is BOTH drawn client-side and rendered transparent in the base:
   non-locked, non-lists (a block stack cannot be blanked by opacity — its
-  replacement children are fresh objects), positionally locatable, minus a
+  replacement children are fresh objects), positionally locatable, not
+  blended, without a user-recolourable „Pozadí textu“ (the echo would paint
+  the designed bar colour, not the pick — a plain background IS echoed, the
+  patch paints it; parity pinned in `FillEchoParityGoldenTest`), minus a
   z-guard (visible non-echo content stacked above and overlapping, rotated
   AABBs, conservative) and a container guard (a tree with any baked member —
   a decorative icon, a settle-only text — stays settle-rendered whole). Rules

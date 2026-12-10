@@ -13,7 +13,8 @@
                     "fontSize": 29.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "center"
+                    "textAlign": "center",
+                    "textBackground": null
                 },
                 "locked": false,
                 "uppercase": false,
@@ -35,7 +36,8 @@
                     "fontSize": 29.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "center"
+                    "textAlign": "center",
+                    "textBackground": null
                 },
                 "locked": false,
                 "uppercase": false,
@@ -57,7 +59,8 @@
                     "fontSize": 29.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "center"
+                    "textAlign": "center",
+                    "textBackground": null
                 },
                 "locked": false,
                 "uppercase": false,
@@ -79,7 +82,8 @@
                     "fontSize": 29.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "center"
+                    "textAlign": "center",
+                    "textBackground": null
                 },
                 "locked": false,
                 "uppercase": false,
@@ -101,7 +105,8 @@
                     "fontSize": 29.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "center"
+                    "textAlign": "center",
+                    "textBackground": null
                 },
                 "locked": false,
                 "uppercase": false,
@@ -123,7 +128,8 @@
                     "fontSize": 29.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "center"
+                    "textAlign": "center",
+                    "textBackground": null
                 },
                 "locked": false,
                 "uppercase": false,
@@ -145,7 +151,8 @@
                     "fontSize": 33.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "center"
+                    "textAlign": "center",
+                    "textBackground": null
                 },
                 "locked": true,
                 "uppercase": true,
@@ -167,7 +174,8 @@
                     "fontSize": 29.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "center"
+                    "textAlign": "center",
+                    "textBackground": null
                 },
                 "locked": false,
                 "uppercase": false,
@@ -189,7 +197,8 @@
                     "fontSize": 29.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "center"
+                    "textAlign": "center",
+                    "textBackground": null
                 },
                 "locked": false,
                 "uppercase": false,
@@ -211,7 +220,8 @@
                     "fontSize": 181.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "left"
+                    "textAlign": "left",
+                    "textBackground": null
                 },
                 "locked": true,
                 "uppercase": false,

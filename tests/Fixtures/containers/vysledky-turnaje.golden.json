@@ -13,7 +13,8 @@
                     "fontSize": 52.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "left"
+                    "textAlign": "left",
+                    "textBackground": null
                 },
                 "locked": false,
                 "uppercase": true,
@@ -35,7 +36,8 @@
                     "fontSize": 45.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "left"
+                    "textAlign": "left",
+                    "textBackground": null
                 },
                 "locked": false,
                 "uppercase": false,
@@ -57,7 +59,8 @@
                     "fontSize": 34.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "left"
+                    "textAlign": "left",
+                    "textBackground": null
                 },
                 "locked": false,
                 "uppercase": false,
@@ -79,7 +82,8 @@
                     "fontSize": 45.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "left"
+                    "textAlign": "left",
+                    "textBackground": null
                 },
                 "locked": false,
                 "uppercase": false,
@@ -101,7 +105,8 @@
                     "fontSize": 34.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "left"
+                    "textAlign": "left",
+                    "textBackground": null
                 },
                 "locked": false,
                 "uppercase": false,
@@ -123,7 +128,8 @@
                     "fontSize": 45.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "left"
+                    "textAlign": "left",
+                    "textBackground": null
                 },
                 "locked": false,
                 "uppercase": false,
@@ -145,7 +151,8 @@
                     "fontSize": 34.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "left"
+                    "textAlign": "left",
+                    "textBackground": null
                 },
                 "locked": false,
                 "uppercase": false,
@@ -167,7 +174,8 @@
                     "fontSize": 45.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "left"
+                    "textAlign": "left",
+                    "textBackground": null
                 },
                 "locked": false,
                 "uppercase": false,
@@ -189,7 +197,8 @@
                     "fontSize": 34.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "left"
+                    "textAlign": "left",
+                    "textBackground": null
                 },
                 "locked": false,
                 "uppercase": false,
@@ -211,7 +220,8 @@
                     "fontSize": 45.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "left"
+                    "textAlign": "left",
+                    "textBackground": null
                 },
                 "locked": false,
                 "uppercase": false,
@@ -233,7 +243,8 @@
                     "fontSize": 34.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "left"
+                    "textAlign": "left",
+                    "textBackground": null
                 },
                 "locked": false,
                 "uppercase": false,
@@ -255,7 +266,8 @@
                     "fontSize": 30.0,
                     "lineHeight": 1.16,
                     "charSpacing": 0.0,
-                    "textAlign": "left"
+                    "textAlign": "left",
+                    "textBackground": null
                 },
                 "locked": true,
                 "uppercase": false,
@@ -277,7 +289,8 @@
                     "fontSize": 31.0,
                     "lineHeight": 1.2,
                     "charSpacing": 0.0,
-                    "textAlign": "left"
+                    "textAlign": "left",
+                    "textBackground": null
                 },
                 "locked": false,
                 "uppercase": false,

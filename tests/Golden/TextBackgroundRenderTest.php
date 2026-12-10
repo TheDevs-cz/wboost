@@ -161,6 +161,30 @@ final class TextBackgroundRenderTest extends KernelTestCase
     }
 
     /**
+     * The user's pick for a recolourable background (`<inputId>:bg`, the
+     * shape-colour pipeline) repaints the bars and nothing else — the
+     * glyphs keep their colour.
+     */
+    public function testTheUsersBackgroundPickRepaintsOnlyTheBars(): void
+    {
+        $inputId = '88888888-8888-4888-8888-888888888888';
+        $text = self::text('AAAA', 20, 20, ['userColor' => ['colors' => ['#0000ff'], 'free' => false]]) + ['inputId' => $inputId];
+
+        $image = $this->render('user-pick', [$text], [
+            new EditorTextInput($inputId, 'Nadpis', null, false, false, null, false),
+        ], new ResolvedInputOverrides([], [], shapeColors: [$inputId . ':bg' => '#0000ff']));
+
+        self::assertSame('#0000ff', self::hexAt($image, 24, 24), 'the bar takes the pick');
+        $white = 0;
+        for ($x = 30; $x < 80; $x++) {
+            if (self::hexAt($image, $x, 37) === self::WHITE) {
+                $white++;
+            }
+        }
+        self::assertGreaterThan(0, $white, 'the glyphs stay white');
+    }
+
+    /**
      * @param array<string, mixed> $background
      * @return array<string, mixed>
      */
