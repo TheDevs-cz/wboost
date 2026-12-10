@@ -66,7 +66,7 @@ final class UploadFontControllerTest extends WebTestCase
         self::assertSame('exists', $again['status'] ?? null);
 
         // Deleting the face removes the stored file, not just the row entry.
-        $browser->request('GET', sprintf('/delete-font/%s/face/%s', $font->id->toString(), rawurlencode($face->name)));
+        $browser->request('POST', sprintf('/delete-font/%s/face/%s', $font->id->toString(), rawurlencode($face->name)));
         self::assertResponseRedirects();
         self::assertFalse($this->filesystem()->fileExists($face->filePath));
     }
@@ -121,7 +121,7 @@ final class UploadFontControllerTest extends WebTestCase
         };
         self::assertSame([$newFace, 'Open Sans ExtraBold'], $enabled());
 
-        $browser->request('GET', sprintf('/delete-font/%s/face/%s', $fontId, rawurlencode('Open Sans ExtraBold')));
+        $browser->request('POST', sprintf('/delete-font/%s/face/%s', $fontId, rawurlencode('Open Sans ExtraBold')));
         self::assertResponseRedirects();
         self::assertSame([$newFace], $enabled());
     }

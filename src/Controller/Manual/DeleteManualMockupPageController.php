@@ -20,7 +20,7 @@ final class DeleteManualMockupPageController extends AbstractController
     ) {
     }
 
-    #[Route(path: '/delete-manual-mockup-page/{id}', name: 'delete_manual_mockup_page')]
+    #[Route(path: '/delete-manual-mockup-page/{id}', name: 'delete_manual_mockup_page', methods: ['POST'])]
     #[IsGranted(ManualMockupPageVoter::EDIT, 'page')]
     public function __invoke(ManualMockupPage $page): Response
     {

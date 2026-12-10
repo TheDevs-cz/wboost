@@ -22,7 +22,7 @@ final class DeleteFontFaceController extends AbstractController
     ) {
     }
 
-    #[Route(path: '/delete-font/{fontId}/face/{fontFaceName}', name: 'delete_font_face')]
+    #[Route(path: '/delete-font/{fontId}/face/{fontFaceName}', name: 'delete_font_face', methods: ['POST'])]
     #[IsGranted(FontVoter::EDIT, 'font')]
     public function __invoke(
         #[MapEntity(id: 'fontId')]

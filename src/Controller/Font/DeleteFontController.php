@@ -21,7 +21,7 @@ final class DeleteFontController extends AbstractController
     ) {
     }
 
-    #[Route(path: '/delete-font/{fontId}', name: 'delete_font')]
+    #[Route(path: '/delete-font/{fontId}', name: 'delete_font', methods: ['POST'])]
     #[IsGranted(FontVoter::EDIT, 'font')]
     public function __invoke(
         #[MapEntity(id: 'fontId')]

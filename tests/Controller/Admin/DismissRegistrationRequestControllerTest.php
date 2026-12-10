@@ -19,7 +19,7 @@ final class DismissRegistrationRequestControllerTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::logInAsUser($browser, TestDataFixture::USER_1_EMAIL);
 
-        $browser->request('GET', '/admin/registration-requests/' . TestDataFixture::REGISTRATION_REQUEST_PENDING_ID . '/dismiss');
+        $browser->request('POST', '/admin/registration-requests/' . TestDataFixture::REGISTRATION_REQUEST_PENDING_ID . '/dismiss');
 
         $this->assertResponseStatusCodeSame(403);
     }
@@ -29,7 +29,7 @@ final class DismissRegistrationRequestControllerTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::logInAsUser($browser, TestDataFixture::ADMIN_USER_EMAIL);
 
-        $browser->request('GET', '/admin/registration-requests/' . TestDataFixture::REGISTRATION_REQUEST_PENDING_ID . '/dismiss');
+        $browser->request('POST', '/admin/registration-requests/' . TestDataFixture::REGISTRATION_REQUEST_PENDING_ID . '/dismiss');
 
         $this->assertResponseRedirects('/admin/registration-requests');
 

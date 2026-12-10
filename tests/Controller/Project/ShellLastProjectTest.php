@@ -116,7 +116,7 @@ final class ShellLastProjectTest extends WebTestCase
         $client->request('GET', '/project/' . TestDataFixture::PROJECT_2_ID);
         self::assertResponseIsSuccessful();
 
-        $client->request('GET', '/delete-project/' . TestDataFixture::PROJECT_2_ID);
+        $client->request('POST', '/delete-project/' . TestDataFixture::PROJECT_2_ID);
         self::assertResponseRedirects('/dashboard');
 
         $client->request('GET', '/user-profile/connected-apps');

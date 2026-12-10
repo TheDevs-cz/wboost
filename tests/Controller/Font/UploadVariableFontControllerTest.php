@@ -122,7 +122,7 @@ final class UploadVariableFontControllerTest extends WebTestCase
 
         $oneByOne = self::describe($this->inter());
 
-        $browser->request('GET', '/delete-font/' . $this->inter()->id->toString());
+        $browser->request('POST', '/delete-font/' . $this->inter()->id->toString());
         self::assertResponseRedirects();
 
         $result = $this->upload($browser, VariableFontExpanderTest::INTER_VARIABLE, 'Inter-VariableFont_slnt,wght.ttf');

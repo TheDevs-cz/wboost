@@ -122,6 +122,9 @@ design DSL), `docs/plans/` (historical plans, not current truth).
   via the echoed `_submit_token` cookie); every fetch/XHR save wraps its
   request in `withBusy(button, …)` from `assets/busy_button.js`; Live action
   buttons use `data-loading`. Opt a form out with `data-submit-guard="off"`.
+- **Deletes are POST-only**: `<twig:ConfirmModal url=…>` submits a POST form,
+  so every route given as its `url` carries `methods: ['POST']` (a GET link
+  would delete on any top-level navigation) — `DeleteRoutesArePostOnlyTest`.
 - **Never nest `<form>` tags** (browsers drop the inner start tag and its
   `</form>` closes the outer form) — use `form="…"` attributes + anchors.
 - **Twig empty hash encodes as `[]`**, which Stimulus `Object` values throw on —

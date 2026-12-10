@@ -31,13 +31,13 @@ final class ProjectDesignGateTest extends WebTestCase
         yield 'add font face' => ['GET', "/project/$project/add-font-face"];
         yield 'upload font' => ['POST', "/project/$project/fonts/upload"];
         yield 'rename font' => ['GET', "/font/$font/rename"];
-        yield 'delete font' => ['GET', "/delete-font/$font"];
+        yield 'delete font' => ['POST', "/delete-font/$font"];
         yield 'add palette colour' => ['POST', "/project/$project/paleta/pridat"];
         yield 'sort palette' => ['POST', "/project/$project/paleta/poradi"];
         yield 'merge palette colours' => ['POST', "/project/$project/paleta/sloucit"];
         yield 'add manual' => ['GET', "/project/$project/add-manual"];
         yield 'manual logos' => ['GET', "/manual/$manual/logos"];
-        yield 'delete manual' => ['GET', "/delete-manual/$manual"];
+        yield 'delete manual' => ['POST', "/delete-manual/$manual"];
         yield 'create calendar' => ['POST', "/project/$project/calendars/create"];
         yield 'delete calendar' => ['POST', "/calendar/$calendar/delete"];
         yield 'calendar client link' => ['POST', "/calendar/$calendar/client-link"];
@@ -45,7 +45,7 @@ final class ProjectDesignGateTest extends WebTestCase
         yield 'AI scan entry' => ['GET', "/project/$project/ai-scan/entry"];
         yield 'add e-mail signature template' => ['GET', "/project/$project/add-email-signature-template"];
         yield 'edit project' => ['GET', "/edit-project/$project"];
-        yield 'delete project' => ['GET', "/delete-project/$project"];
+        yield 'delete project' => ['POST', "/delete-project/$project"];
     }
 
     #[DataProvider('designerRoutes')]

@@ -21,7 +21,7 @@ final class DeleteUserController extends AbstractController
     ) {
     }
 
-    #[Route(path: '/admin/users/{id}/delete', name: 'admin_delete_user')]
+    #[Route(path: '/admin/users/{id}/delete', name: 'admin_delete_user', methods: ['POST'])]
     #[IsGranted(User::ROLE_ADMIN)]
     public function __invoke(
         #[MapEntity(id: 'id')]

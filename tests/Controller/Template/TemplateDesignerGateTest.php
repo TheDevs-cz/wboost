@@ -42,13 +42,13 @@ final class TemplateDesignerGateTest extends WebTestCase
         yield 'design editor' => ['GET', "/template-variant/$variant/editor"];
         yield 'rename template' => ['GET', "/template/$template/edit"];
         yield 'edit variant' => ['GET', "/template-variant/$variant/edit"];
-        yield 'delete template' => ['GET', "/template/$template/delete"];
-        yield 'delete variant' => ['GET', "/template-variant/$variant/delete"];
+        yield 'delete template' => ['POST', "/template/$template/delete"];
+        yield 'delete variant' => ['POST', "/template-variant/$variant/delete"];
         yield 'print settings' => ['GET', "/template-variant/$variant/print-settings"];
         yield 'categories page' => ['GET', "/project/$project/template-categories"];
         yield 'add category' => ['GET', "/project/$project/add-template-category"];
         yield 'rename category' => ['GET', "/template-category/$category/edit"];
-        yield 'delete category' => ['GET', "/template-category/$category/delete"];
+        yield 'delete category' => ['POST', "/template-category/$category/delete"];
         yield 'sort templates' => ['POST', "/sort-templates/$project"];
         yield 'sort categories' => ['POST', "/sort-template-categories/$project"];
     }

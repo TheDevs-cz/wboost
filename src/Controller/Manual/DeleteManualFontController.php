@@ -20,7 +20,7 @@ final class DeleteManualFontController extends AbstractController
     ) {
     }
 
-    #[Route(path: '/delete-manual-font/{id}', name: 'delete_manual_font')]
+    #[Route(path: '/delete-manual-font/{id}', name: 'delete_manual_font', methods: ['POST'])]
     #[IsGranted(ManualFontVoter::EDIT, 'manualFont')]
     public function __invoke(ManualFont $manualFont): Response
     {

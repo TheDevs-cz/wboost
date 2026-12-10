@@ -16,7 +16,12 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Zrušit</button>
-                <a href="{{ url }}" class="btn btn-danger">Smazat</a>
+                {# POST, never a GET link: a top-level cross-site navigation
+                   carries the SameSite=Lax session cookie, a cross-site POST
+                   does not. Every route given as `url` is `methods: ['POST']`. #}
+                <form method="post" action="{{ url }}" class="m-0">
+                    <button type="submit" class="btn btn-danger">Smazat</button>
+                </form>
             </div>
         </div>
     </div>

@@ -22,7 +22,7 @@ final class DismissRegistrationRequestController extends AbstractController
     ) {
     }
 
-    #[Route(path: '/admin/registration-requests/{id}/dismiss', name: 'admin_dismiss_registration_request')]
+    #[Route(path: '/admin/registration-requests/{id}/dismiss', name: 'admin_dismiss_registration_request', methods: ['POST'])]
     #[IsGranted(User::ROLE_ADMIN)]
     public function __invoke(
         Request $request,

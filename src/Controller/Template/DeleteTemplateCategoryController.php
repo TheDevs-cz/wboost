@@ -21,7 +21,7 @@ final class DeleteTemplateCategoryController extends AbstractController
     ) {
     }
 
-    #[Route(path: '/template-category/{categoryId}/delete', name: 'delete_template_category')]
+    #[Route(path: '/template-category/{categoryId}/delete', name: 'delete_template_category', methods: ['POST'])]
     #[IsGranted(TemplateCategoryVoter::EDIT, 'category')]
     public function __invoke(
         #[MapEntity(id: 'categoryId')]

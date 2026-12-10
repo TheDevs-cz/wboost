@@ -113,7 +113,9 @@
                         </div>
                         <div class="u-acts req-acts">
                             {% if not rejected %}
-                                <a href="{{ path('admin_dismiss_registration_request', {'id': request.id, 'back': 'users'}) }}" class="btn btn-secondary xs">Zamítnout</a>
+                                <form method="post" action="{{ path('admin_dismiss_registration_request', {'id': request.id, 'back': 'users'}) }}" class="m-0">
+                                    <button type="submit" class="btn btn-secondary xs">Zamítnout</button>
+                                </form>
                             {% endif %}
                             <a href="{{ path('admin_invite_user', {'email': request.email}) }}" class="btn btn-primary xs">{{ icon('check', 's14') }}Povolit</a>
                         </div>

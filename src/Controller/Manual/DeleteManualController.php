@@ -20,7 +20,7 @@ final class DeleteManualController extends AbstractController
     ) {
     }
 
-    #[Route(path: '/delete-manual/{id}', name: 'delete_manual')]
+    #[Route(path: '/delete-manual/{id}', name: 'delete_manual', methods: ['POST'])]
     #[IsGranted(ManualVoter::EDIT, 'manual')]
     public function __invoke(Manual $manual): Response
     {

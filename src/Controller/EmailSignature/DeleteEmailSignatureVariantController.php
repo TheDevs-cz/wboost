@@ -20,7 +20,7 @@ final class DeleteEmailSignatureVariantController extends AbstractController
     ) {
     }
 
-    #[Route(path: '/delete-email-signature-variant/{id}', name: 'delete_email_signature_variant')]
+    #[Route(path: '/delete-email-signature-variant/{id}', name: 'delete_email_signature_variant', methods: ['POST'])]
     #[IsGranted(EmailSignatureVariantVoter::VIEW, 'emailVariant')]
     public function __invoke(EmailSignatureVariant $emailVariant): Response
     {

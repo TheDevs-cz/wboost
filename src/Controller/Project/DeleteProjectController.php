@@ -20,7 +20,7 @@ final class DeleteProjectController extends AbstractController
     ) {
     }
 
-    #[Route(path: '/delete-project/{id}', name: 'delete_project')]
+    #[Route(path: '/delete-project/{id}', name: 'delete_project', methods: ['POST'])]
     #[IsGranted(ProjectVoter::DESIGN, 'project')]
     public function __invoke(Project $project): Response
     {

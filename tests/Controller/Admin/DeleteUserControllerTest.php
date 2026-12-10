@@ -17,7 +17,7 @@ final class DeleteUserControllerTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::logInAsUser($browser, TestDataFixture::USER_1_EMAIL);
 
-        $browser->request('GET', '/admin/users/' . TestDataFixture::USER_2_ID . '/delete');
+        $browser->request('POST', '/admin/users/' . TestDataFixture::USER_2_ID . '/delete');
 
         $this->assertResponseStatusCodeSame(403);
     }
@@ -27,7 +27,7 @@ final class DeleteUserControllerTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::logInAsUser($browser, TestDataFixture::ADMIN_USER_EMAIL);
 
-        $browser->request('GET', '/admin/users/' . TestDataFixture::INVITED_USER_ID . '/delete');
+        $browser->request('POST', '/admin/users/' . TestDataFixture::INVITED_USER_ID . '/delete');
 
         $this->assertResponseRedirects('/admin/users');
 
@@ -59,7 +59,7 @@ final class DeleteUserControllerTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::logInAsUser($browser, TestDataFixture::ADMIN_USER_EMAIL);
 
-        $browser->request('GET', '/admin/users/' . TestDataFixture::ADMIN_USER_ID . '/delete');
+        $browser->request('POST', '/admin/users/' . TestDataFixture::ADMIN_USER_ID . '/delete');
 
         $this->assertResponseRedirects('/admin/users');
 

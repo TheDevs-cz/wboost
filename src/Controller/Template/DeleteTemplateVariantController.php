@@ -23,7 +23,7 @@ final class DeleteTemplateVariantController extends AbstractController
     ) {
     }
 
-    #[Route(path: '/template-variant/{variantId}/delete', name: 'delete_template_variant')]
+    #[Route(path: '/template-variant/{variantId}/delete', name: 'delete_template_variant', methods: ['POST'])]
     #[IsGranted(TemplateVariantVoter::EDIT, 'variant')]
     public function __invoke(
         #[MapEntity(id: 'variantId')]

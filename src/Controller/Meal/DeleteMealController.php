@@ -21,7 +21,7 @@ final class DeleteMealController extends AbstractController
     ) {
     }
 
-    #[Route(path: '/meal/{mealId}/delete', name: 'delete_meal')]
+    #[Route(path: '/meal/{mealId}/delete', name: 'delete_meal', methods: ['POST'])]
     #[IsGranted(MealVoter::EDIT, 'meal')]
     public function __invoke(
         #[MapEntity(id: 'mealId')]
