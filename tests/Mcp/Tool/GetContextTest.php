@@ -48,7 +48,8 @@ final class GetContextTest extends WebTestCase
         self::assertIsArray($context['user']);
         self::assertSame(TestDataFixture::USER_1_ID, $context['user']['id']);
         self::assertSame(TestDataFixture::USER_1_EMAIL, $context['user']['email']);
-        self::assertSame('ROLE_USER', $context['user']['role']);
+        // USER_1 designs project 1 (fixture); a client's role reads ROLE_USER.
+        self::assertSame('ROLE_DESIGNER', $context['user']['role']);
     }
 
     /**
