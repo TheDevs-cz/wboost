@@ -192,8 +192,8 @@ final class AdminAiScansTabTest extends WebTestCase
 
     public function testTheTabListsRequestsProjectsAndScans(): void
     {
-        // A request for a project that is off …
-        TestingLogin::logInAsUser($this->client, TestDataFixture::USER_2_EMAIL);
+        // A request for a project that is off (by its designer) …
+        TestingLogin::logInAsDesigner($this->client, TestDataFixture::USER_2_EMAIL);
         $this->client->request(
             'POST',
             sprintf('/project/%s/ai-scan/access-request', TestDataFixture::PROJECT_2_ID),

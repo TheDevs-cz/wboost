@@ -171,6 +171,7 @@ final class StartAiScanTest extends WebTestCase
     public function testAProjectWithoutFontsCannotStartATemplateScan(): void
     {
         self::entitle(TestDataFixture::PROJECT_2_ID);
+        TestingLogin::promoteToDesigner(self::getContainer(), TestDataFixture::USER_2_EMAIL);
         $this->assertRefused('no_fonts', fn () => self::start(TestDataFixture::PROJECT_2_ID, TestDataFixture::USER_2_EMAIL));
     }
 
@@ -189,6 +190,7 @@ final class StartAiScanTest extends WebTestCase
     {
         // PROJECT_2 has no font: a template scan is refused there, a calendar scan is not.
         self::entitle(TestDataFixture::PROJECT_2_ID);
+        TestingLogin::promoteToDesigner(self::getContainer(), TestDataFixture::USER_2_EMAIL);
         $scanId = self::start(TestDataFixture::PROJECT_2_ID, TestDataFixture::USER_2_EMAIL, kind: AiScanKind::Calendar, calendarId: TestDataFixture::CALENDAR_3_ID)->toString();
         self::assertSame('checking', self::row($scanId)['status']);
 

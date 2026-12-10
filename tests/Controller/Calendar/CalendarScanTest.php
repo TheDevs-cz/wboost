@@ -1028,7 +1028,7 @@ final class CalendarScanTest extends WebTestCase
 
         // Somebody of ANOTHER project naming this calendar learns nothing of
         // it: neither the applied scan's id nor until when it can be put back.
-        TestingLogin::logInAsUser($this->client, TestDataFixture::USER_2_EMAIL);
+        TestingLogin::logInAsDesigner($this->client, TestDataFixture::USER_2_EMAIL);
         $this->client->request('GET', sprintf('/project/%s/ai-scan/entry?kind=calendar&calendarId=%s', TestDataFixture::PROJECT_2_ID, self::DESIGNED));
         self::assertResponseIsSuccessful();
         $foreign = self::dig(self::json($this->client), 'entry');

@@ -110,7 +110,8 @@ final class ShellLastProjectTest extends WebTestCase
     public function testDeletedProjectIsForgotten(): void
     {
         $client = self::createClient();
-        TestingLogin::logInAsUser($client, TestDataFixture::USER_2_EMAIL);
+        // Deleting a project is managing it: the owner must be a designer.
+        TestingLogin::logInAsDesigner($client, TestDataFixture::USER_2_EMAIL);
 
         $client->request('GET', '/project/' . TestDataFixture::PROJECT_2_ID);
         self::assertResponseIsSuccessful();
