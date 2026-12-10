@@ -1251,6 +1251,18 @@ Waste rhythms follow ISO week parity (so they shift across a 53-week year).
   band line, the bleed edges and the edges of every *visible* other box;
   threshold `SNAP_PX / scale` mm (zooming in allows finer placement); a move
   snaps edges and centre, a resize only the dragged edges; Alt switches it off.
+- **Shift = one axis** (K30, `ui/editor/stage.js` `shiftAxis` + the event-box move
+  in `parts-overlay.js`; UI only, no data): while Shift is held a move — of an
+  element, of a Kalendárium part (`offsets[part]`) or of the event box
+  (`offsets.ev`) — keeps only the axis of the larger movement since pointer
+  down (re-decided on every move); the other axis stays exactly at its value
+  from pointer down and gets **no snap targets** (`{xs, ys: []}` / the reverse
+  is handed to `dragTo`), so a guide beside it never pulls it; for a part the
+  locked axis also skips the snap back to its place. Shift pressed or released
+  mid-drag re-applies the drag from the last pointer position (window
+  `keydown` / `keyup`, next to the Esc cancel). A resize ignores Shift. The
+  hints of the element and the part say „Shift = jen vodorovně / svisle · Alt =
+  bez přichytávání“. e2e: `editor-move` K30.
 - **Link** ("Propojit prvky", `link.js`, handoff §7 is authoritative): only a
   *resize* links; a visible neighbour whose edge coincides (≤ 0.15 mm,
   collinear is enough) with a moved edge of A follows by being **resized,

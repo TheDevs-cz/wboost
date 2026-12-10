@@ -270,18 +270,26 @@ export function mountPartsOverlay(overlayRoot, ctx) {
         window.addEventListener('pointerup', onUp);
         window.addEventListener('pointercancel', cancel);
         window.addEventListener('keydown', onKey, true);
+        window.addEventListener('keyup', onKey, true);
         window.addEventListener('blur', cancel);
     }
 
     /** The layout after dragging by (dx, dy) mm, always computed from the value at pointer down. */
-    function applyDrag(layout, g, dx, dy, alt) {
+    function applyDrag(layout, g, dx, dy, alt, shift) {
         if (g.kind === 'evbox') {
             // the bars are physical, the stored box runs in the flow direction of its frame
             const flowSide = g.side === 'n' || g.side === 's' ? g.side : (g.side === 'e') === g.zoneLeft ? 'e' : 'w';
             return setStyle(layout, 'ev.box', resizeEventBox(g.base, flowSide, g.zoneLeft ? dx : -dx, dy));
         }
         if (g.kind === 'evmove') {
-            const offset = dragPartOffset(g.base, dx, dy, !alt, g.mirrored);
+            let offset = dragPartOffset(g.base, dx, dy, !alt, g.mirrored);
+            if (shift) {
+                // Shift (K30): only the axis of the larger movement moves; the other keeps its offset
+                const s = g.base || { x: 0, y: 0 };
+                const o = offset || { x: 0, y: 0 };
+                offset = Math.abs(dx) >= Math.abs(dy) ? { x: o.x, y: s.y } : { x: s.x, y: o.y };
+                if (offset.x === 0 && offset.y === 0) offset = null;
+            }
             const offsets = { ...layout.styles.offsets };
             if (offset) offsets.ev = offset;
             else delete offsets.ev;
@@ -304,10 +312,16 @@ export function mountPartsOverlay(overlayRoot, ctx) {
             g.started = true;
             store.beginChange();
         }
-        const dx = (event.clientX - g.x) / g.scale;
-        const dy = (event.clientY - g.y) / g.scale;
+        g.pointer = { clientX: event.clientX, clientY: event.clientY, altKey: event.altKey, shiftKey: event.shiftKey };
+        applyPointer(g);
+    }
+
+    function applyPointer(g) {
+        const p = g.pointer;
+        const dx = (p.clientX - g.x) / g.scale;
+        const dy = (p.clientY - g.y) / g.scale;
         store.updateLive((layout) => {
-            const next = applyDrag(layout, g, dx, dy, event.altKey);
+            const next = applyDrag(layout, g, dx, dy, p.altKey, p.shiftKey);
             return JSON.stringify(next.styles) === JSON.stringify(layout.styles) ? layout : next;
         });
     }
@@ -319,6 +333,7 @@ export function mountPartsOverlay(overlayRoot, ctx) {
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', cancel);
         window.removeEventListener('keydown', onKey, true);
+        window.removeEventListener('keyup', onKey, true);
         window.removeEventListener('blur', cancel);
         if (!g) return null;
         g.node.classList.remove('drag');
@@ -342,7 +357,16 @@ export function mountPartsOverlay(overlayRoot, ctx) {
     }
 
     function onKey(event) {
-        if (event.key !== 'Escape' || !gesture) return;
+        // Shift pressed / released mid-drag (K30): applied again from the last pointer position
+        if (event.key === 'Shift') {
+            const g = gesture;
+            if (g && g.started && g.pointer && g.pointer.shiftKey !== (event.type === 'keydown')) {
+                g.pointer = { ...g.pointer, shiftKey: event.type === 'keydown' };
+                applyPointer(g);
+            }
+            return;
+        }
+        if (event.key !== 'Escape' || !gesture || event.type !== 'keydown') return;
         // Esc puts the drag back; it must not also leave the part
         event.preventDefault();
         event.stopImmediatePropagation();

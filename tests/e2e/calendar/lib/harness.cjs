@@ -108,6 +108,8 @@ async function launch() {
 async function newPage(browser, viewport = { width: 1440, height: 900 }) {
     const page = await browser.newPage();
     await page.setViewport(viewport);
+    // a busy shared dev stack can need more than puppeteer's 30 s for a page (E2E_NAV_TIMEOUT ms)
+    if (process.env.E2E_NAV_TIMEOUT) page.setDefaultNavigationTimeout(Number(process.env.E2E_NAV_TIMEOUT));
     page.problems = [];
     // the Symfony web debug toolbar sits over the bottom of the page and swallows real clicks
     await page.evaluateOnNewDocument(() => {
@@ -229,15 +231,17 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * Drags with the real mouse between two trim-relative points in mm (through `toClient`).
  * `hold: true` leaves the button down (sample `boxes()` mid-drag, then `page.mouse.up()`).
  */
-async function dragMm(page, fromMm, toMm, { steps = 12, alt = false, hold = false } = {}) {
+async function dragMm(page, fromMm, toMm, { steps = 12, alt = false, shift = false, hold = false } = {}) {
     const from = await cal(page, (c, p) => c.toClient(p.x, p.y), fromMm);
     const to = await cal(page, (c, p) => c.toClient(p.x, p.y), toMm);
     if (alt) await page.keyboard.down('Alt');
+    if (shift) await page.keyboard.down('Shift');
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     await page.mouse.move(to.x, to.y, { steps });
     if (!hold) {
         await page.mouse.up();
+        if (shift) await page.keyboard.up('Shift');
         if (alt) await page.keyboard.up('Alt');
     }
     await sleep(50);

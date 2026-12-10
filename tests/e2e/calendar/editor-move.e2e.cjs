@@ -46,7 +46,7 @@ async function assertAligned(page, h, box, label) {
 
 module.exports = {
     name: 'editor-move',
-    checks: ['E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E20', '§8 window resize'],
+    checks: ['E3', 'E4', 'E5', 'K30', 'E6', 'E7', 'E8', 'E9', 'E20', '§8 window resize'],
     async run({ page, h, check }) {
         let cal = null;
         let before = null;
@@ -130,6 +130,37 @@ module.exports = {
             h.expectBox((await e.allBoxes(page, h)).logo, { x: 168.5, y: 27 }, e.TOL, 'logo top on the photo top');
             assert.deepEqual((await guides(page)).map((g) => [g.axis, g.pos]), [['y', 27]]);
             await e.release(page);
+        });
+
+        await check('K30 Shift keeps a drag on one axis: the larger movement wins, the locked axis is not snapped, Shift mid-drag re-applies', async () => {
+            await e.restore(page, h, cal.design);
+            const from = logo();
+            // diagonal, mostly to the left: y stays although the top (31 → 27.5) is within snapping reach of the photo top (27)
+            await h.dragMm(page, from, { x: from.x - 30, y: from.y - 3.5 }, { shift: true, hold: true });
+            h.expectBox((await e.allBoxes(page, h)).logo, { x: 138.5, y: 31, w: 23.5, h: 23.5 }, e.TOL, 'Shift, horizontal');
+            assert.deepEqual((await guides(page)).filter((g) => g.axis === 'y'), [], 'no guide on the locked axis');
+            // Shift released mid-drag: the box jumps to the pointer (and snaps to the photo top again)
+            await page.keyboard.up('Shift');
+            h.expectBox((await e.allBoxes(page, h)).logo, { x: 138.5, y: 27 }, e.TOL, 'Shift released');
+            assert.deepEqual((await guides(page)).map((g) => [g.axis, g.pos]), [['y', 27]]);
+            // pressed again without moving: back on the axis
+            await page.keyboard.down('Shift');
+            h.expectBox((await e.allBoxes(page, h)).logo, { x: 138.5, y: 31 }, e.TOL, 'Shift pressed again');
+            await e.release(page);
+            await page.keyboard.up('Shift');
+            e.assertBoxes(await e.allBoxes(page, h), e.withBoxes(before, { logo: { x: 138.5 } }), 'one axis after the release');
+            assert.equal((await e.selection(page, h)).el, 'logo');
+
+            // mostly down: x stays although the right edge (192 → 196) is within reach of the photo edge (197)
+            await e.restore(page, h, cal.design);
+            await h.dragMm(page, from, { x: from.x + 4, y: from.y + 12 }, { shift: true, steps: 20, hold: true });
+            h.expectBox((await e.allBoxes(page, h)).logo, { x: 168.5, y: 43 }, e.TOL, 'Shift, vertical');
+            assert.deepEqual((await guides(page)).filter((g) => g.axis === 'x'), [], 'the photo edge does not pull the locked x');
+            await e.release(page);
+            await page.keyboard.up('Shift');
+            await h.save(page);
+            await h.reload(page);
+            e.assertBoxes(await e.allBoxes(page, h), e.withBoxes(before, { logo: { y: 43 } }), 'after reload');
         });
 
         await check('resizing snaps only the dragged edge, to the band line and to other elements', async () => {

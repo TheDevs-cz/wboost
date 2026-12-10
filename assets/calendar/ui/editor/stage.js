@@ -46,9 +46,9 @@ import { mountPartsOverlay } from './parts-overlay.js';
 import { showLayerOnStage } from './stage-page.js';
 
 const LINK_TIP = 'Zapnuto: změna velikosti prvku posune i prvky, které s ním sousedí (fotka, kalendárium, hlavička). Vypnuto: každý prvek zvlášť.';
-const HINT_ELEMENT = 'Klikněte na prvek, táhněte ho a měňte velikost za úchyty · změna platí pro všechny strany';
+const HINT_ELEMENT = 'Klikněte na prvek, táhněte ho a měňte velikost za úchyty · změna platí pro všechny strany · Shift = jen vodorovně / svisle · Alt = bez přichytávání';
 const HINT_BLOCK = 'Klikněte znovu na část kalendária — číslo, den, jmeniny, svátek… — a nastavte její styl';
-const HINT_PART = 'Táhněte pro posun ve všech řádcích · Esc = zpět na celé kalendárium';
+const HINT_PART = 'Táhněte pro posun ve všech řádcích · Shift = jen vodorovně / svisle · Alt = bez přichytávání · Esc = zpět na celé kalendárium';
 const HINT_BAND = 'Táhněte za vnitřní okraj (šířka, šipky ← →) · vnější a spodní okraj pustíte do spadávky · Esc = zpět na celé kalendárium';
 const STACKED = '(max-width: 960px)';
 // parts whose offset falls back to the offset of Ikony until they get their own (§E.6.8)
@@ -57,6 +57,12 @@ const FOLLOWS_ICON = ['waste', 'moon'];
 const NUMBER_PARTS = ['num', 'numSat', 'numSun', 'numHol'];
 const UI_KEYS = ['selection', 'zoom', 'guides', 'panelCollapsed', 'stagePage'];
 const HINT_LAYERS_ONLY = 'Na této straně upravujete jen vlastní vrstvy — obsah strany se nastavuje v kroku 4';
+
+/**
+ * Shift held during a move (K30): the axis that moves — the one of the larger movement so far — or
+ * null without Shift. The other axis stays where it was at pointer down and gets no snap targets.
+ */
+export const shiftAxis = (dx, dy, shift) => (shift ? (Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y') : null);
 
 const sameSelection = (a, b) => (!a && !b) || Boolean(a && b && a.el === b.el && (a.frame || 0) === (b.frame || 0) && (a.part || null) === (b.part || null));
 
@@ -423,12 +429,27 @@ export function mountStage(root, ctx, opts = {}) {
             if (Math.hypot(event.clientX - g.x, event.clientY - g.y) < K.DRAG_PX) return;
             startGesture();
         }
-        const now = pointOf(event);
-        const dx = now.x - g.pt.x;
-        const dy = now.y - g.pt.y;
+        g.pointer = { clientX: event.clientX, clientY: event.clientY, altKey: event.altKey, shiftKey: event.shiftKey };
+        applyPointer(g, g.pointer);
+    }
+
+    /** One step of a started drag for a pointer position (`clientX/Y`, `altKey`, `shiftKey`). */
+    function applyPointer(g, p) {
+        const now = pointOf(p);
+        // Shift (K30): only the axis of the larger movement moves; a resize ignores it
+        const axis = g.kind === 'resize' ? null : shiftAxis(now.x - g.pt.x, now.y - g.pt.y, p.shiftKey);
+        const dx = axis === 'y' ? 0 : now.x - g.pt.x;
+        const dy = axis === 'x' ? 0 : now.y - g.pt.y;
 
         if (g.kind === 'part') {
-            let offset = dragPartOffset(g.startOffset, dx, dy, !event.altKey, g.mirrored);
+            let offset = dragPartOffset(g.startOffset, dx, dy, !p.altKey, g.mirrored);
+            if (axis) {
+                // the locked axis keeps its offset exactly, the snap back to the place included
+                const s = g.startOffset || { x: 0, y: 0 };
+                const o = offset || { x: 0, y: 0 };
+                offset = axis === 'x' ? { x: o.x, y: s.y } : { x: s.x, y: o.y };
+                if (offset.x === 0 && offset.y === 0) offset = null;
+            }
             if (!offset && g.keepZero) offset = { x: 0, y: 0 };
             store.updateLive((layout) => {
                 const current = layout.styles.offsets[g.part] || null;
@@ -442,8 +463,11 @@ export function mountStage(root, ctx, opts = {}) {
         }
 
         // back on the starting pixel = exactly the starting state, whatever lies within snapping reach
-        const home = Math.abs(event.clientX - g.x) < 1 && Math.abs(event.clientY - g.y) < 1 && Math.abs(dx * scale) < 1 && Math.abs(dy * scale) < 1;
-        const result = home ? { boxes: g.session.base, guides: [] } : dragTo(g.session, dx, dy, { snap: !event.altKey, thresholdMm: K.SNAP_PX / scale });
+        const home = (axis || (Math.abs(p.clientX - g.x) < 1 && Math.abs(p.clientY - g.y) < 1)) && Math.abs(dx * scale) < 1 && Math.abs(dy * scale) < 1;
+        // the locked axis gets no snap targets — it would jump to a guide
+        const { targets } = g.session;
+        const session = axis ? { ...g.session, targets: axis === 'x' ? { xs: targets.xs, ys: [] } : { xs: [], ys: targets.ys } } : g.session;
+        const result = home ? { boxes: g.session.base, guides: [] } : dragTo(session, dx, dy, { snap: !p.altKey, thresholdMm: K.SNAP_PX / scale });
         const text = JSON.stringify(result.boxes);
         if (text !== g.last) {
             g.last = text;
@@ -501,11 +525,25 @@ export function mountStage(root, ctx, opts = {}) {
     }
 
     function onKeyDown(event) {
+        if (event.key === 'Shift') {
+            onShift(event);
+            return;
+        }
         // Esc during a drag puts everything back; the key never reaches the selection handling
         if (event.key !== 'Escape' || !gesture || !gesture.started) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         cancelGesture();
+    }
+
+    /** Shift pressed or released mid-drag (K30): the drag is applied again from the last pointer position. */
+    function onShift(event) {
+        const g = gesture;
+        if (event.key !== 'Shift' || !g || !g.started || !g.pointer) return;
+        const shiftKey = event.type === 'keydown';
+        if (g.pointer.shiftKey === shiftKey) return;
+        g.pointer = { ...g.pointer, shiftKey };
+        applyPointer(g, g.pointer);
     }
 
     function hover(event) {
@@ -541,6 +579,7 @@ export function mountStage(root, ctx, opts = {}) {
     canvas.addEventListener('dragstart', (event) => event.preventDefault());
     stage.addEventListener('pointerdown', onStageDown);
     window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keyup', onShift, true);
     window.addEventListener('blur', cancelGesture);
 
     // ---- wiring ---------------------------------------------------------------------------
@@ -571,6 +610,7 @@ export function mountStage(root, ctx, opts = {}) {
             resize.disconnect();
             stacked.removeEventListener('change', schedule);
             window.removeEventListener('keydown', onKeyDown, true);
+            window.removeEventListener('keyup', onShift, true);
             window.removeEventListener('blur', cancelGesture);
             if ((store.getState().ui.guides || []).length) store.setUi({ guides: [] });
             partsOverlay.destroy();

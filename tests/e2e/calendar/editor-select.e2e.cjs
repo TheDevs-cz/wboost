@@ -6,9 +6,9 @@
 const assert = require('assert/strict');
 const e = require('./lib/editor.cjs');
 
-const HINT_ELEMENT = 'Klikněte na prvek, táhněte ho a měňte velikost za úchyty · změna platí pro všechny strany';
+const HINT_ELEMENT = 'Klikněte na prvek, táhněte ho a měňte velikost za úchyty · změna platí pro všechny strany · Shift = jen vodorovně / svisle · Alt = bez přichytávání';
 const HINT_BLOCK = 'Klikněte znovu na část kalendária — číslo, den, jmeniny, svátek… — a nastavte její styl';
-const HINT_PART = 'Táhněte pro posun ve všech řádcích · Esc = zpět na celé kalendárium';
+const HINT_PART = 'Táhněte pro posun ve všech řádcích · Shift = jen vodorovně / svisle · Alt = bez přichytávání · Esc = zpět na celé kalendárium';
 
 const text = (page, selector) => page.$eval(selector, (el) => el.textContent.replace(/\s+/g, ' ').trim());
 const pressed = (page, selector) => page.$eval(selector, (el) => el.getAttribute('aria-pressed'));
@@ -27,7 +27,7 @@ module.exports = {
             boxes = await e.allBoxes(page, h);
             assert.equal(await text(page, '.cal-layh h3'), 'Vrstvy');
             assert.deepEqual(await page.$$eval('[data-layer]', (n) => n.map((x) => x.dataset.layer)), ['logo', 'cap', 'wk', 'month', 'head', 'cal', 'photo', 'bg'], 'rows in layer order, no QR row, Pozadí last');
-            assert.equal(await text(page, '.cal-stage-note'), 'Vzorová strana · styl platí pro všechny strany');
+            assert.equal(await text(page, '.cal-stage-note'), 'styl platí pro všechny týdny');
             assert.equal(await text(page, '.cal-hint'), HINT_ELEMENT);
             assert.match(await text(page, '.cal-right'), /Vyberte prvek na stránce/);
             assert.equal(await page.$eval('[data-cal-action="zoom-fit"]', (el) => el.textContent.trim()), '100 %');

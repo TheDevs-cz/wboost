@@ -76,7 +76,7 @@ module.exports = {
             assertShift(days, await partRects(page, h, 'day'), 0, 0, 'weekday names stay');
             assertShift(namesOther, await partRects(page, h, 'name', 0, other), 3, 0, 'names on another week page');
             e.assertBoxes(await e.allBoxes(page, h), boxes, 'no element moved');
-            assert.equal(await page.$eval('.cal-hint', (el) => el.textContent.replace(/\s+/g, ' ').trim()), 'Táhněte pro posun ve všech řádcích · Esc = zpět na celé kalendárium · Vrátit na původní místo');
+            assert.equal(await page.$eval('.cal-hint', (el) => el.textContent.replace(/\s+/g, ' ').trim()), 'Táhněte pro posun ve všech řádcích · Shift = jen vodorovně / svisle · Alt = bez přichytávání · Esc = zpět na celé kalendárium · Vrátit na původní místo');
             assert.equal((await h.state(page)).canUndo, true);
 
             await h.save(page);
