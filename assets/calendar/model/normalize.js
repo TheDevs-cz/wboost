@@ -206,7 +206,7 @@ export function normalizeLayout(layout, type, page, env) {
     const layers = normalizeLayers(raw.layers);
     for (const id of Object.keys(layers)) {
         const key = layerKey(id);
-        boxes[key] = normalizeBox(storedBoxes[key], defaultLayerBox(layers[id].kind, page), true);
+        boxes[key] = normalizeBox(storedBoxes[key], defaultLayerBox(layers[id].kind, page), true, true);
     }
     const order = [];
     for (const key of Array.isArray(raw.order) ? raw.order : []) {
