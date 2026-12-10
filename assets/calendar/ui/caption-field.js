@@ -24,6 +24,21 @@ export function captionField({ label, attrs, rows = 2, onInput }) {
         sync();
         if (onInput) onInput(input.value);
     });
+    // an Enter typed out of habit at the end (it used to confirm) leaves no empty line in the print
+    // — a tick later, and not when the focus went to this field's own replacement: a panel rebuild
+    // while typing replaces the field (and may fire blur on the old one), its caret must keep a fresh
+    // line break; a field removed because the user went elsewhere is still trimmed
+    input.addEventListener('blur', () => {
+        setTimeout(() => {
+            const now = document.activeElement;
+            if (now === input || (now && now.tagName === 'TEXTAREA' && now.getAttribute('aria-label') === input.getAttribute('aria-label'))) return;
+            const trimmed = input.value.replace(/\s+$/, '');
+            if (trimmed === input.value) return;
+            input.value = trimmed;
+            sync();
+            if (onInput) onInput(trimmed);
+        }, 0);
+    });
     input.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
             event.preventDefault();

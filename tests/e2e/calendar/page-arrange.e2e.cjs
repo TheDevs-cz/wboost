@@ -165,7 +165,7 @@ module.exports = {
         await check('„+“ after the cover adds Úvodní slovo there and shows it; „+“ after the weeks adds Poznámky before the back cover', async () => {
             await insertAt(page, 'front:0');
             const menu = await page.$$eval('.cal-spam > *', (nodes) => nodes.map((n) => n.textContent.replace(/\s+/g, ' ').trim()));
-            assert.deepEqual(menu.map((m) => m.replace('Vygeneruje se automaticky', '')), ['Úvodní slovo', 'Důležité kontakty', 'Roční kalendárium', 'Plánovací kalendář svozu odpadů', 'Poznámky', 'Nahrát grafikuHotová strana jako PDF nebo obrázek', 'Text z WorduVysází se do stylu kalendáře']);
+            assert.deepEqual(menu.map((m) => m.replace('Vygeneruje se automaticky', '')), ['Úvodní slovo', 'Důležité kontakty', 'Roční kalendárium', 'Plánovací kalendář svozu odpadů', 'Poznámky', 'Nahrát grafikuHotová strana jako PDF nebo obrázek', 'Text z WorduVysází se do stylu kalendáře', 'Prázdná stranaPro vlastní obrázky a tvary z kroku 3']);
             assert.equal(await page.$eval('[data-slot="front:0"] [data-cal-action="page-insert"]', (el) => el.getAttribute('aria-expanded')), 'true');
             await h.shot(page, 'k13-1440-chooser');
             await page.keyboard.press('Escape');

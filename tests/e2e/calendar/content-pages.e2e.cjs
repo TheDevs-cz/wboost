@@ -325,10 +325,13 @@ module.exports = {
             await page.waitForFunction(() => document.activeElement && document.activeElement.dataset.pageField === 'caption', { timeout: 5000 });
             await page.keyboard.press('End');
             await typeInto(page, '[data-page-field="caption"]', 'Kaple sv. Anny');
+            // an Enter out of habit at the end (it used to confirm): leaving the field drops the empty line
+            await page.keyboard.press('Enter');
             await page.keyboard.down('Control');
             await page.keyboard.press('Enter');
             await page.keyboard.up('Control');
             assert.equal(await page.$eval('[data-page-field="caption"]', (el) => document.activeElement === el), false, 'Ctrl + Enter leaves the field');
+            await page.waitForFunction((k) => window.__calendar.state().content.pageCaptions[k].text === 'Kaple sv. Anny', { timeout: 5000 }, key);
             await h.shot(page, 'step4-caption');
 
             await h.save(page);
