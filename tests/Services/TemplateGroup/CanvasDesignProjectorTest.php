@@ -123,6 +123,29 @@ final class CanvasDesignProjectorTest extends TestCase
         self::assertEqualsWithDelta(8.0, $image['frameBorder']['width'], 0.001);
     }
 
+    public function testTextBackgroundPixelsProjectByWidthRatio(): void
+    {
+        $canvas = json_encode([
+            'version' => '5.2.4',
+            'objects' => [[
+                'type' => 'Textbox', 'inputId' => 't-1', 'left' => 0, 'top' => 0, 'width' => 400, 'fontSize' => 40, 'text' => 'Bar',
+                'textBackground' => [
+                    'fill' => '#285e58',
+                    'padding' => ['top' => 10, 'right' => 20, 'bottom' => 10, 'left' => 20],
+                    'widthMode' => 'line', 'gap' => 4, 'fixedHeight' => 100,
+                ],
+            ]],
+        ], JSON_THROW_ON_ERROR);
+
+        $text = $this->objectAt($this->decode($this->projector->project($canvas, 1000, 1000, 2000, 3000, 'https://assets/bg.png')), 0);
+
+        self::assertIsArray($text['textBackground']);
+        self::assertEquals(['top' => 20, 'right' => 40, 'bottom' => 20, 'left' => 40], $text['textBackground']['padding'], 'padding rides the fontSize (width) ratio');
+        self::assertEquals(8, $text['textBackground']['gap']);
+        self::assertEquals(200, $text['textBackground']['fixedHeight']);
+        self::assertSame('#285e58', $text['textBackground']['fill']);
+    }
+
     public function testContainersScaleMaxHeightByHeightRatio(): void
     {
         $canvas = json_encode([

@@ -8,6 +8,7 @@ use WBoost\Web\Services\SocialNetwork\TextInputObjectBinder;
 use WBoost\Web\Value\CanvasBlendMode;
 use WBoost\Web\Value\CanvasContainer;
 use WBoost\Web\Value\EditorTextInput;
+use WBoost\Web\Value\TextBackground;
 
 /**
  * Which of a variant's text inputs the fill page may ECHO — draw client-side
@@ -29,6 +30,10 @@ use WBoost\Web\Value\EditorTextInput;
  *  - a text with a Režim prolnutí ({@see CanvasBlendMode}) blends with what
  *    lies under it; the separate echo canvas has nothing under it, so it
  *    would paint flat colours — settle-rendered instead.
+ *  - a text whose „Pozadí textu“ the user may recolour
+ *    ({@see TextBackground}): the base render blanks the lanes with the glyphs
+ *    and the echo would repaint them in the DESIGNED colour, not the pick —
+ *    settle-rendered instead.
  *  - **z-guard**: the echo canvas paints ABOVE everything, so an input with
  *    any visible non-echo content stacked above AND overlapping it would have
  *    its text wrongly drawn over that content. Overlap is tested on rotated
@@ -81,6 +86,9 @@ final readonly class EchoCapableTextInputs
             }
             $object = $objects[$indexByInputId[$input->inputId]] ?? null;
             if (is_array($object) && CanvasBlendMode::blends($object)) {
+                continue;
+            }
+            if (is_array($object) && TextBackground::fromObject($object)?->userColor === true) {
                 continue;
             }
             $candidates[$input->inputId] = true;

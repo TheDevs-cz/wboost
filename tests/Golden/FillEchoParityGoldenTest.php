@@ -274,6 +274,7 @@ final class FillEchoParityGoldenTest extends KernelTestCase
                 'font_faces' => [],
                 'fabric_inline_script' => $inline('assets/fabric/fabric-7.3.1.min.js'),
                 'break_word_inline_script' => $inline('assets/editor/fabric_break_word.js'),
+                'text_background_inline_script' => $inline('assets/editor/fabric_text_background.js'),
                 'container_layout_inline_script' => $inline('assets/editor/container_layout.js'),
                 'rich_text_runs_inline_script' => $inline('assets/editor/rich_text_runs.js'),
                 'rich_text_blocks_inline_script' => $inline('assets/editor/rich_text_blocks.js'),

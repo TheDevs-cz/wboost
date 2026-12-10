@@ -134,7 +134,8 @@ readonly final class DescribeVariantTool
      *
      * shapeInputs[] are shapes the designer lets you recolour: send
      * shapeColors {"<id>": "#rrggbb"} to render_variant / export_variant.
-     * target says what one colour repaints (fill, stroke or both);
+     * target says what one colour repaints (fill, stroke, both, or background
+     * = a text's „Pozadí textu“, id "<textInputId>:bg");
      * colorOptions[0] is the designed colour, and unless freeColor is true
      * only colorOptions are accepted.
      *

@@ -928,6 +928,31 @@ final class DesignDecompilerTest extends TestCase
         self::assertArrayNotHasKey('letterSpacing', self::decompile(['objects' => [self::textbox([])]], [], [])->document->textElements()[0]->toArray());
     }
 
+    public function testATextBackgroundReadsBackAsTheDslsBackgroundBlock(): void
+    {
+        $canvas = ['objects' => [self::textbox(['textBackground' => [
+            'fill' => '#285e58',
+            'padding' => ['top' => 8, 'right' => 8, 'bottom' => 8, 'left' => 8],
+            'widthMode' => 'line',
+            'gap' => 3,
+            'fixedHeight' => null,
+            'userColor' => ['colors' => ['#ffd400'], 'free' => true],
+        ]])]];
+
+        $decompiled = self::decompile($canvas, [], []);
+        $element = $decompiled->document->textElements()[0];
+
+        self::assertSame([
+            'fill' => '#285e58',
+            'padding' => 8.0,
+            'width' => 'line',
+            'gap' => 3.0,
+            'userColor' => ['colors' => ['#ffd400'], 'free' => true],
+        ], $element->toArray()['background']);
+        self::assertSame([], $decompiled->losses);
+        self::assertArrayNotHasKey('background', self::decompile(['objects' => [self::textbox([])]], [], [])->document->textElements()[0]->toArray());
+    }
+
     public function testMissingTextPropertiesDecompileToFabricsOwnDefaults(): void
     {
         $canvas = ['objects' => [['type' => 'Textbox', 'left' => 0, 'top' => 0, 'width' => 400]]];

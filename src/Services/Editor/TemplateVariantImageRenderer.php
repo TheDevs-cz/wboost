@@ -101,6 +101,9 @@ final class TemplateVariantImageRenderer implements TemplateVariantImageRenderer
         // editor and the fill page.
         #[Autowire('%kernel.project_dir%/assets/editor/fabric_image_frame.js')]
         private readonly string $imageFrameScriptPath = __DIR__ . '/../../../assets/editor/fabric_image_frame.js',
+        // „Pozadí textu“ — lanes behind a Textbox's lines, inside its box.
+        #[Autowire('%kernel.project_dir%/assets/editor/fabric_text_background.js')]
+        private readonly string $textBackgroundScriptPath = __DIR__ . '/../../../assets/editor/fabric_text_background.js',
     ) {
     }
 
@@ -505,6 +508,7 @@ final class TemplateVariantImageRenderer implements TemplateVariantImageRenderer
             $this->breakWordScriptPath,
             $this->lineStyleScriptPath,
             $this->imageFrameScriptPath,
+            $this->textBackgroundScriptPath,
             $this->containerLayoutScriptPath,
             $this->richTextRunsScriptPath,
             $this->richTextBlocksScriptPath,
@@ -655,6 +659,7 @@ final class TemplateVariantImageRenderer implements TemplateVariantImageRenderer
                 'break_word_inline_script' => $this->getInlineScript($this->breakWordScriptPath),
                 'line_style_inline_script' => $this->getInlineScript($this->lineStyleScriptPath),
                 'image_frame_inline_script' => $this->getInlineScript($this->imageFrameScriptPath),
+                'text_background_inline_script' => $this->getInlineScript($this->textBackgroundScriptPath),
                 'container_layout_inline_script' => $this->getInlineScript($this->containerLayoutScriptPath),
                 'rich_text_runs_inline_script' => $this->getInlineScript($this->richTextRunsScriptPath),
                 'rich_text_blocks_inline_script' => $this->getInlineScript($this->richTextBlocksScriptPath),

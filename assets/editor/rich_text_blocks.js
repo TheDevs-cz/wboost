@@ -189,10 +189,22 @@
      * BETWEEN elements (never after the last one), which reproduces one
      * flowing Textbox exactly.
      *
+     * `geom.background` („Pozadí textu“, the NORMALIZED textBackground of the
+     * input, or null): every stack element then carries its own background
+     * so the lanes run through the whole list — a list item's lanes start at
+     * the box's left edge (the bullet sits INSIDE them, at padding.left) and
+     * its text is indented by widening its left padding (padding.left +
+     * indent) instead of moving the textbox; elements are full width. Each
+     * lane already holds its line's full box (leading included), so the
+     * leading compensation gives way to the background's gap between the
+     * elements. `measure(runs, width, background)` receives the element's
+     * background (null without one).
+     *
      * Returns { height, elements } — elements in paint order:
-     *   { kind: 'text', runs, left, top, width }
-     *   { kind: 'bullet', listType, ordinal, checked, left: 0, top, item }
-     * (`checked` is a boolean for listType 'cb' and undefined otherwise.)
+     *   { kind: 'text', runs, left, top, width, background }
+     *   { kind: 'bullet', listType, ordinal, checked, left, top, item }
+     * (`checked` is a boolean for listType 'cb' and undefined otherwise;
+     * `background` is null without a text background.)
      */
     function layoutStack(blocks, config, geom, measure) {
         var y = 0;
@@ -200,8 +212,15 @@
         var indent = Math.max(0, (config && config.indent) || 0);
         var itemSpacing = Math.max(0, (config && config.itemSpacing) || 0);
         var blockSpacing = Math.max(0, (config && config.blockSpacing) || 0);
-        var leading = Math.max(0, (geom && geom.lineLeading) || 0);
-        var itemWidth = Math.max(10, geom.width - indent);
+        var background = (geom && geom.background) || null;
+        var leading = background
+            ? Math.max(0, Number(background.gap) || 0)
+            : Math.max(0, (geom && geom.lineLeading) || 0);
+        var itemWidth = background ? geom.width : Math.max(10, geom.width - indent);
+        var itemLeft = background ? 0 : indent;
+        var bulletLeft = background ? (Number(background.padding && background.padding.left) || 0) : 0;
+        var itemBackground = background ? withLeftPadding(background, bulletLeft + indent) : null;
+        var paragraphBackground = background ? withLeftPadding(background, bulletLeft) : null;
         var textCount = 0;
 
         (Array.isArray(blocks) ? blocks : []).forEach(function (block, blockIndex) {
@@ -209,8 +228,8 @@
                 y += blockSpacing;
             }
             if (block.type === 'p') {
-                var height = measure(block.runs, geom.width);
-                elements.push({ kind: 'text', runs: block.runs, left: 0, top: y, width: geom.width });
+                var height = measure(block.runs, geom.width, paragraphBackground);
+                elements.push({ kind: 'text', runs: block.runs, left: 0, top: y, width: geom.width, background: paragraphBackground });
                 y += height + leading;
                 textCount += 1;
                 return;
@@ -219,13 +238,13 @@
                 if (itemIndex > 0) {
                     y += itemSpacing;
                 }
-                var itemHeight = measure(itemRuns, itemWidth);
-                var bullet = { kind: 'bullet', listType: block.type, ordinal: itemIndex + 1, left: 0, top: y, item: itemRuns };
+                var itemHeight = measure(itemRuns, itemWidth, itemBackground);
+                var bullet = { kind: 'bullet', listType: block.type, ordinal: itemIndex + 1, left: bulletLeft, top: y, item: itemRuns };
                 if (block.type === 'cb') {
                     bullet.checked = Boolean(block.checked && block.checked[itemIndex]);
                 }
                 elements.push(bullet);
-                elements.push({ kind: 'text', runs: itemRuns, left: indent, top: y, width: itemWidth });
+                elements.push({ kind: 'text', runs: itemRuns, left: itemLeft, top: y, width: itemWidth, background: itemBackground });
                 y += itemHeight + leading;
                 textCount += 1;
             });
@@ -237,6 +256,17 @@
         }
 
         return { height: y, elements: elements };
+    }
+
+    /** A copy of a (normalized) text background with another left padding;
+     *  a stack element never carries a fixed height (the stack as a whole
+     *  is not clipped). */
+    function withLeftPadding(background, left) {
+        var copy = JSON.parse(JSON.stringify(background));
+        copy.padding = copy.padding || {};
+        copy.padding.left = left;
+        copy.fixedHeight = null;
+        return copy;
     }
 
     global.WBoostRichTextBlocks = {

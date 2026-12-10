@@ -72,6 +72,75 @@ final class TemplateShapeColorsTest extends ApiTestCase
         self::assertTrue($free['freeColor']);
     }
 
+    /**
+     * „Pozadí textu“ opened up for recolouring is listed as a colour field
+     * `<textInputId>:bg` (target "background"), and its geometry rides the
+     * text's `textStyle.background` for client-side measuring.
+     */
+    public function testListingDescribesARecolourableTextBackground(): void
+    {
+        $client = self::createClient();
+        $token = $this->token($client);
+
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $variant = self::getContainer()->get(TemplateVariantRepository::class)->get(Uuid::fromString(TestDataFixture::CUSTOM_TEMPLATE_VARIANT_1_ID));
+        $canvas = json_decode($variant->canvas, true);
+        self::assertIsArray($canvas);
+        self::assertIsArray($canvas['objects']);
+        $textId = null;
+        foreach ($canvas['objects'] as $index => $object) {
+            if (is_array($object) && is_string($object['type'] ?? null) && strtolower($object['type']) === 'textbox' && ($object['visible'] ?? true) !== false) {
+                $textId = $variant->inputs[0]->inputId;
+                $object['inputId'] = $textId;
+                $object['textBackground'] = [
+                    'fill' => '#285e58',
+                    'padding' => ['top' => 4, 'right' => 8, 'bottom' => 4, 'left' => 8],
+                    'gap' => 2,
+                    'userColor' => ['colors' => ['#ffd400'], 'free' => false],
+                ];
+                $canvas['objects'][$index] = $object;
+                break;
+            }
+        }
+        self::assertNotNull($textId, 'the fixture variant has a textbox');
+        $variant->editCanvas((string) json_encode($canvas), $variant->inputs, $variant->previewImagePath, $variant->imageInputs);
+        $entityManager->flush();
+
+        $body = $client->request('GET', '/api/projects/' . TestDataFixture::PROJECT_1_ID . '/templates', [
+            'headers' => ['Authorization' => 'Bearer ' . $token],
+        ])->toArray();
+
+        $row = null;
+        foreach ($body as $template) {
+            self::assertIsArray($template);
+            self::assertIsArray($template['variants']);
+            foreach ($template['variants'] as $candidate) {
+                self::assertIsArray($candidate);
+                if ($candidate['id'] === TestDataFixture::CUSTOM_TEMPLATE_VARIANT_1_ID) {
+                    $row = $candidate;
+                }
+            }
+        }
+        self::assertIsArray($row);
+        self::assertIsArray($row['shapeInputs']);
+        self::assertCount(1, $row['shapeInputs']);
+        $background = $row['shapeInputs'][0];
+        self::assertIsArray($background);
+        self::assertSame($textId . ':bg', $background['id']);
+        self::assertSame('background', $background['target']);
+        self::assertSame(['#285e58', '#ffd400'], $background['colorOptions']);
+
+        self::assertIsArray($row['inputs']);
+        $input = $row['inputs'][0];
+        self::assertIsArray($input);
+        self::assertSame($textId, $input['id']);
+        self::assertIsArray($input['textStyle']);
+        self::assertEquals(
+            ['padding' => ['top' => 4, 'right' => 8, 'bottom' => 4, 'left' => 8], 'gap' => 2, 'fixedHeight' => null],
+            $input['textStyle']['background'],
+        );
+    }
+
     public function testExportPaintsValidPicksAndRecordsThemInTheVersion(): void
     {
         $client = self::createClient();

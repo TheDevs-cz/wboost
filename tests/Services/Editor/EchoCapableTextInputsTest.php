@@ -99,6 +99,22 @@ final class EchoCapableTextInputsTest extends TestCase
         self::assertSame([self::ID_2], $result);
     }
 
+    /**
+     * „Pozadí textu“ the user may recolour: the echo would paint the designed
+     * colour over the pick — settle-rendered. A fixed background echoes.
+     */
+    public function testATextWithAUserRecolourableBackgroundIsNever(): void
+    {
+        $canvas = ['objects' => [
+            $this->textbox(0, 0, 100, 40, ['textBackground' => ['fill' => '#ff0000', 'userColor' => ['colors' => [], 'free' => true]]]),
+            $this->textbox(0, 100, 100, 40, ['textBackground' => ['fill' => '#ff0000']]),
+        ]];
+
+        $result = $this->resolver()->resolve($canvas, [$this->input(self::ID_1), $this->input(self::ID_2)]);
+
+        self::assertSame([self::ID_2], $result);
+    }
+
     public function testInputWithoutALocatableTextboxIsNever(): void
     {
         $canvas = ['objects' => [$this->textbox(0, 0, 100, 40)]];

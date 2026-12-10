@@ -232,8 +232,11 @@ within the document. Slugs carry input identity across saves.
 | `canvas` | `width`, `height`, `background` |
 | `canvas.background` | `image`, `fill` |
 | `at` | `area`, `col`, `marginX`, `marginY`, `offsetX`, `offsetY` |
-| `text` element | `kind`, `id`, `text`, `font`, `size`, `color`, `align`, `lineHeight`, `letterSpacing`, `opacity`, `blend`, `shadow`, `at`, `x`, `y`, `width`, `input`, `userMove` |
+| `text` element | `kind`, `id`, `text`, `font`, `size`, `color`, `align`, `lineHeight`, `letterSpacing`, `opacity`, `blend`, `shadow`, `background`, `at`, `x`, `y`, `width`, `input`, `userMove` |
 | `text` input block | `name`, `maxLength`, `uppercase`, `hidable`, `locked`, `richText`, `sampleValue`, `allowedFonts`, `fontChoice`, `allowedColors` |
+| `text` background block | `fill`, `padding`, `width`, `gap`, `height`, `userColor` |
+| `text` background padding | `top`, `right`, `bottom`, `left` |
+| `text` background userColor | `colors`, `free` |
 | `image` element | `kind`, `id`, `asset`, `at`, `x`, `y`, `width`, `height`, `input`, `mirror`, `opacity`, `blend`, `shadow`, `cornerRadius`, `border`, `adjust`, `userMove` |
 | `image` input block | `name`, `placeholder`, `allowMove`, `allowResize`, `allowRotate`, `hidable`, `allowedDirectories` |
 | `shape` element | `kind`, `id`, `shape`, `fill`, `stroke`, `strokeWidth`, `strokeStyle`, `cornerRadius`, `opacity`, `blend`, `shadow`, `name`, `locked`, `userColor`, `at`, `x`, `y`, `width`, `height`, `userMove` |
@@ -344,6 +347,23 @@ within the document. Slugs carry input identity across saves.
   The shadow takes the element's own `opacity` and `blend`; the group editor
   scales its px with each size. A filled placeholder keeps it for the user's
   picture.
+- **`text` `background`** ("Pozadí textu"): a coloured background behind
+  the text's lines that GROWS WITH THE TEXT — use it instead of a shape
+  under a text whenever the bar should fit the copy. `{"fill": "#285e58",
+  "padding": {"top": 8, "right": 16, "bottom": 8, "left": 16}, "width":
+  "line", "gap": 0}`. Only `fill` is required (a hex colour or a gradient
+  object, the shape `fill` grammar). `padding` is canvas px, one number for
+  every side or per side (default 0). `width`: `"line"` (default) gives each
+  line its own bar as wide as that line, `"longest"` makes every bar as wide
+  as the longest line (with `gap: 0` that is ONE block), `"box"` makes every
+  bar the element's `width`. `gap` is the space between two bars (canvas px,
+  default 0); it is not the line height (`lineHeight` stays the line's own
+  height). `height` fixes the height (the text is centred, overflow is
+  clipped). `userColor: {"colors": ["#ffd400"], "free": false}` lets the user
+  recolour it (the text's own colour stays). The element's `width` is the
+  background's OUTER width: the text wraps inside the padding. Lists and
+  checklists get one bar per item with the bullet inside it. The group
+  editor scales the px with each size.
 - **`image` `cornerRadius` / `border`** ("Zaoblení rohů" / "Tah"): rounded
   corners (canvas px) and an INSIDE border `{"color": "#ffffff", "width": 8}`
   (canvas px) along the image's visible frame — for a fillable placeholder

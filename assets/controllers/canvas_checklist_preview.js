@@ -93,11 +93,27 @@ export function applyChecklistPreview(textbox) {
 
     textbox._render = function (ctx) {
         const indent = resolveIndent(this);
+        const background = this.textBackground;
 
-        ctx.save();
-        ctx.translate(indent, 0);
-        originalRender(ctx);
-        ctx.restore();
+        if (background && typeof background === 'object' && window.WBoostFabricTextBackground) {
+            // „Pozadí textu“: the export indents an item through its LEFT
+            // PADDING (rich_text_blocks.js), so the lanes keep starting at
+            // the box edge with the marker inside them. Paint with the
+            // widened padding WITHOUT re-wrapping (render-only, like the
+            // translate below — the stored value is put straight back).
+            const padding = background.padding || {};
+            this.textBackground = { ...background, padding: { ...padding, left: (Number(padding.left) || 0) + indent } };
+            try {
+                originalRender(ctx);
+            } finally {
+                this.textBackground = background;
+            }
+        } else {
+            ctx.save();
+            ctx.translate(indent, 0);
+            originalRender(ctx);
+            ctx.restore();
+        }
 
         const size = Math.round((this.fontSize || 0) * 0.9);
         if (size <= 0) return;

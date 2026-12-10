@@ -72,7 +72,7 @@ exactly that.
 
 ## `get_context(skillVersion?)`
 
-`skillVersion`: the version your wboost skill states (`"0.18.1"`); omit it when
+`skillVersion`: the version your wboost skill states (`"0.19.0"`); omit it when
 you have no wboost skill. Changes nothing. Returns:
 
 ```jsonc
@@ -96,7 +96,7 @@ you have no wboost skill. Changes nothing. Returns:
     }]
   }],
   "skill": {                                        // the version check — see SKILL.md
-    "latestVersion": "0.18.1", "installedVersion",   // null when no skillVersion was sent
+    "latestVersion": "0.19.0", "installedVersion",   // null when no skillVersion was sent
     "status",                                       // "current" | "outdated" | "unknown"
     "message", "whatsNew",                          // null when current; tell the user once
     "updateClaudeCode", "updateClaudeAi"            // the update routes; null when current
@@ -221,7 +221,7 @@ of the canvas size a design must be authored at.
   "shapeInputs": [{        // shapes the designer lets you recolour ([] = none)
     "id",                  // ← the shapeColors map key
     "name",                // nullable layer name
-    "target",              // "fill" | "stroke" | "both" — what ONE colour repaints
+    "target",              // "fill" | "stroke" | "both" — what ONE colour repaints; "background" = a text's background (id "<textInputId>:bg")
     "defaultColor",        // the designed colour (= colorOptions[0])
     "colorOptions",        // the "#rrggbb" values accepted …
     "freeColor",           // … unless true: then any hex is accepted

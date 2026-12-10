@@ -268,7 +268,7 @@ Returns a **plain JSON array** (no pagination; null fields are kept on purpose):
           {
             "id": "5f1c…",                               // shape inputId UUID → the KEY you send in `shapeColors`
             "name": "Pruh",                              // nullable label (the designer's layer name)
-            "target": "fill",                            // what ONE colour repaints: "fill" | "stroke" | "both"
+            "target": "fill",                            // what ONE colour repaints: "fill" | "stroke" | "both" | "background" (a TEXT's background, id = "<textInputId>:bg")
             "defaultColor": "#112233",                   // the designed colour = colorOptions[0]
             "colorOptions": ["#112233", "#c8102e"],      // swatches to offer, lowercase #rrggbb
             "freeColor": false,                          // true = any hex accepted (offer a picker too)
@@ -604,7 +604,7 @@ For each entry in `variant.inputs`:
 | `hidable` | Render a checkbox/toggle "Hide this element". When on, send `{ "hide": true }` for that id (you may still include `value`). |
 | `frame` | Optional `{x,y,width,height}` in canvas px (top-left origin, axis-aligned; `null` when the textbox can't be located). Use it to draw a highlight border over the rendered preview and anchor an inline editing affordance at the right spot — same coordinate space as `imageInputs[].frame` and the variant's `width`/`height`. **For container members this is the DESIGNED position** — the render may shift the box down/up per the fill (see "Containers"). |
 | `containerId` | Nullable. When set, this input is a member of `variants[].containers[]` entry with that id and reflows at render time. |
-| `textStyle` | Nullable `{fontFamily, fontSize, lineHeight, charSpacing, textAlign}` — the Fabric text metrics of the box (wrap width = `frame.width`). Only needed if you want to re-measure wrapped text height client-side to mirror the reflow, or to anchor a name tag by `textAlign` (`left`\|`center`\|`right`\|`justify`). |
+| `textStyle` | Nullable `{fontFamily, fontSize, lineHeight, charSpacing, textAlign, background}` — the Fabric text metrics of the box (wrap width = `frame.width`, minus the background's horizontal padding). `background` (nullable) = „Pozadí textu“, a coloured background behind the lines: `{padding: {top, right, bottom, left}, gap, fixedHeight}`. The box (and `frame`) HOLDS the background, so with one every line measures `top + fontSize × 1.13 × lineHeight + bottom`, lines are `gap` apart, and a non-null `fixedHeight` is the exact height (overflow is clipped); `text_measure.js` applies all of it. Only needed if you want to re-measure wrapped text height client-side to mirror the reflow, or to anchor a name tag by `textAlign` (`left`\|`center`\|`right`\|`justify`). |
 | `richText` | When `true`, render a **simple WYSIWYG** instead of a plain field (see "Rich text (WYSIWYG) inputs") and send the value as `{ runs: [...] }`. A plain string is still accepted (renders unstyled). |
 | `fontOptions` | Nullable list of font faces (same shape as `richTextOptions.fonts[]`, designed font FIRST). Non-null → the user may switch this input's font: render a font select (plain inputs) or use it as the WYSIWYG's face menu (rich inputs) and send the pick as the value's `fontFamily` (see "Font choice"). `null` → no choice, render in the designed font only. A rich input may list exactly ONE face — then there is nothing to switch; hide the face menu and the B/I buttons. |
 | `colorOptions` | Rich inputs only (null for plain). `null` → any hex colour: offer `richTextOptions.colors` as swatches plus a free picker. An EMPTY list → the colour is locked: offer no colour UI at all. A list → only these `#rrggbb` swatches (no free picker). A run colour outside the list is a `400 color_not_allowed`. |
@@ -975,6 +975,13 @@ recolouring. Each `shapeInputs[]` entry is ONE colour field:
 - There is no client-side echo: a colour change needs a new `/preview`.
 - In a group, member dimensions share a shape's id, so one pick recolours the
   shape in every dimension (each validates against its own options).
+- **`target: "background"` = a text's background** („Pozadí textu“ — the
+  designer put a coloured background behind a text's lines and let the user
+  recolour it). Its `id` is `<textInputId>:bg` (the text's own input id plus
+  `:bg`), its `frame` is the text's frame, and the pick repaints ONLY the
+  background (a gradient keeps its stops, each in the new colour). Label it
+  "Barva pozadí"; don't draw a second box over an editable text's box —
+  offer it from the text's own tools or the side panel instead.
 
 ### Movable elements (`variant.movableElements`)
 

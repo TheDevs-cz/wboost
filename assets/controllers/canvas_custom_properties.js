@@ -68,6 +68,10 @@ export const CANVAS_CUSTOM_PROPERTIES = [
     'colorChoice', 'colorFree', 'userMove',
     // "Styl vrstvy" › image Zaoblení rohů + Tah (assets/editor/fabric_image_frame.js).
     'frameRadius', 'frameBorder',
+    // „Pozadí textu“ (textboxes): lanes behind the lines, padding, gap, fixed
+    // height, optional end-user recolouring (assets/editor/fabric_text_background.js,
+    // PHP mirror Value/TextBackground). null / absent = no background.
+    'textBackground',
 ];
 
 /**

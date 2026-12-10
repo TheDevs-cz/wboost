@@ -41,6 +41,7 @@ use WBoost\Web\Value\ImageAdjustments;
 use WBoost\Web\Value\ImageFrameStyle;
 use WBoost\Web\Value\RichText;
 use WBoost\Web\Value\ShapeColorTarget;
+use WBoost\Web\Value\TextBackground;
 
 /**
  * Fabric canvas + `inputs[]` + `imageInputs[]` → DSL. The inverse of
@@ -990,6 +991,7 @@ readonly final class DesignDecompiler
             max((float) TextElement::MIN_LETTER_SPACING, min((float) TextElement::MAX_LETTER_SPACING, self::number($object, 'charSpacing') ?? 0.0)),
             CanvasBlendMode::fromObject($object),
             CanvasShadow::fromObject($object),
+            TextBackground::fromObject($object),
         );
     }
 
@@ -1177,7 +1179,7 @@ readonly final class DesignDecompiler
     {
         $target = is_string($object['colorChoice'] ?? null) ? ShapeColorTarget::tryFrom($object['colorChoice']) : null;
 
-        if ($target === null) {
+        if ($target === null || !in_array($target, ShapeColorTarget::shapeCases(), true)) {
             return null;
         }
 

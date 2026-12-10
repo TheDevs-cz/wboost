@@ -117,6 +117,8 @@ readonly final class DesignCompiler
         'colorChoice', 'colorFree', 'userMove',
         // "Styl vrstvy" › image Zaoblení rohů + Tah (assets/editor/fabric_image_frame.js).
         'frameRadius', 'frameBorder',
+        // „Pozadí textu“ (assets/editor/fabric_text_background.js).
+        'textBackground',
     ];
 
     /**
@@ -133,7 +135,7 @@ readonly final class DesignCompiler
      */
     public const array TEXT_CUSTOM_PROPERTIES = [
         'inputId', 'name', 'maxLength', 'locked', 'uppercase', 'description', 'hidable', 'richText', 'sampleValue', 'allowedFonts', 'fontChoice', 'allowedColors',
-        'userMove',
+        'userMove', 'textBackground',
     ];
 
     /**
@@ -610,6 +612,13 @@ readonly final class DesignCompiler
             'fontChoice' => $element->input->fontChoice,
             'allowedColors' => $element->input->allowedColors,
         ];
+
+        // „Pozadí textu“ — emitted only when set (a design without one reads
+        // exactly as before). The box holds the background: `width` is its
+        // outer width, the text wraps inside the padding.
+        if ($element->background !== null) {
+            $object['textBackground'] = $element->background->toCanvas();
+        }
 
         return self::withUserMove(self::withShadow(self::withBlend(self::withOpacity($object, $element->opacity), $element->blend), $element->shadow), $element->userMove);
     }

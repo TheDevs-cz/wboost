@@ -145,6 +145,11 @@ export default class extends Controller {
         if (window.WBoostFabricBreakWord) {
             window.WBoostFabricBreakWord.enable(Textbox);
         }
+        // „Pozadí textu“: the padding / lanes are part of a text's box, so
+        // the overlay's re-measured frames must include them.
+        if (window.WBoostFabricTextBackground) {
+            window.WBoostFabricTextBackground.enable(Textbox);
+        }
         this._imageFrames = {};
         this._surfaces = this._collectSurfaces();
         this._connectRows();
@@ -2574,6 +2579,9 @@ export default class extends Controller {
                     lineHeight: def.style.lineHeight,
                     charSpacing: def.style.charSpacing,
                     splitByGrapheme: false,
+                    // „Pozadí textu“: padding / gap / fixed height are part
+                    // of the box the render reflows with.
+                    textBackground: def.style.textBackground || null,
                 });
                 surface.measureBoxes.set(inputId, box);
             }
@@ -2594,8 +2602,11 @@ export default class extends Controller {
             // (paragraphs at full width, items at the indented width).
             if (value.lines && value.runs && blocksModule && module && def.listStyle) {
                 const blocks = blocksModule.groupBlocks(value.runs, value.lines);
-                const measure = (fragmentRuns, width) => {
-                    box.set({ width });
+                // „Pozadí textu“: each element measures with its own
+                // background (items indent through their left padding).
+                const designedBackground = def.style.textBackground || null;
+                const measure = (fragmentRuns, width, elementBackground) => {
+                    box.set({ width, textBackground: elementBackground || designedBackground });
                     module.applyToTextbox(box, fragmentRuns, util.stylesFromArray);
                     return box.height;
                 };
@@ -2604,13 +2615,16 @@ export default class extends Controller {
                 // stack element is one (see rich_text_blocks.js).
                 const fontSizeMult = typeof box._fontSizeMult === "number" ? box._fontSizeMult : 1.13;
                 const lineLeading = Math.max(0, def.style.fontSize * fontSizeMult * (def.style.lineHeight - 1));
+                const background = designedBackground && window.WBoostFabricTextBackground
+                    ? window.WBoostFabricTextBackground.normalize(designedBackground)
+                    : null;
                 const layout = blocksModule.layoutStack(
                     blocks,
                     def.listStyle,
-                    { width: def.frame.width, lineLeading },
+                    { width: def.frame.width, lineLeading, background },
                     measure,
                 );
-                box.set({ width: def.frame.width });
+                box.set({ width: def.frame.width, textBackground: designedBackground });
                 return layout.height;
             }
 

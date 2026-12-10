@@ -37,6 +37,7 @@ use WBoost\Web\Value\ResolvedCanvasContainer;
 use WBoost\Web\Value\ResolvedListStyle;
 use WBoost\Web\Value\RichTextFontOption;
 use WBoost\Web\Value\ShapeColorInput;
+use WBoost\Web\Value\TextBackground;
 use WBoost\Web\Value\PlaceholderFrame;
 
 /**
@@ -318,6 +319,32 @@ final readonly class TemplatesProvider implements ProviderInterface
     }
 
     /**
+     * The measuring part of a text's „Pozadí textu“ (see
+     * {@see TemplateVariantInputTextStyleResponse::$background}).
+     *
+     * @param null|array<string, mixed> $textBackground
+     * @return null|array{padding: array{top: float, right: float, bottom: float, left: float}, gap: float, fixedHeight: null|float}
+     */
+    private static function backgroundGeometry(null|array $textBackground): null|array
+    {
+        $background = $textBackground !== null ? TextBackground::fromRaw($textBackground) : null;
+        if ($background === null) {
+            return null;
+        }
+
+        return [
+            'padding' => [
+                'top' => $background->paddingTop,
+                'right' => $background->paddingRight,
+                'bottom' => $background->paddingBottom,
+                'left' => $background->paddingLeft,
+            ],
+            'gap' => $background->gap,
+            'fixedHeight' => $background->fixedHeight,
+        ];
+    }
+
+    /**
      * @param array<string, mixed> $canvas
      * @return list<TemplateVariantShapeInputResponse>
      */
@@ -505,6 +532,7 @@ final readonly class TemplatesProvider implements ProviderInterface
                             lineHeight: $textStyle['lineHeight'],
                             charSpacing: $textStyle['charSpacing'],
                             textAlign: $textStyle['textAlign'],
+                            background: self::backgroundGeometry($textStyle['textBackground']),
                         )
                         : null,
                     layerIndex: $layerIndexes[$input->inputId] ?? null,

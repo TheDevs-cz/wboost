@@ -6,6 +6,8 @@ namespace WBoost\Web\Mcp\Design\Dsl;
 
 use WBoost\Web\Value\CanvasBlendMode;
 use WBoost\Web\Value\CanvasShadow;
+use WBoost\Web\Value\CanvasShapeGradient;
+use WBoost\Web\Value\TextBackground;
 use WBoost\Web\Value\ElementMoveAllowance;
 
 /**
@@ -73,6 +75,12 @@ readonly final class TextElement implements DesignElement
         public CanvasBlendMode $blend = CanvasBlendMode::Normal,
         /** "Styl vrstvy" › Vržený stín / Vnější záře (Fabric `shadow`), or none. */
         public null|CanvasShadow $shadow = null,
+        /**
+         * „Pozadí textu“ (canvas `textBackground`): bars behind the lines that
+         * grow with the text, or none. The element's width is the
+         * background's outer width — the text wraps inside the padding.
+         */
+        public null|TextBackground $background = null,
     ) {
     }
 
@@ -120,6 +128,44 @@ readonly final class TextElement implements DesignElement
 
         if ($this->shadow !== null) {
             $data['shadow'] = $this->shadow->toDsl();
+        }
+
+        if ($this->background !== null) {
+            $data['background'] = self::backgroundToDsl($this->background);
+        }
+
+        return $data;
+    }
+
+    /**
+     * The DSL form of a background — the inverse of the parser's
+     * `readTextBackground` (padding collapses to one number when even).
+     *
+     * @return array<string, mixed>
+     */
+    public static function backgroundToDsl(TextBackground $background): array
+    {
+        $gradient = is_array($background->fill) ? CanvasShapeGradient::fromFabric($background->fill) : null;
+        $sides = [
+            'top' => $background->paddingTop,
+            'right' => $background->paddingRight,
+            'bottom' => $background->paddingBottom,
+            'left' => $background->paddingLeft,
+        ];
+
+        $data = [
+            'fill' => $gradient !== null ? $gradient->toArray() : $background->fill,
+            'padding' => count(array_unique($sides)) === 1 ? $background->paddingTop : $sides,
+            'width' => $background->widthMode,
+            'gap' => $background->gap,
+        ];
+
+        if ($background->fixedHeight !== null) {
+            $data['height'] = $background->fixedHeight;
+        }
+
+        if ($background->userColor) {
+            $data['userColor'] = ['colors' => $background->userColors, 'free' => $background->userColorFree];
         }
 
         return $data;

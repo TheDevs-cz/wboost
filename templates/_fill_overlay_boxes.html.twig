@@ -51,6 +51,17 @@
         {% set sheet_of = sheet_of|merge({(fieldId): sheet.id}) %}
     {% endfor %}
 {% endfor %}
+{# „Pozadí textu“ the user may recolour (a shape row with ownerInputId): its
+   palette tool sits in the owner text's own tool cluster — a second box on
+   the same frame would cover the text's. A locked or sheet-member owner has
+   no cluster, so its background keeps a box of its own below. #}
+{% set bg_of = {} %}
+{% set bg_hosted = [] %}
+{% for sph in shape_placeholders|default([]) %}
+    {% if sph.ownerInputId|default(null) %}
+        {% set bg_of = bg_of|merge({(sph.ownerInputId): sph}) %}
+    {% endif %}
+{% endfor %}
 {% for ph in text_placeholders %}
     {% set frame = text_frames[ph.inputId] ?? null %}
     {% set sheet_id = sheet_of[ph.inputId] ?? null %}
@@ -73,6 +84,15 @@
                     data-action="variant-fill-overlay#openPopover"
                     data-variant-fill-overlay-inputid-param="{{ ph.inputId }}"
                 >{{ icon('edit', 's14') }}</button>
+                {% set bg = bg_of[ph.inputId] ?? null %}
+                {% if bg %}
+                    {% set bg_hosted = bg_hosted|merge([bg.inputId]) %}
+                    <button type="button" class="fill-box__tool fill-box__tool--edit"
+                        title="Barva pozadí" aria-label="Barva pozadí{% if ph.name %}: {{ ph.name }}{% endif %}"
+                        data-action="variant-fill-overlay#openPopover"
+                        data-variant-fill-overlay-inputid-param="{{ bg.inputId }}"
+                    >{{ icon('palette', 's14') }}</button>
+                {% endif %}
                 {% if movable[ph.inputId] is defined %}
                     {% set move_hosted = move_hosted|merge([ph.inputId]) %}
                     {{ include('_fill_move_tool.html.twig', { m: movable[ph.inputId], move_variant: move_variant }) }}
@@ -145,7 +165,7 @@
 {% for ph in shape_placeholders|default([]) %}
     {% set frame = shape_frames[ph.inputId] ?? null %}
     {% set sheet_id = sheet_of[ph.inputId] ?? null %}
-    {% if frame %}
+    {% if frame and ph.inputId not in bg_hosted %}
         <div
             class="fill-box fill-box--shape{{ sheet_id ? ' fill-box--sheet-member' }}"
             data-variant-fill-overlay-target="box"
@@ -154,9 +174,10 @@
             data-frame-y="{{ frame.y }}"
             data-frame-width="{{ frame.width }}"
             data-frame-height="{{ frame.height }}"
-            {% if sheet_id %}{{ include('_fill_sheet_member_attrs.html.twig', { sheet_id: sheet_id, input_id: ph.inputId, label: ph.name ?: 'Barva tvaru' }) }}{% endif %}
+            {% set shape_label = ph.name ?: (ph.ownerInputId|default(null) ? 'Barva pozadí' : 'Barva tvaru') %}
+            {% if sheet_id %}{{ include('_fill_sheet_member_attrs.html.twig', { sheet_id: sheet_id, input_id: ph.inputId, label: shape_label }) }}{% endif %}
         >
-            <span class="fill-box__name">{{ ph.name ?: 'Barva tvaru' }}</span>
+            <span class="fill-box__name">{{ shape_label }}</span>
             {% if not sheet_id %}
             <div class="fill-box__tools">
                 <button type="button" class="fill-box__tool fill-box__tool--edit"

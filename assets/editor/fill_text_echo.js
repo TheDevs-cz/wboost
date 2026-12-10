@@ -131,6 +131,9 @@
         if (window.WBoostFabricBreakWord) {
             window.WBoostFabricBreakWord.enable(fabric.Textbox);
         }
+        if (window.WBoostFabricTextBackground) {
+            window.WBoostFabricTextBackground.enable(fabric.Textbox);
+        }
 
         const canvas = new fabric.StaticCanvas(options.canvasEl, {
             width: options.width,

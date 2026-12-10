@@ -14,6 +14,10 @@
 {# Image Zaoblení rohů + Tah ("Styl vrstvy") — enabled by
    canvas_layer_style_controller.js on the ESM FabricImage. #}
 <script src="{{ asset('editor/fabric_image_frame.js') }}"></script>
+{# „Pozadí textu“ — lanes behind a Textbox's lines, laid out INSIDE its box
+   (padding, gap, fixed height). Same patch the fill pages load and the
+   render template inlines; enabled by canvas_editor_controller.js. #}
+<script src="{{ asset('editor/fabric_text_background.js') }}"></script>
 <script src="{{ asset('editor/container_layout.js') }}"></script>
 {# "Uživatel může posunout": canonical userMove shape, per-direction bounds
    (the editor's range band) — shared with the PHP twin ElementMoveAllowance. #}

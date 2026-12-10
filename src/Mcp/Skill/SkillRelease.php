@@ -35,10 +35,10 @@ use WBoost\Web\Mcp\Response\SkillVersionResponse;
  */
 final class SkillRelease
 {
-    public const string VERSION = '0.18.1';
+    public const string VERSION = '0.19.0';
 
     /** One or two lines: what the CURRENT version adds over the previous one. */
-    public const string WHATS_NEW = 'Permissions: creating and designing templates (`create_template`, `set_design`, `preview_design`) needs the designer role and owning the project, or an admin account — a client account only fills and exports; `create_template` refuses with `designer_only`.';
+    public const string WHATS_NEW = 'Design DSL: a text `background` („Pozadí textu“) — bars behind the lines that grow with the text: per-line, longest-line or full-width, padding, gap, fixed height, optional user recolouring (a colour field `<textInputId>:bg`).';
 
     /** A stable download of the latest released skill folder, built by `.github/workflows/plugin-release.yml`. */
     public const string ZIP_URL = 'https://github.com/TheDevs-cz/wboost/releases/latest/download/wboost-skill.zip';

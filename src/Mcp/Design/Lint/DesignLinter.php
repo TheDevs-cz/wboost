@@ -357,7 +357,10 @@ readonly final class DesignLinter
                 $context->projectId,
                 $element->font,
                 $element->size,
-                $rects[$element->id]->width,
+                // „Pozadí textu“: the text wraps inside the padding.
+                $element->background !== null
+                    ? max(1.0, $rects[$element->id]->width - $element->background->paddingLeft - $element->background->paddingRight)
+                    : $rects[$element->id]->width,
                 self::renderedText($element),
                 $element->letterSpacing,
             );
@@ -423,6 +426,20 @@ readonly final class DesignLinter
     private static function conservativeTextHeight(TextElement $element, null|int $lines): float
     {
         $safeLines = $lines === null ? 1 : max(1, $lines - 1);
+        $background = $element->background;
+
+        if ($background !== null) {
+            // The box holds the background (fabric_text_background.js): a
+            // fixed height is exact, otherwise every line is a lane — top +
+            // glyph box × lineHeight + bottom — lanes `gap` apart.
+            if ($background->fixedHeight !== null) {
+                return $background->fixedHeight;
+            }
+
+            $lane = $background->paddingTop + $element->size * TextMeasurer::FONT_SIZE_MULT * $element->lineHeight + $background->paddingBottom;
+
+            return $lane * $safeLines + $background->gap * ($safeLines - 1);
+        }
 
         return TextMeasurer::heightOfLines($safeLines, $element->size, $element->lineHeight);
     }

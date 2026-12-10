@@ -27,7 +27,7 @@ readonly final class FillShapePlaceholders
      *
      * @param list<TemplateVariant> $variants
      * @param array<array-key, mixed> $shapeColorValues inputId → the pick ("" = designed)
-     * @return list<array{inputId: string, name: null|string, target: string, options: list<string>, freeColor: bool, defaultColor: string, value: string, current: string}>
+     * @return list<array{inputId: string, name: null|string, target: string, ownerInputId: null|string, options: list<string>, freeColor: bool, defaultColor: string, value: string, current: string}>
      */
     public function placeholders(array $variants, array $shapeColorValues): array
     {
@@ -46,6 +46,9 @@ readonly final class FillShapePlaceholders
                     'inputId' => $input->inputId,
                     'name' => $input->name,
                     'target' => $input->target->value,
+                    // „Pozadí textu“: the text whose background this is —
+                    // its palette tool sits in that text's own box.
+                    'ownerInputId' => $input->ownerInputId,
                     'options' => $input->colorOptions(),
                     'freeColor' => $input->freeColor,
                     'defaultColor' => $input->defaultColor,

@@ -13,6 +13,7 @@
        headless Chromium needs no outbound network (the render-template rule). #}
     <script>{{ fabric_inline_script|raw }}</script>
     <script>{{ break_word_inline_script|raw }}</script>
+    <script>{{ text_background_inline_script|default('')|raw }}</script>
     <script>{{ container_layout_inline_script|raw }}</script>
     <script>{{ rich_text_runs_inline_script|raw }}</script>
     <script>{{ rich_text_blocks_inline_script|raw }}</script>

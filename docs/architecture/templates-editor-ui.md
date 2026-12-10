@@ -198,6 +198,109 @@ orchestrator dispatches on Fabric's selection lifecycle:
 - **MCP**: `adjust: {brightness, contrast, saturation, hue, grayscale, blur}`
   on `image` and on a PICTURE `background` (refused on a colour fill).
 
+**Pozadí textu — a background behind a text's lines (2026-12-10)**
+
+A shape that grows with its text: per-line bars ("lanes") or one shape
+behind a Textbox, the „Pozadí textu“ section of the text popover
+(`editor/_text_background_section.html.twig`, `canvas_text_background_controller.js`).
+
+- **Carrier = ONE custom prop `textBackground`** (∈ `CANVAS_CUSTOM_PROPERTIES`;
+  null / absent = off): `{fill, padding: {top, right, bottom, left},
+  widthMode: 'line' | 'longest' | 'box', gap, fixedHeight: null | px,
+  userColor?: {colors, free}}`. `fill` = `#rrggbb` or plain Fabric gradient
+  JSON in percentage units (built with `buildGradient(...).toObject()`; the
+  patch paints it over the bounding box of ALL lanes). PHP mirror
+  `Value/TextBackground` (`fromObject` ≡ the JS `normalize`).
+- **Model (Jan's calls, 2026-12-10)**: lane i = padding.top + line i's glyph
+  height × lineHeight + padding.bottom — „Řádkování“ keeps its meaning (the
+  line's own height, glyphs centred in it CSS-style) and the GAP is a
+  separate setting, the space BETWEEN two backgrounds. Widths: `line` = each
+  lane as wide as its line (+ padding), `longest` = all as wide as the
+  longest line, `box` = all span the element width (= „pevná šířka“, the
+  native Textbox width). „Jeden celek“ is not a mode: `longest` + gap 0.
+  `fixedHeight` is STRICT: the box is exactly that tall, the lane stack is
+  centred, the outer lanes stretch to the box edges and everything outside
+  is clipped. An all-empty text draws no background; in `line` mode an empty
+  line has no lane.
+- **The background lives INSIDE the box** — the load-bearing decision. The
+  Textbox's width / height ARE the background's outer extent; the text wraps
+  at width − padding.left − padding.right and is laid out inside the
+  padding. So every box consumer (container flow `displayedHeight`, snapping,
+  handles, userMove bands, fill overlay frames, slices, echo z-guard, MCP
+  bounds) sees the background without knowing about it. The editor keeps the
+  GLYPHS in place when the background is switched on or a padding changes:
+  the box moves + widens by the padding delta (`_write({keepText})`).
+- **The patch `assets/editor/fabric_text_background.js`** (classic script,
+  `WBoostFabricTextBackground.enable(Textbox)`, Fabric 7.3.1 internals
+  verified against the source): `_splitTextIntoLines` runs with `this.width`
+  narrowed to the inner width (so `fabric_break_word.js` breaks at the same
+  limit; `dynamicMinWidth` gets the padding back), `getHeightOfLine` = lane +
+  gap, `calcTextHeight` = the lane stack or the fixed height,
+  `_getTopOffset` / `_getLeftOffset` step inside the padding,
+  `_getLineLeftOffset` / `enlargeSpaces` align and justify inside the inner
+  width; the two consumers that recover the glyph height as
+  `getHeightOfLine / lineHeight` (`_renderTextDecoration`, the caret's
+  `getCursorRenderingData`) are corrected; `_renderSelection` is clipped to
+  the box; `_render` paints the lanes, then Fabric's text. `textBackground`
+  is appended to `Textbox.textLayoutProperties` (a `set` re-measures) and
+  `cacheProperties`. The value is treated as IMMUTABLE (memoized per
+  reference) — always assign a fresh object. Caret, click-to-caret and
+  alignment were verified in headless Chrome against the real bundle.
+- **Loaded on EVERY surface**: the editor (`_editor_scripts`, enabled in
+  `canvas_editor_controller` before the first load), the three fill pages
+  (the overlay's measure boxes get `def.style.textBackground` from
+  `TextInputObjectBinder::textStylesByInputId`; `fill_text_echo.js` enables
+  it on its Textbox — the opacity-0 base render hides the lanes with the
+  glyphs, the echo paints both), the render template (inlined; part of the
+  renderer's asset fingerprint) and the echo golden harness.
+- **Group sync**: `textBackground` ∈ `PROJECTED_META_KEYS` — padding / gap /
+  fixed height scale by the WIDTH ratio (the fontSize ratio), via
+  `WBoostFabricTextBackground.scale` ≡ `TextBackground::scaledRaw` in
+  `CanvasDesignProjector`.
+- **Print PDF**: a text with a background never goes to the K100 overprint
+  pass (`BlackInkObjects`) — the pass prints an object whole and would print
+  the bar in black ink.
+- **Lists / checklists** (a block stack of Textboxes, `rich_text_blocks.js`
+  `layoutStack`, `geom.background`): every stack element carries its own
+  background, so the lanes run through the list. An item's lanes start at
+  the box's left edge with the bullet INSIDE them (at padding.left); the
+  item text is indented by widening its LEFT PADDING (padding.left +
+  indent), not by moving the textbox. The leading compensation gives way to
+  the background's gap between elements (a lane already holds its line's
+  full box). `longest` is stack-wide: the render template takes the max of
+  `wboostTextBackgroundLongestLane()` over the stack's Textboxes and hands it
+  back as the instance-only `wboostTextBgLongestLane`. Fixed height does not
+  apply to stack elements (the stack is not clipped). Mirrored in the fill
+  overlay's `_measureHeight` and the editor's checklist preview (which paints
+  with the widened padding instead of its usual translate).
+- **End-user recolouring** („Uživatel může změnit barvu pozadí“ →
+  `textBackground.userColor: {colors, free}`) rides the recolourable-SHAPE
+  pipeline: `ShapeColorInput::fromObject` also reads a textbox and offers its
+  background as target `ShapeColorTarget::Background` under the id
+  `<textInputId>:bg` (`ownerInputId` = the text), so the resolver, API
+  `shapeInputs[]` / `shapeColors`, fill pages, documents, versions and MCP all
+  work unchanged; `paint()` recolours only the background
+  (`TextBackground::recolouredRaw` — a gradient keeps its stops' offsets and
+  opacity). `Background` is never a shape's `colorChoice`
+  (`ShapeColorTarget::shapeCases()` for the editor / DSL). On the fill pages
+  the palette tool sits in the owner text's own box (`_fill_overlay_boxes`:
+  `bg_of` / `bg_hosted`); a locked or sheet-member owner keeps a separate
+  shape box. Such a text is never ECHOED (`EchoCapableTextInputs`): the echo
+  would repaint the designed colour, not the pick.
+- **API**: `inputs[].textStyle.background = {padding, gap, fixedHeight}` so
+  consumers re-measure heights correctly (`text_measure.js`, mfkfm
+  `text-layout.ts`): wrap at frame.width − left − right, each line top +
+  fontSize × 1.13 × lineHeight + bottom, lines `gap` apart, or exactly the
+  fixed height.
+- **MCP DSL**: `text.background: {fill, padding (number | per side), width:
+  line|longest|box, gap, height, userColor: {colors, free}}` → the same
+  `textBackground` (`DslParser::readTextBackground`, `TextElement::background`,
+  decompiler reads it back without a loss); the linter wraps inside the
+  padding and measures lanes (`DesignLinter::conservativeTextHeight`).
+- Golden: `tests/Golden/TextBackgroundRenderTest.php` (lanes + gap, one
+  shape, strict fixed height, gradient, a list with bullets inside the
+  lanes).
+
 **User-movable elements — "Uživatel může posunout" (2026-11-09, M1 of the axis-move plan)**
 
 The ADMIN half of letting the end user move a text (locked ones too), a shape, a

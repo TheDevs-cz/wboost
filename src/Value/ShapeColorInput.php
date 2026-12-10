@@ -27,6 +27,13 @@ namespace WBoost\Web\Value;
  * colour is its most opaque stop. A border with no width paints nothing, so
  * `both` degrades to whichever part is paintable and a shape with neither is
  * simply not offered.
+ *
+ * A TEXT's „Pozadí textu“ the designer opened up for recolouring
+ * (`textBackground.userColor`, {@see TextBackground}) is offered here too, as
+ * target {@see ShapeColorTarget::Background} under the id
+ * `<textInputId>:bg` ({@see backgroundInputId()}) — one pipeline for every
+ * "the user picks a colour of a designed element" (resolver, API, fill pages,
+ * MCP, documents), the text's own input untouched.
  */
 final readonly class ShapeColorInput
 {
@@ -43,7 +50,16 @@ final readonly class ShapeColorInput
         public bool $freeColor,
         /** The designed colour of the painted part (fill first) — always allowed. */
         public string $defaultColor,
+        /** The text whose background this is (target Background), else null. */
+        public null|string $ownerInputId = null,
     ) {
+    }
+
+    public const string BACKGROUND_SUFFIX = ':bg';
+
+    public static function backgroundInputId(string $textInputId): string
+    {
+        return $textInputId . self::BACKGROUND_SUFFIX;
     }
 
     /**
@@ -117,6 +133,10 @@ final readonly class ShapeColorInput
     public static function fromObject(array $object): null|self
     {
         $type = $object['type'] ?? null;
+        if (is_string($type) && strtolower($type) === 'textbox') {
+            return self::fromTextbox($object);
+        }
+
         if (!CanvasShape::isShapeType(is_string($type) ? $type : null)) {
             return null;
         }
@@ -165,6 +185,41 @@ final readonly class ShapeColorInput
     }
 
     /**
+     * A text's recolourable background (see the class doc), or null.
+     *
+     * @param array<array-key, mixed> $object
+     */
+    private static function fromTextbox(array $object): null|self
+    {
+        if (($object['visible'] ?? true) === false) {
+            return null;
+        }
+
+        $inputId = $object['inputId'] ?? null;
+        $background = TextBackground::fromObject($object);
+        if (!is_string($inputId) || $inputId === '' || $background === null || !$background->userColor) {
+            return null;
+        }
+
+        $default = $background->dominantColor();
+        if ($default === null) {
+            return null;
+        }
+
+        $name = $object['name'] ?? null;
+
+        return new self(
+            inputId: self::backgroundInputId($inputId),
+            name: is_string($name) && trim($name) !== '' ? trim($name) . ' – pozadí' : null,
+            target: ShapeColorTarget::Background,
+            allowedColors: $background->userColors,
+            freeColor: $background->userColorFree,
+            defaultColor: $default,
+            ownerInputId: $inputId,
+        );
+    }
+
+    /**
      * Repaint a canvas object in a picked colour — the parts the shape's
      * EFFECTIVE target names, nothing else. The caller has already validated
      * the colour against {@see allows()}.
@@ -174,6 +229,13 @@ final readonly class ShapeColorInput
      */
     public function paint(array $object, string $color): array
     {
+        if ($this->target === ShapeColorTarget::Background) {
+            if (is_array($object['textBackground'] ?? null)) {
+                $object['textBackground'] = TextBackground::recolouredRaw($object['textBackground'], $color);
+            }
+
+            return $object;
+        }
         if ($this->target->paintsFill()) {
             $fill = $object['fill'] ?? null;
             $gradient = CanvasShapeGradient::fromFabric($fill);

@@ -9,6 +9,7 @@ use WBoost\Web\Value\CanvasShadow;
 use WBoost\Web\Value\CanvasShape;
 use WBoost\Web\Value\ResolvedInputOverrides;
 use WBoost\Web\Value\RichText;
+use WBoost\Web\Value\TextBackground;
 
 /**
  * Which canvas objects print in BLACK INK ONLY (K100) instead of going
@@ -96,6 +97,14 @@ final class BlackInkObjects
             // it — only pass 1's browser composite knows either, so such an
             // object is flattened there like any other colour.
             if (CanvasBlendMode::blends($object) || CanvasShadow::fromObject($object) !== null) {
+                continue;
+            }
+
+            // „Pozadí textu“ paints a coloured field with the glyphs — the
+            // passes print an object whole, so a K-only text would print its
+            // background in black ink. Such a text goes through the ICC
+            // conversion like any other colour.
+            if (TextBackground::fromObject($object) !== null) {
                 continue;
             }
 

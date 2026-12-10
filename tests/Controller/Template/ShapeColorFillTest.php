@@ -103,6 +103,61 @@ final class ShapeColorFillTest extends WebTestCase
         self::assertNotSame($before, $component->fillStateHash());
     }
 
+    /**
+     * „Pozadí textu“ the user may recolour: a colour mirror `<textId>:bg`,
+     * its palette tool INSIDE the (unlocked) text's own box — no second box
+     * on the same frame — and the popover labelled „Barva pozadí“.
+     */
+    public function testATextBackgroundGetsItsPaletteToolInTheTextsBox(): void
+    {
+        $client = self::createClient();
+        TestingLogin::logInAsUser($client, TestDataFixture::USER_1_EMAIL);
+
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $variant = $this->variant(TestDataFixture::CUSTOM_TEMPLATE_VARIANT_1_ID);
+        $textId = null;
+        foreach ($variant->inputs as $input) {
+            if (!$input->locked) {
+                $textId = $input->inputId;
+                break;
+            }
+        }
+        self::assertNotNull($textId);
+
+        $canvas = json_decode($variant->canvas, true);
+        self::assertIsArray($canvas);
+        self::assertIsArray($canvas['objects']);
+        $textboxes = 0;
+        foreach ($canvas['objects'] as $index => $object) {
+            if (!is_array($object) || !is_string($object['type'] ?? null) || strtolower($object['type']) !== 'textbox' || ($object['visible'] ?? true) === false) {
+                continue;
+            }
+            // Positional binding: the i-th visible textbox is inputs[i].
+            if ($variant->inputs[$textboxes]->inputId === $textId) {
+                $object['inputId'] = $textId;
+                $object['textBackground'] = ['fill' => '#285e58', 'userColor' => ['colors' => ['#ffd400'], 'free' => false]];
+                $canvas['objects'][$index] = $object;
+                break;
+            }
+            $textboxes++;
+        }
+        $variant->editCanvas((string) json_encode($canvas), $variant->inputs, $variant->previewImagePath, $variant->imageInputs);
+        $entityManager->flush();
+
+        $html = (string) $this->createLiveComponent(
+            name: 'Template:VariantFiller',
+            data: ['variant' => $this->variant(TestDataFixture::CUSTOM_TEMPLATE_VARIANT_1_ID)],
+            client: $client,
+        )->render();
+
+        $bgId = $textId . ':bg';
+        self::assertStringContainsString(sprintf('data-shape-color-mirror="%s"', $bgId), $html);
+        self::assertStringContainsString(sprintf('data-variant-fill-overlay-inputid-param="%s"', $bgId), $html);
+        self::assertStringContainsString('title="Barva pozadí"', $html);
+        self::assertStringNotContainsString('fill-box fill-box--shape', $html, 'no second box over the text');
+        self::assertStringContainsString('data-color="#ffd400"', $html);
+    }
+
     public function testGroupPreviewRepaintsTheSharedShapeInEveryDimension(): void
     {
         $client = self::createClient();

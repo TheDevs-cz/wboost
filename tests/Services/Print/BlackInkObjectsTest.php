@@ -74,6 +74,9 @@ final class BlackInkObjectsTest extends TestCase
             ['type' => 'Rect', 'width' => 1000, 'height' => 1000, 'fill' => '#000000', 'globalCompositeOperation' => 'soft-light'],
             ['type' => 'Textbox', 'fill' => '#000000', 'text' => 'Normal', 'globalCompositeOperation' => 'source-over'],
             ['type' => 'Textbox', 'fill' => '#000000', 'text' => 'Shadow', 'shadow' => ['color' => 'rgba(0,0,0,0.5)', 'blur' => 8, 'offsetX' => 3, 'offsetY' => 3]],
+            // „Pozadí textu“ paints a coloured field with the glyphs — a K-only
+            // pass would print the background black.
+            ['type' => 'Textbox', 'fill' => '#000000', 'text' => 'On a bar', 'textBackground' => ['fill' => '#ffd400']],
         ]];
 
         self::assertSame(

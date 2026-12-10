@@ -220,7 +220,7 @@ final readonly class FillTextPlaceholders
      * @return array{
      *     inputs: array<string, array{
      *         frame: null|array{x: float, y: float, width: float, height: float},
-     *         style: null|array{fontFamily: string, fontSize: float, lineHeight: float, charSpacing: float, textAlign: string},
+     *         style: null|array{fontFamily: string, fontSize: float, lineHeight: float, charSpacing: float, textAlign: string, textBackground: null|array<string, mixed>},
      *         locked: bool,
      *         uppercase: bool,
      *         maxLength: null|int,

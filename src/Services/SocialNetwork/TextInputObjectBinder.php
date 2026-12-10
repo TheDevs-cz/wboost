@@ -6,6 +6,7 @@ namespace WBoost\Web\Services\SocialNetwork;
 
 use WBoost\Web\Value\EditorTextInput;
 use WBoost\Web\Value\PlaceholderFrame;
+use WBoost\Web\Value\TextBackground;
 
 /**
  * Single source of truth for the textbox ↔ input binding on a canvas document.
@@ -129,14 +130,15 @@ readonly final class TextInputObjectBinder
     /**
      * Text-style metrics of every text placeholder, keyed by inputId — what a
      * Fabric runtime needs to re-measure the wrapped height of a filled text
-     * (container reflow): font family/size, line height, char spacing. Values
+     * (container reflow): font family/size, line height, char spacing, the
+     * text background (its padding / gap / fixed height shape the box). Values
      * are normalized (legacy v5 rows carry numerics as strings); defaults
      * mirror Fabric's own Textbox defaults. Consumed by the fill overlay and
      * the API listing so client-side reflow uses the same numbers everywhere.
      *
      * @param array<array-key, mixed> $canvas decoded canvas JSON
      * @param array<EditorTextInput> $inputs
-     * @return array<string, array{fontFamily: string, fontSize: float, lineHeight: float, charSpacing: float, textAlign: string}>
+     * @return array<string, array{fontFamily: string, fontSize: float, lineHeight: float, charSpacing: float, textAlign: string, textBackground: null|array<string, mixed>}>
      */
     public function textStylesByInputId(array $canvas, array $inputs): array
     {
@@ -163,6 +165,10 @@ readonly final class TextInputObjectBinder
                 'textAlign' => in_array($object['textAlign'] ?? null, ['left', 'center', 'right', 'justify'], true)
                     ? $object['textAlign']
                     : 'left',
+                // „Pozadí textu“: the padding / lanes are part of the box, so a
+                // client re-measuring the text needs them (canonical shape of
+                // fabric_text_background.js, null = none).
+                'textBackground' => TextBackground::fromObject($object)?->toCanvas(),
             ];
         }
 

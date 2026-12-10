@@ -103,6 +103,11 @@ export default class extends Controller {
         if (window.WBoostFabricBreakWord) {
             window.WBoostFabricBreakWord.enable(Textbox);
         }
+        // „Pozadí textu“ (fabric_text_background.js) — same patch as the fill
+        // pages and the render template, BEFORE the first canvas load.
+        if (window.WBoostFabricTextBackground) {
+            window.WBoostFabricTextBackground.enable(Textbox);
+        }
 
         // Entering text editing focuses Fabric's hidden textarea, which it
         // positions in UNSCALED canvas coordinates on the body — on a print

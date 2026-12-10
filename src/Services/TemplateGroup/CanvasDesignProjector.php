@@ -9,6 +9,7 @@ use WBoost\Web\Value\BackgroundMode;
 use WBoost\Web\Value\CanvasShadow;
 use WBoost\Web\Value\CanvasShape;
 use WBoost\Web\Value\ElementMoveAllowance;
+use WBoost\Web\Value\TextBackground;
 
 /**
  * Projects a designer canvas document into a different dimension — the PHP
@@ -276,6 +277,12 @@ readonly final class CanvasDesignProjector
             // width/fontSize (mirrors projectGeometry's isTextbox branch).
             $this->scaleKey($object, 'width', $rx);
             $this->scaleKey($object, 'fontSize', $rx);
+            // „Pozadí textu“: padding / gap / fixed height are canvas px and
+            // ride the fontSize ratio (fabric_text_background.js; mirrors
+            // scaleTextBackground in group_sync.js).
+            if (is_array($object['textBackground'] ?? null)) {
+                $object['textBackground'] = TextBackground::scaledRaw($object['textBackground'], $rx);
+            }
         } else {
             $this->scaleKey($object, 'scaleX', $rx);
             $this->scaleKey($object, 'scaleY', $rx);

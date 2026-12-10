@@ -166,6 +166,42 @@ final class ShapeColorInputTest extends TestCase
     }
 
     /**
+     * „Pozadí textu“ opened up for recolouring rides the same pipeline under
+     * `<textInputId>:bg`, painting only the background — never the glyphs.
+     */
+    public function testATextsRecolourableBackgroundIsOfferedUnderItsOwnId(): void
+    {
+        $text = [
+            'type' => 'Textbox',
+            'inputId' => self::ID,
+            'fill' => '#ffffff',
+            'text' => 'Nadpis',
+            'textBackground' => ['fill' => self::fade(), 'gap' => 4, 'userColor' => ['colors' => ['#00FF00'], 'free' => false]],
+        ];
+
+        $input = ShapeColorInput::fromObject($text);
+
+        self::assertNotNull($input);
+        self::assertSame(self::ID . ':bg', $input->inputId);
+        self::assertSame(ShapeColorTarget::Background, $input->target);
+        self::assertSame(self::ID, $input->ownerInputId);
+        self::assertSame('#005e56', $input->defaultColor, 'the gradient\'s most opaque stop');
+        self::assertSame(['#005e56', '#00ff00'], $input->colorOptions());
+        self::assertFalse($input->allows('#123456'));
+
+        $painted = $input->paint($text, '#00ff00');
+        self::assertSame('#ffffff', $painted['fill'], 'the glyphs keep their colour');
+        self::assertIsArray($painted['textBackground']);
+        self::assertSame(4, $painted['textBackground']['gap']);
+        self::assertIsArray($painted['textBackground']['fill']);
+        self::assertSame('linear', $painted['textBackground']['fill']['type']);
+
+        unset($text['textBackground']['userColor']);
+        self::assertNull(ShapeColorInput::fromObject($text), 'not opened up = not offered');
+        self::assertNull(ShapeColorInput::fromObject(self::shape(['colorChoice' => 'background'])), 'a shape cannot declare the text target');
+    }
+
+    /**
      * @param array<string, mixed> $overrides
      * @return array<string, mixed>
      */

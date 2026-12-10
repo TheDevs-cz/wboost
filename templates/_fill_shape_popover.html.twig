@@ -21,7 +21,7 @@
         <div class="fill-popover__head">
             <span class="i i-grip s14 fill-popover__drag fill-popover__chrome" data-popover-drag-handle role="button" aria-label="Přesunout okno" title="Přesunout okno"></span>
             {% if arrangeable|default(false) %}{{ include('_fill_field_reorder_handle.html.twig') }}{% endif %}
-            <span id="fill-shape-label-{{ ph.inputId }}" class="fill-popover__name">{{ ph.name ?: 'Barva tvaru' }}</span>
+            <span id="fill-shape-label-{{ ph.inputId }}" class="fill-popover__name">{{ ph.name ?: (ph.ownerInputId|default(null) ? 'Barva pozadí' : 'Barva tvaru') }}</span>
             <button type="button" class="btn btn-success xs fill-popover__ok fill-popover__chrome" data-action="variant-fill-overlay#close">{{ icon('check', 's14') }}Uložit</button>
             <button type="button" class="btn btn-ghost icon xs fill-popover__x fill-popover__chrome" aria-label="Zavřít" data-action="variant-fill-overlay#close">{{ icon('x', 's16') }}</button>
         </div>

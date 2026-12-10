@@ -78,7 +78,10 @@ const META_KEYS = [
 // `shadow` ("Styl vrstvy"): its blur + offsets are canvas px, projected by
 // the width ratio like a shape's strokeWidth (CanvasDesignProjector mirrors it).
 // `frameRadius` / `frameBorder.width` (image Zaoblení + Tah) likewise.
-const PROJECTED_META_KEYS = ['userMove', 'shadow', 'frameRadius', 'frameBorder'];
+// `textBackground` („Pozadí textu“): padding / gap / fixed height are px,
+// projected by the width ratio like the text's fontSize (CanvasDesignProjector
+// mirrors it via TextBackground::scaledRaw).
+const PROJECTED_META_KEYS = ['userMove', 'shadow', 'frameRadius', 'frameBorder', 'textBackground'];
 
 /** Per-target value of a propagated prop: projected for PROJECTED_META_KEYS,
  *  a deep-enough copy otherwise. */
@@ -91,6 +94,9 @@ function propValueFor(key, value, rx, ry) {
     }
     if (key === 'frameRadius') {
         return typeof value === 'number' && value > 0 ? Math.round(value * rx * 100) / 100 : undefined;
+    }
+    if (key === 'textBackground') {
+        return scaleTextBackground(value, rx);
     }
     if (key === 'frameBorder') {
         return value && typeof value === 'object'
@@ -108,6 +114,13 @@ function setPropValue(match, key, value, rx, ry) {
         return;
     }
     match.set(key, propValueFor(key, value, rx, ry));
+}
+
+/** Scaled copy of a „Pozadí textu“ prop (fabric_text_background.js). */
+function scaleTextBackground(value, rx) {
+    if (!value || typeof value !== 'object') return undefined;
+    const core = window.WBoostFabricTextBackground;
+    return core ? core.scale(value, rx) : JSON.parse(JSON.stringify(value));
 }
 
 /** Scaled copy of a `userMove` allowance (undefined when nothing is allowed). */
@@ -551,7 +564,7 @@ export class GroupSync {
                 if (obj.shadow) {
                     clone.set('shadow', scaleShadow(obj.shadow, rx));
                 }
-                ['frameRadius', 'frameBorder'].forEach((key) => {
+                ['frameRadius', 'frameBorder', 'textBackground'].forEach((key) => {
                     if (obj[key] !== undefined) clone[key] = propValueFor(key, obj[key], rx, ry);
                 });
 

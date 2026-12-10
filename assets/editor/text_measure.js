@@ -197,7 +197,11 @@
      *
      * value: string, or rich segments [{ text, fontFamily|null }] in order.
      * style: the API's `inputs[].textStyle` — { fontFamily, fontSize,
-     *        lineHeight, charSpacing }.
+     *        lineHeight, charSpacing, background? }. With a `background`
+     *        („Pozadí textu“: {padding, gap, fixedHeight}) the box holds it:
+     *        the text wraps inside the horizontal padding and every line is
+     *        a lane (top + fontSize × 1.13 × lineHeight + bottom), lanes
+     *        `gap` apart — or exactly `fixedHeight`.
      * ctx:   optional CanvasRenderingContext2D to reuse.
      *
      * Returns the height in canvas px, or null when measuring is impossible
@@ -207,6 +211,15 @@
         var context = getContext(ctx);
         if (!context || !(boxWidth > 0) || !(style && style.fontSize > 0)) {
             return null;
+        }
+
+        var background = style.background || null;
+        var padding = (background && background.padding) || {};
+        if (background && background.fixedHeight > 0) {
+            return background.fixedHeight;
+        }
+        if (background) {
+            boxWidth = Math.max(1, boxWidth - (Number(padding.left) || 0) - (Number(padding.right) || 0));
         }
 
         var graphemes = toStyledGraphemes(value, style.fontFamily);
@@ -232,6 +245,10 @@
         }
 
         var fullLine = style.fontSize * FONT_SIZE_MULT * style.lineHeight;
+        if (background) {
+            var lane = (Number(padding.top) || 0) + fullLine + (Number(padding.bottom) || 0);
+            return lane * lineCount + (Number(background.gap) || 0) * (lineCount - 1);
+        }
         var lastLine = style.fontSize * FONT_SIZE_MULT;
         return fullLine * (lineCount - 1) + lastLine;
     }

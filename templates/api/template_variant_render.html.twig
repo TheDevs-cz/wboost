@@ -29,6 +29,11 @@
        ("Styl vrstvy"), following the placeholder frame — same patch as the
        editor and the fill page. #}
     <script>{{ image_frame_inline_script|default('')|raw }}</script>
+    {# fabric_text_background.js: „Pozadí textu“ — lanes behind a Textbox's
+       lines, laid out inside its box (padding, gap, fixed height). Same patch
+       as the editor and the fill pages, so the box, the wrap and the paint
+       match everywhere. #}
+    <script>{{ text_background_inline_script|default('')|raw }}</script>
     <script>{{ container_layout_inline_script|raw }}</script>
     {# rich_text_runs.js converts rich-text overrides (runs) into Fabric
        per-character styles — grapheme-indexed, styles-before-text ordering.
@@ -105,6 +110,9 @@
                 }
                 if (window.WBoostFabricImageFrame) {
                     WBoostFabricImageFrame.enable(fabric.FabricImage || fabric.Image);
+                }
+                if (window.WBoostFabricTextBackground) {
+                    WBoostFabricTextBackground.enable(fabric.Textbox);
                 }
                 // Image Úpravy ("Styl vrstvy", Fabric `filters`): the Canvas2D
                 // backend — headless Chromium has no GPU, and WebGL would cap
@@ -323,11 +331,17 @@
                         fill: obj.fill,
                         textAlign: obj.textAlign,
                     };
+                    // „Pozadí textu“: the lanes run through the whole stack —
+                    // every element carries its own background, items indent
+                    // through their left padding (see rich_text_blocks.js).
+                    const background = window.WBoostFabricTextBackground
+                        ? WBoostFabricTextBackground.normalize(obj.textBackground)
+                        : null;
 
                     // measure() is called once per text element in element
                     // order (module contract) — queue the boxes and zip below.
                     const boxes = [];
-                    const measure = (fragmentRuns, width) => {
+                    const measure = (fragmentRuns, width, elementBackground) => {
                         const box = new fabric.Textbox('', {
                             // Fabric v7 defaults originX/originY to CENTER —
                             // designed objects carry their serialized 'left'/
@@ -344,6 +358,7 @@
                             charSpacing: base.charSpacing,
                             fill: base.fill,
                             textAlign: base.textAlign,
+                            textBackground: elementBackground || null,
                             editable: false,
                             selectable: false,
                         });
@@ -362,9 +377,14 @@
                     const layout = WBoostRichTextBlocks.layoutStack(
                         blocks,
                         config,
-                        { width: obj.width, lineLeading: lineLeading },
+                        { width: obj.width, lineLeading: lineLeading, background: background },
                         measure,
                     );
+                    // With a background each element's first glyph line sits
+                    // inside its lane: below the top padding + half leading.
+                    const glyphTop = background
+                        ? background.padding.top + glyphLine * (base.lineHeight - 1) / 2
+                        : 0;
 
                     // Image bullets / checkbox-state images share one decoded
                     // element each (data URIs from the renderer) — a
@@ -406,7 +426,7 @@
                         if (element.listType === 'cb') {
                             const size = Math.round(base.fontSize * 0.9);
                             const boxLeft = obj.left + element.left;
-                            const boxTop = obj.top + element.top + Math.max(0, (firstLine - size) / 2);
+                            const boxTop = obj.top + element.top + glyphTop + Math.max(0, (firstLine - size) / 2);
                             const stateImage = element.checked ? checkboxCheckedImageEl : checkboxImageEl;
                             if (stateImage) {
                                 children.push(new ImageClass(stateImage, {
@@ -464,7 +484,7 @@
                                 originX: 'left',
                                 originY: 'top',
                                 left: obj.left + element.left,
-                                top: obj.top + element.top + Math.max(0, (firstLine - size) / 2),
+                                top: obj.top + element.top + glyphTop + Math.max(0, (firstLine - size) / 2),
                                 scaleX: size / (bulletImageEl.naturalWidth || 1),
                                 scaleY: size / (bulletImageEl.naturalHeight || 1),
                                 selectable: false,
@@ -478,7 +498,7 @@
                             originX: 'left',
                             originY: 'top',
                             left: obj.left + element.left,
-                            top: obj.top + element.top,
+                            top: obj.top + element.top + glyphTop,
                             fontFamily: lead.fontFamily || base.fontFamily,
                             fontSize: base.fontSize,
                             lineHeight: base.lineHeight,
@@ -486,6 +506,19 @@
                             selectable: false,
                         }));
                     });
+
+                    if (background) {
+                        const textChildren = children.filter((child) => child instanceof fabric.Textbox);
+                        // The lanes paint UNDER the bullets — texts first.
+                        const markers = children.filter((child) => !(child instanceof fabric.Textbox));
+                        children.length = 0;
+                        children.push(...textChildren, ...markers);
+                        // „Stejná šířka“ across the whole stack.
+                        if (background.widthMode === 'longest') {
+                            const lane = Math.max(0, ...textChildren.map((box) => box.wboostTextBackgroundLongestLane()));
+                            textChildren.forEach((box) => { box.wboostTextBgLongestLane = lane; box.dirty = true; });
+                        }
+                    }
 
                     const designVisible = obj.visible !== false;
                     // Opacity too: a suppressed object (slice / print pass,

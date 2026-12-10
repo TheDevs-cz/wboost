@@ -1,0 +1,142 @@
+{# „Pozadí textu“ (canvas-text-background) — a background behind the text's
+   lines: per-line lanes or one shape, per-side padding, the gap between the
+   lanes, an optional fixed height, solid colour or gradient, and optionally
+   opened up for the end user's recolouring. One custom prop
+   (`textBackground`), drawn by assets/editor/fabric_text_background.js on
+   every surface. Included once, in the text popover. #}
+<div class="ed-tbg d-none" data-canvas-text-background-target="section">
+    <h3 class="ed-sec-h">Pozadí textu</h3>
+    <div class="form-check form-switch mb-1">
+        <input type="checkbox" role="switch" id="text-bg-enabled-control" class="form-check-input" data-canvas-text-background-target="enabled" data-action="change->canvas-text-background#toggle">
+        <label for="text-bg-enabled-control" class="form-check-label small">Podbarvit text <i class="i i-info s12 ed-tip" title="Barevný pruh za každým řádkem nebo jeden tvar za celým textem. Roste a zmenšuje se s délkou textu."></i></label>
+    </div>
+
+    <div class="d-none" data-canvas-text-background-target="body">
+        {# --- Výplň ------------------------------------------------------ #}
+        <div class="d-flex align-items-center justify-content-between mb-1">
+            <label class="form-label small mb-0">Výplň</label>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Typ výplně pozadí">
+                <button type="button" class="btn btn-outline-secondary active" data-canvas-text-background-target="solidButton" data-action="canvas-text-background#setFillMode" data-canvas-text-background-mode-param="solid">Barva</button>
+                <button type="button" class="btn btn-outline-secondary" data-canvas-text-background-target="gradientButton" data-action="canvas-text-background#setFillMode" data-canvas-text-background-mode-param="gradient">Přechod</button>
+            </div>
+        </div>
+
+        <div data-canvas-text-background-target="solidSection">
+            <div class="d-flex align-items-center flex-wrap gap-1 mb-1" role="group" aria-label="Barvy z manuálu">
+                {% for color in brand_colors|default([]) %}
+                    <button
+                        type="button"
+                        class="fill-richtext-swatch"
+                        style="background-color: {{ color }}"
+                        title="{{ color }}"
+                        data-canvas-text-background-target="swatch"
+                        data-canvas-text-background-color-param="{{ color }}"
+                        data-action="canvas-text-background#pickFillColor"
+                    ></button>
+                {% endfor %}
+                <label class="fill-richtext-swatch fill-richtext-swatch--custom mb-0" title="Vlastní barva">
+                    <input type="button" class="fill-richtext-swatch__input" aria-label="Vlastní barva pozadí" data-controller="color-picker" data-canvas-text-background-target="fillPicker" data-action="input->canvas-text-background#pickCustomFill change->canvas-text-background#commitColor">
+                </label>
+            </div>
+            <input type="text" class="form-control form-control-sm" placeholder="#000000" aria-label="Barva pozadí" data-canvas-text-background-target="fillColor" data-action="input->canvas-text-background#updateFillHex change->canvas-text-background#commitColor">
+        </div>
+
+        <div class="d-none" data-canvas-text-background-target="gradientSection">
+            <div class="d-flex align-items-center gap-1 mb-1">
+                <div class="shape-gradient-preview flex-grow-1" data-canvas-text-background-target="gradientPreview" aria-hidden="true"></div>
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" title="Obrátit přechod" aria-label="Obrátit přechod" data-action="canvas-text-background#swapGradient"><i class="i i-swap-horizontal s14" aria-hidden="true"></i></button>
+            </div>
+            <div class="shape-gradient-stop shape-gradient-stop--head text-muted small">
+                <span>Barva</span><span>Krytí</span><span>Pozice</span><span></span>
+            </div>
+            <div data-canvas-text-background-target="gradientStops"></div>
+            <button type="button" class="btn btn-sm btn-link px-0 py-0 mb-1" data-canvas-text-background-target="gradientAdd" data-action="canvas-text-background#addGradientStop"><i class="i i-plus s14" aria-hidden="true"></i> Přidat barvu</button>
+            <div class="row g-1 align-items-end">
+                <div class="col-12">
+                    <label for="text-bg-gradient-type-control" class="form-label small mb-1">Typ</label>
+                    <select id="text-bg-gradient-type-control" class="form-select form-select-sm" data-canvas-text-background-target="gradientType" data-action="change->canvas-text-background#updateGradient">
+                        <option value="linear">Lineární</option>
+                        <option value="radial">Radiální</option>
+                    </select>
+                </div>
+                <div class="col-12" data-canvas-text-background-target="gradientAngleRow">
+                    <label for="text-bg-gradient-angle-control" class="form-label small mb-1">
+                        Úhel <span class="text-muted" data-canvas-text-background-target="gradientAngleValue">90°</span>
+                    </label>
+                    <input type="range" id="text-bg-gradient-angle-control" class="form-range" min="0" max="359" step="1" data-canvas-text-background-target="gradientAngle" data-action="input->canvas-text-background#updateGradient change->canvas-text-background#updateGradient">
+                </div>
+            </div>
+        </div>
+
+        {# --- Odsazení (padding per side, canvas px) ---------------------- #}
+        <label class="form-label small mb-1 mt-2">Odsazení <i class="i i-info s12 ed-tip" title="Vzdálenost textu od okraje pozadí (px plátna). U pruhů po řádcích platí pro každý pruh."></i></label>
+        <div class="row g-1 mb-2">
+            <div class="col-3">
+                <input type="number" min="0" step="1" class="form-control form-control-sm" title="Nahoře" aria-label="Odsazení nahoře" placeholder="↑" data-canvas-text-background-target="padTop" data-action="input->canvas-text-background#updatePadding change->canvas-text-background#updatePadding">
+                <div class="form-text small text-center mt-0">nahoře</div>
+            </div>
+            <div class="col-3">
+                <input type="number" min="0" step="1" class="form-control form-control-sm" title="Vpravo" aria-label="Odsazení vpravo" placeholder="→" data-canvas-text-background-target="padRight" data-action="input->canvas-text-background#updatePadding change->canvas-text-background#updatePadding">
+                <div class="form-text small text-center mt-0">vpravo</div>
+            </div>
+            <div class="col-3">
+                <input type="number" min="0" step="1" class="form-control form-control-sm" title="Dole" aria-label="Odsazení dole" placeholder="↓" data-canvas-text-background-target="padBottom" data-action="input->canvas-text-background#updatePadding change->canvas-text-background#updatePadding">
+                <div class="form-text small text-center mt-0">dole</div>
+            </div>
+            <div class="col-3">
+                <input type="number" min="0" step="1" class="form-control form-control-sm" title="Vlevo" aria-label="Odsazení vlevo" placeholder="←" data-canvas-text-background-target="padLeft" data-action="input->canvas-text-background#updatePadding change->canvas-text-background#updatePadding">
+                <div class="form-text small text-center mt-0">vlevo</div>
+            </div>
+        </div>
+
+        {# --- Tvar: lanes per line or one shape ---------------------------- #}
+        <div class="row g-1 mb-2">
+            <div class="col-8">
+                <label for="text-bg-width-mode-control" class="form-label small mb-1">Šířka pruhů</label>
+                <select id="text-bg-width-mode-control" class="form-select form-select-sm" data-canvas-text-background-target="widthMode" data-action="change->canvas-text-background#updateWidthMode">
+                    <option value="line">Podle každého řádku</option>
+                    <option value="longest">Stejná (nejdelší řádek)</option>
+                    <option value="box">Pevná (šířka prvku)</option>
+                </select>
+            </div>
+            <div class="col-4">
+                <label for="text-bg-gap-control" class="form-label small mb-1" title="Mezera mezi pruhy jednotlivých řádků (px plátna). 0 = pruhy na sebe navazují a tvoří jeden tvar.">Mezera</label>
+                <input type="number" id="text-bg-gap-control" min="0" step="1" class="form-control form-control-sm" placeholder="0" data-canvas-text-background-target="gap" data-action="input->canvas-text-background#updateGap change->canvas-text-background#updateGap">
+            </div>
+            <div class="col-6 d-none" data-canvas-text-background-target="boxWidthRow">
+                <label for="text-bg-box-width-control" class="form-label small mb-1">Šířka</label>
+                <input type="number" id="text-bg-box-width-control" min="1" step="1" class="form-control form-control-sm" data-canvas-text-background-target="boxWidth" data-action="input->canvas-text-background#updateBoxWidth change->canvas-text-background#updateBoxWidth">
+            </div>
+        </div>
+        <div class="form-text small mt-n1 mb-2">Stejná šířka + mezera 0 = jeden obdélník za celým textem.</div>
+
+        <div class="row g-1 align-items-end mb-2">
+            <div class="col-6">
+                <div class="form-check mb-1">
+                    <input type="checkbox" id="text-bg-fixed-height-enabled" class="form-check-input" data-canvas-text-background-target="fixedHeightEnabled" data-action="change->canvas-text-background#toggleFixedHeight">
+                    <label for="text-bg-fixed-height-enabled" class="form-check-label small" title="Pozadí má přesně tuto výšku, text je svisle na střed. Co se nevejde, se ořízne.">Pevná výška</label>
+                </div>
+            </div>
+            <div class="col-6">
+                <input type="number" min="1" step="1" class="form-control form-control-sm" aria-label="Pevná výška pozadí" disabled data-canvas-text-background-target="fixedHeight" data-action="input->canvas-text-background#updateFixedHeight change->canvas-text-background#updateFixedHeight">
+            </div>
+        </div>
+
+        {# --- Barva pro uživatele (ShapeColorInput, target "background") --- #}
+        <div class="form-check mb-1">
+            <input type="checkbox" id="text-bg-user-color-control" class="form-check-input" data-canvas-text-background-target="userColor" data-action="change->canvas-text-background#toggleUserColor">
+            <label for="text-bg-user-color-control" class="form-check-label small">Uživatel může změnit barvu pozadí <i class="i i-info s12 ed-tip" title="Při vyplňování šablony si uživatel vybere barvu pozadí z povolených. Navržená barva je k dispozici vždy; přechod se přebarví celý a zachová průhlednost."></i></label>
+        </div>
+        <div class="d-none mb-1" data-canvas-text-background-target="userColorList">
+            <div class="d-flex align-items-center flex-wrap gap-1" role="group" aria-label="Barvy pozadí pro uživatele" data-canvas-text-background-target="userColorSwatches"></div>
+            <div class="input-group input-group-sm mt-1" style="max-width: 12rem;">
+                <input type="text" class="form-control" placeholder="#rrggbb" aria-label="Přidat vlastní barvu" data-canvas-text-background-target="userColorCustom" data-action="keydown->canvas-text-background#userColorCustomKeydown">
+                <button type="button" class="btn btn-outline-secondary" title="Přidat barvu do výběru" data-action="canvas-text-background#addUserColor"><i class="i i-plus s14"></i></button>
+            </div>
+            <div class="form-check mt-1 mb-0">
+                <input type="checkbox" id="text-bg-user-color-free" class="form-check-input" data-canvas-text-background-target="userColorFree" data-action="change->canvas-text-background#updateUserColorFree">
+                <label for="text-bg-user-color-free" class="form-check-label small">Povolit i libovolnou barvu <span class="text-muted">(vybrané barvy jsou pak jen návrh)</span></label>
+            </div>
+        </div>
+    </div>
+</div>

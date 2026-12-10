@@ -5,6 +5,20 @@ every deploy. When the server is newer than your skill, Claude tells you once
 per session how to update (see the README). Versions follow `x.y.z`: a new or
 changed tool or parameter is at least a minor bump.
 
+## 0.19.0 — 2026-12-10
+
+**A background behind a text („Pozadí textu“).**
+
+New in the design DSL
+- `text.background: {fill, padding?, width?, gap?, height?, userColor?}` — a
+  coloured background behind the text's lines that grows with the text:
+  `width` `"line"` (each line its own bar), `"longest"` (all as wide as the
+  longest line; with `gap: 0` one block) or `"box"` (the element's width);
+  `padding` per side or one number, `gap` between the bars, `height` a fixed
+  height (overflow clipped), `fill` a colour or a gradient. `userColor`
+  lets the user recolour it: it appears as a colour field with id
+  `<textInputId>:bg` and `target: "background"` (fill values `shapeColors`).
+
 ## 0.18.1 — 2026-12-10
 
 **Templates are designed by designers only.**

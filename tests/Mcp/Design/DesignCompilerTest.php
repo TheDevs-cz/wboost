@@ -592,6 +592,49 @@ final class DesignCompilerTest extends TestCase
         self::assertArrayNotHasKey('shadow', $byName['Plain']);
     }
 
+    public function testATextBackgroundCompilesToTheTextBackgroundProp(): void
+    {
+        $compiled = $this->compile([
+            'canvas' => ['width' => 1080, 'height' => 1080],
+            'elements' => [
+                ['kind' => 'text', 'id' => 'title', 'text' => 'Nadpis', 'font' => self::FONT, 'size' => 40, 'x' => 80, 'y' => 80, 'width' => 900, 'input' => ['name' => 'Nadpis'], 'background' => [
+                    'fill' => '#285E58', 'padding' => ['top' => 6, 'right' => 12, 'bottom' => 6, 'left' => 12], 'width' => 'longest', 'gap' => 4,
+                    'userColor' => ['colors' => ['#ffd400'], 'free' => false],
+                ]],
+                ['kind' => 'text', 'id' => 'bar', 'text' => 'Pruh', 'font' => self::FONT, 'size' => 40, 'x' => 80, 'y' => 400, 'width' => 900, 'background' => [
+                    'fill' => ['type' => 'linear', 'angle' => 0, 'from' => '#ff0000', 'to' => '#0000ff'], 'padding' => 10, 'width' => 'box', 'height' => 120,
+                ]],
+                ['kind' => 'text', 'id' => 'plain', 'text' => 'Plain', 'font' => self::FONT, 'size' => 40, 'x' => 80, 'y' => 700, 'width' => 900],
+            ],
+        ]);
+
+        $byText = [];
+        foreach ($compiled->objects() as $object) {
+            if (is_string($object['text'] ?? null)) {
+                $byText[$object['text']] = $object;
+            }
+        }
+
+        self::assertSame([
+            'fill' => '#285e58',
+            'padding' => ['top' => 6.0, 'right' => 12.0, 'bottom' => 6.0, 'left' => 12.0],
+            'widthMode' => 'longest',
+            'gap' => 4.0,
+            'fixedHeight' => null,
+            'userColor' => ['colors' => ['#ffd400'], 'free' => false],
+        ], $byText['Nadpis']['textBackground']);
+
+        $bar = $byText['Pruh']['textBackground'];
+        self::assertIsArray($bar);
+        self::assertSame('box', $bar['widthMode']);
+        self::assertSame(120.0, $bar['fixedHeight']);
+        self::assertSame(['top' => 10.0, 'right' => 10.0, 'bottom' => 10.0, 'left' => 10.0], $bar['padding']);
+        self::assertIsArray($bar['fill']);
+        self::assertSame('linear', $bar['fill']['type']);
+        self::assertArrayNotHasKey('userColor', $bar);
+        self::assertArrayNotHasKey('textBackground', $byText['Plain']);
+    }
+
     public function testAnImageCornerRadiusAndBorderCompileToTheFrameProps(): void
     {
         $compiled = $this->compile([

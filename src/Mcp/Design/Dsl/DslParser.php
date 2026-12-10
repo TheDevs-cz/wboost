@@ -19,6 +19,7 @@ use WBoost\Web\Value\ImageAdjustments;
 use WBoost\Web\Value\ImageFrameStyle;
 use WBoost\Web\Value\RichText;
 use WBoost\Web\Value\ShapeColorTarget;
+use WBoost\Web\Value\TextBackground;
 
 /**
  * The strict parser for the design DSL (plan §3.4) — decoded JSON in, a
@@ -77,7 +78,14 @@ final class DslParser
     public const array AT_KEYS = ['area', 'col', 'marginX', 'marginY', 'offsetX', 'offsetY'];
 
     /** @var list<string> */
-    public const array TEXT_KEYS = ['kind', 'id', 'text', 'font', 'size', 'color', 'align', 'lineHeight', 'letterSpacing', 'opacity', 'blend', 'shadow', 'at', 'x', 'y', 'width', 'input', 'userMove'];
+    public const array TEXT_KEYS = ['kind', 'id', 'text', 'font', 'size', 'color', 'align', 'lineHeight', 'letterSpacing', 'opacity', 'blend', 'shadow', 'background', 'at', 'x', 'y', 'width', 'input', 'userMove'];
+
+    /** „Pozadí textu“ — a text's `background` block ({@see TextBackground}). */
+    public const array TEXT_BACKGROUND_KEYS = ['fill', 'padding', 'width', 'gap', 'height', 'userColor'];
+
+    public const array TEXT_BACKGROUND_PADDING_KEYS = ['top', 'right', 'bottom', 'left'];
+
+    public const array TEXT_BACKGROUND_USER_COLOR_KEYS = ['colors', 'free'];
 
     /** @var list<string> */
     public const array TEXT_INPUT_KEYS = ['name', 'maxLength', 'uppercase', 'hidable', 'locked', 'richText', 'sampleValue', 'allowedFonts', 'fontChoice', 'allowedColors'];
@@ -445,6 +453,7 @@ final class DslParser
         $opacity = $this->readOpacity($path, $raw);
         $blend = $this->readBlend($path, $raw);
         $shadow = $this->readShadow($path, $raw);
+        $background = $this->readTextBackground($path, $raw);
         $placement = $this->parsePlacement($path, $raw, allowHeight: false);
         $input = $this->parseTextInput($path, $raw['input'] ?? null);
         $userMove = $this->readUserMove($path, $raw);
@@ -453,7 +462,108 @@ final class DslParser
             return null;
         }
 
-        return new TextElement($id, $text, $font, $size, $color, $align, $lineHeight, $placement, $input, $opacity, $userMove, $letterSpacing, $blend, $shadow);
+        return new TextElement($id, $text, $font, $size, $color, $align, $lineHeight, $placement, $input, $opacity, $userMove, $letterSpacing, $blend, $shadow, $background);
+    }
+
+    /**
+     * „Pozadí textu“: `background: {fill, padding?, width?, gap?, height?,
+     * userColor?}` — a coloured background behind the text's lines that grows
+     * with the text. `fill` is a hex colour or a gradient (a shape's fill
+     * grammar); `padding` one number for every side or `{top, right, bottom,
+     * left}`; `width` "line" (each line its own bar, the default), "longest"
+     * (every bar as wide as the longest line — with gap 0 one block) or "box"
+     * (every bar the element's width); `gap` the space between two bars;
+     * `height` a FIXED height (the text is centred, overflow clipped);
+     * `userColor: {colors, free}` lets the end user recolour it.
+     *
+     * @param array<array-key, mixed> $raw
+     */
+    private function readTextBackground(string $path, array $raw): null|TextBackground
+    {
+        $value = $raw['background'] ?? null;
+
+        if ($value === null) {
+            return null;
+        }
+
+        $blockPath = self::join($path, 'background');
+
+        if (!is_array($value) || array_is_list($value)) {
+            $this->wrongType($path, 'background', sprintf('an object {%s} (or null)', implode(', ', self::TEXT_BACKGROUND_KEYS)), $value);
+
+            return null;
+        }
+
+        $this->checkKeys($blockPath, $value, self::TEXT_BACKGROUND_KEYS, 'a text background');
+
+        if (!array_key_exists('fill', $value)) {
+            $this->violation(self::join($blockPath, 'fill'), DslErrorCode::MissingKey, sprintf(
+                '%s is required: the background colour — a hex string like "#285e58" or a gradient object.',
+                self::join($blockPath, 'fill'),
+            ));
+        }
+
+        $fill = $this->readShapeFill($blockPath, $value);
+
+        $padding = ['top' => 0.0, 'right' => 0.0, 'bottom' => 0.0, 'left' => 0.0];
+        $rawPadding = $value['padding'] ?? null;
+        if (is_int($rawPadding) || is_float($rawPadding)) {
+            $all = $this->readNonNegativeNumber($blockPath, $value, 'padding') ?? 0.0;
+            $padding = ['top' => $all, 'right' => $all, 'bottom' => $all, 'left' => $all];
+        } elseif (is_array($rawPadding) && !array_is_list($rawPadding)) {
+            $paddingPath = self::join($blockPath, 'padding');
+            $this->checkKeys($paddingPath, $rawPadding, self::TEXT_BACKGROUND_PADDING_KEYS, 'a background padding');
+            foreach (self::TEXT_BACKGROUND_PADDING_KEYS as $side) {
+                $padding[$side] = $this->readNonNegativeNumber($paddingPath, $rawPadding, $side) ?? 0.0;
+            }
+        } elseif ($rawPadding !== null) {
+            $this->wrongType($blockPath, 'padding', 'a number (every side) or an object {top, right, bottom, left}', $rawPadding);
+        }
+
+        $width = $value['width'] ?? TextBackground::WIDTH_LINE;
+        if (!is_string($width) || !in_array($width, TextBackground::WIDTH_MODES, true)) {
+            $this->invalidValue($blockPath, 'width', sprintf(
+                'must be one of %s — "line" = each line its own bar, "longest" = all bars as wide as the longest line, "box" = all bars the element\'s width — got %s',
+                implode(', ', array_map(static fn (string $mode): string => '"' . $mode . '"', TextBackground::WIDTH_MODES)),
+                self::describe($width),
+            ));
+            $width = TextBackground::WIDTH_LINE;
+        }
+
+        $gap = $this->readNonNegativeNumber($blockPath, $value, 'gap') ?? 0.0;
+        $height = $this->readPositiveNumber($blockPath, $value, 'height');
+
+        $userColor = false;
+        $userColors = [];
+        $userColorFree = false;
+        $rawUser = $value['userColor'] ?? null;
+        if (is_array($rawUser) && !array_is_list($rawUser)) {
+            $userPath = self::join($blockPath, 'userColor');
+            $this->checkKeys($userPath, $rawUser, self::TEXT_BACKGROUND_USER_COLOR_KEYS, 'a background\'s userColor');
+            $userColor = true;
+            $userColors = $this->readColorList($userPath, $rawUser, 'colors') ?? [];
+            $userColorFree = $this->readBool($userPath, $rawUser, 'free', false);
+        } elseif ($rawUser !== null) {
+            $this->wrongType($blockPath, 'userColor', sprintf('an object {%s} (or null)', implode(', ', self::TEXT_BACKGROUND_USER_COLOR_KEYS)), $rawUser);
+        }
+
+        if ($fill === null) {
+            return null;
+        }
+
+        return new TextBackground(
+            fill: $fill instanceof CanvasShapeGradient ? $fill->toFabric() : $fill,
+            paddingTop: $padding['top'],
+            paddingRight: $padding['right'],
+            paddingBottom: $padding['bottom'],
+            paddingLeft: $padding['left'],
+            widthMode: $width,
+            gap: $gap,
+            fixedHeight: $height,
+            userColor: $userColor,
+            userColors: $userColors,
+            userColorFree: $userColorFree,
+        );
     }
 
     /**
@@ -600,10 +710,10 @@ final class DslParser
         $rawTarget = $value['target'] ?? null;
         $target = is_string($rawTarget) ? ShapeColorTarget::tryFrom($rawTarget) : null;
 
-        if ($target === null) {
+        if ($target === null || !in_array($target, ShapeColorTarget::shapeCases(), true)) {
             $this->invalidValue($blockPath, 'target', sprintf(
                 'must be one of %s — what one picked colour repaints — got %s',
-                implode(', ', array_map(static fn (ShapeColorTarget $case): string => '"' . $case->value . '"', ShapeColorTarget::cases())),
+                implode(', ', array_map(static fn (ShapeColorTarget $case): string => '"' . $case->value . '"', ShapeColorTarget::shapeCases())),
                 self::describe($rawTarget),
             ));
 
