@@ -357,7 +357,20 @@ a frame may run past the artwork (a photo bled over the top edge → box top < 0
 and everything past the canvas is clipped by the viewport, so the controller
 writes the clipped insets as `--fill-vis-top/left/right` (fill.css offsets the
 tag + cluster by them) and takes the flip-left / tuck-inside decisions against
-the visible rect with an ~18 screen-px margin. The overlay, popovers and
+the visible rect with an ~18 screen-px margin. **No icon may cover another**
+(`_separateIcons` + the pure `fill_icon_layout.js`, 2026-12-15; a full-canvas
+photo under a recolourable gradient hid the photo's icon completely): after
+every box and "+ Řádek" chip has its place, the clusters of one surface are
+measured and the colliding ones separated — the element with the smaller
+DESIGNED frame keeps its corner, the larger one's cluster slides to the nearest
+free spot inside the artwork (along the edge before down, over its own element
+when possible), as `--fill-shift-x/y` (`translate` on `.fill-box__tools`,
+unscaled stage px). A cluster that collides with nothing never moves. Frozen
+during an element drag; a ResizeObserver on the clusters re-runs it when a tool
+appears later (adjust, ✥) or "Náhled" ends. Hovering / focusing an icon outlines
+its element and shows its name whatever the two switches say. Only a preview too
+small to hold all icons (single page zoomed far out) still overlaps, as little
+as it can. Tests: `FillIconLayoutTest` (node harness). The overlay, popovers and
 modals all live in `data-live-ignore` subtrees so a Live re-render never wipes
 open state or the picker's chosen folder — but the **text popovers sit in their
 own `.fill-popovers` wrapper OUTSIDE the zoom-scaled `.fill-stage` / panning

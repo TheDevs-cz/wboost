@@ -9,6 +9,7 @@ import { FillElementMove } from "./fill_element_move.js";
 import { NEUTRAL_PLACEMENT } from "./image_placement.js";
 import { applyPlan, canApply, inactiveIds, parseRows, plan, pristineImageState, slotIndex } from "./fill_rows.js";
 import { FillRowSheet, rowGroups } from "./fill_row_sheet.js";
+import { placeIcons } from "./fill_icon_layout.js";
 
 /**
  * Click-into-preview placeholder overlay of the fill pages — the ONE editing
@@ -219,6 +220,15 @@ export default class extends Controller {
         if ("ResizeObserver" in window) {
             this._resizeObserver = new ResizeObserver(() => this._fitToScreen());
             this.previewTargets.forEach((preview) => this._resizeObserver.observe(preview));
+            // A cluster changes size without a reposition(): a tool shown
+            // later ("Upravit velikost a polohu", ✥ of an unhidden element),
+            // the icons coming back from "Náhled". Its own shift is a
+            // translate, which never resizes it — no loop.
+            this._iconObserver = new ResizeObserver(() => this._separateIcons());
+            this.boxTargets.forEach((box) => {
+                const tools = box.querySelector(".fill-box__tools");
+                if (tools) this._iconObserver.observe(tools);
+            });
         }
         // A preview <img> that (re)loads changes its on-screen size only on
         // the first load, but re-fitting is cheap and keeps the boxes honest
@@ -267,6 +277,7 @@ export default class extends Controller {
         document.removeEventListener("click", this._boundOutside);
         (this._imagePreviews || []).forEach((preview) => preview.removeEventListener("load", this._boundFit));
         if (this._resizeObserver) this._resizeObserver.disconnect();
+        if (this._iconObserver) this._iconObserver.disconnect();
         if (this._previewObserver) this._previewObserver.disconnect();
         if (this._backdropObserver) this._backdropObserver.disconnect();
         if (this._spinnerTimeout) clearTimeout(this._spinnerTimeout);
@@ -2060,6 +2071,7 @@ export default class extends Controller {
                 surface.el.querySelectorAll("[data-row-chip]").forEach((chip) => this._placeRowChip(chip, surface, scale));
             }
         });
+        this._separateIcons();
 
         if (this._mover) this._mover.reposition();
         this._reanchorOpenPopover();
@@ -2097,6 +2109,68 @@ export default class extends Controller {
         // edge; tuck it INSIDE when it would still hang off (top, or both sides).
         box.classList.toggle("fill-box--tools-left", nearRight && !nearLeft);
         box.classList.toggle("fill-box--tools-inside", nearTop || (nearRight && nearLeft));
+    }
+
+    /**
+     * No icon may cover another (fill_icon_layout.js decides who yields and
+     * where to). Runs after every box + chip has its place: reads all rects
+     * first, then writes — one layout pass per call. Screen px relative to
+     * the preview; the shift goes to `--fill-shift-x/y` in the stage's
+     * unscaled px (fill.css `translate`). Frozen while an element is dragged:
+     * icons hopping around the pointer would be noise; the release re-runs it.
+     */
+    _separateIcons() {
+        if (this._mover && this._mover.dragging) return;
+        const z = this._zoom || 1;
+
+        (this._surfaces || []).forEach((surface) => {
+            if (!surface.preview) return;
+            const origin = surface.preview.getBoundingClientRect();
+            if (!(origin.width > 0) || !(origin.height > 0)) return;
+            const local = (rect) => ({ x: rect.left - origin.left, y: rect.top - origin.top, width: rect.width, height: rect.height });
+
+            const entries = [];
+            surface.boxes.forEach((box) => {
+                const tools = box.querySelector(".fill-box__tools");
+                if (!tools) return;
+                const rect = local(tools.getBoundingClientRect());
+                if (!(rect.width > 0)) return; // hidden box / every tool hidden / "Náhled"
+                const shift = box._iconShift || { dx: 0, dy: 0 };
+                rect.x -= shift.dx * z;
+                rect.y -= shift.dy * z;
+                const frame = local(box.getBoundingClientRect());
+                const left = Math.max(frame.x, 0);
+                const top = Math.max(frame.y, 0);
+                // The DESIGNED size, so typing never swaps two icons' places.
+                const designed = parseFloat(box.dataset.frameWidth) * parseFloat(box.dataset.frameHeight);
+                const perCanvasPx = surface.canvasWidth > 0 ? origin.width / surface.canvasWidth : 1;
+                entries.push({
+                    box,
+                    rect,
+                    frame: {
+                        x: left,
+                        y: top,
+                        width: Math.max(0, Math.min(frame.x + frame.width, origin.width) - left),
+                        height: Math.max(0, Math.min(frame.y + frame.height, origin.height) - top),
+                    },
+                    area: Number.isFinite(designed) ? designed : (frame.width * frame.height) / (perCanvasPx * perCanvasPx),
+                });
+            });
+            const chips = Array.from(surface.el.querySelectorAll("[data-row-chip]"))
+                .map((chip) => local(chip.getBoundingClientRect()))
+                .filter((rect) => rect.width > 0);
+
+            placeIcons(
+                entries.map(({ rect, frame, area }) => ({ rect, box: frame, area })),
+                { width: origin.width, height: origin.height },
+                chips,
+            ).forEach(({ dx, dy }, index) => {
+                const { box } = entries[index];
+                box._iconShift = { dx: dx / z, dy: dy / z };
+                box.style.setProperty("--fill-shift-x", `${dx / z}px`);
+                box.style.setProperty("--fill-shift-y", `${dy / z}px`);
+            });
+        });
     }
 
     /** Display px per canvas px on one surface. Divides by zoom: the box

@@ -610,6 +610,11 @@ export class FillElementMove {
         this.reposition();
     }
 
+    /** An element is being dragged right now (not just selected). */
+    get dragging() {
+        return Boolean(this._press && this._press.dragging);
+    }
+
     get active() {
         return this.activeId !== null;
     }
