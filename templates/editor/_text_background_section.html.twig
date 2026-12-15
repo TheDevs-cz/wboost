@@ -100,8 +100,8 @@
                 </select>
             </div>
             <div class="col-4">
-                <label for="text-bg-gap-control" class="form-label small mb-1" title="Mezera mezi pruhy jednotlivých řádků (px plátna). 0 = pruhy na sebe navazují a tvoří jeden tvar.">Mezera</label>
-                <input type="number" id="text-bg-gap-control" min="0" step="1" class="form-control form-control-sm" placeholder="0" data-canvas-text-background-target="gap" data-action="input->canvas-text-background#updateGap change->canvas-text-background#updateGap">
+                <label for="text-bg-gap-control" class="form-label small mb-1" title="Mezera mezi pruhy jednotlivých řádků (px plátna). 0 = pruhy na sebe navazují a tvoří jeden tvar, záporná hodnota = pruhy se překrývají a řádky se přiblíží.">Mezera</label>
+                <input type="number" id="text-bg-gap-control" step="1" class="form-control form-control-sm" placeholder="0" data-canvas-text-background-target="gap" data-action="input->canvas-text-background#updateGap change->canvas-text-background#updateGap">
             </div>
             <div class="col-6 d-none" data-canvas-text-background-target="boxWidthRow">
                 <label for="text-bg-box-width-control" class="form-label small mb-1">Šířka</label>

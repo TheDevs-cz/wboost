@@ -81,6 +81,57 @@ final class TextBackgroundRenderTest extends KernelTestCase
         self::assertSame(self::RED, self::hexAt($image, $lane0[0][1] - 2, 193));
     }
 
+    /**
+     * A negative gap: the lanes overlap, the second line moves up by it and
+     * the box is that much shorter. lane = 42.6, gap -15 → lane 1 starts at
+     * 20 + 27.6 = 47.6 and ends at 90.2 (it would be 105.2 at gap 0).
+     */
+    public function testANegativeGapOverlapsTheLanes(): void
+    {
+        $image = $this->render('negative-gap', [
+            self::text("AAAA\nAAAAAAAAAAAA", 20, 20, ['widthMode' => 'line', 'gap' => -15]),
+        ]);
+
+        $column = self::columnRuns($image, 24, 0, 200);
+        self::assertCount(1, $column, 'one continuous shape');
+        self::assertEqualsWithDelta(20, $column[0][0], 1);
+        self::assertEqualsWithDelta(89, $column[0][1], 1.5, 'the stack is shorter by the overlap');
+
+        // Both lines are drawn over the overlapping lanes.
+        self::assertSame([true, true], [self::hasGlyph($image, 30, 45), self::hasGlyph($image, 58, 73)]);
+    }
+
+    /**
+     * In a list every item is its own Textbox — with an overlap larger than
+     * the padding the next item's lane must still not cover the previous
+     * item's glyphs (all lanes paint before all glyphs).
+     */
+    public function testANegativeGapInAListNeverCoversTheGlyphs(): void
+    {
+        $inputId = '99999999-9999-4999-8999-999999999999';
+        $render = function (int $gap, string $label) use ($inputId): Imagick {
+            $value = "HHHH\nHHHH";
+            $rich = RichText::fromRaw([['text' => $value]], strict: true, inputLabel: 'Seznam', rawLines: ['ul', 'ul'], listsAllowed: true);
+
+            return $this->render($label, [self::text("A\nB", 20, 20, ['widthMode' => 'box', 'gap' => $gap]) + ['inputId' => $inputId]], [
+                new EditorTextInput($inputId, 'Seznam', null, false, false, null, false, richText: true, lists: true, listItemSpacing: 0.0),
+            ], new ResolvedInputOverrides([$inputId => $value], [], [$inputId => $rich]));
+        };
+
+        // gap -22: lane 1 starts at 40.6, across the first line's glyphs
+        // (line box 30 … 52.6) — but its own glyphs only start at 50.6+.
+        $overlapping = $render(-22, 'negative-gap-list');
+        $apart = $render(0, 'zero-gap-list');
+
+        $first = self::whitePixels($apart, 30, 49);
+        self::assertGreaterThan(0, $first);
+        self::assertSame($first, self::whitePixels($overlapping, 30, 49), 'the first item is drawn whole');
+
+        $column = self::columnRuns($overlapping, 24, 0, 200);
+        self::assertCount(1, $column);
+        self::assertEqualsWithDelta(20 + 42.6 + 20.6, $column[0][1] + 1, 1.5);
+    }
+
     public function testAFixedHeightFillsAndClips(): void
     {
         // Box mode (the element's width), fixed 40 px, a text needing ~4
@@ -234,6 +285,24 @@ final class TextBackgroundRenderTest extends KernelTestCase
         $image->readImageBlob($png);
 
         return $image;
+    }
+
+    private static function hasGlyph(Imagick $image, int $fromY, int $toY): bool
+    {
+        return self::whitePixels($image, $fromY, $toY, 70) > 0;
+    }
+
+    /** White (glyph) pixels of the rows, inside the lanes' left part. */
+    private static function whitePixels(Imagick $image, int $fromY, int $toY, int $toX = 200): int
+    {
+        $count = 0;
+        for ($y = $fromY; $y <= $toY; $y++) {
+            for ($x = 30; $x < $toX; $x++) {
+                $count += self::hexAt($image, $x, $y) === self::WHITE ? 1 : 0;
+            }
+        }
+
+        return $count;
     }
 
     /**

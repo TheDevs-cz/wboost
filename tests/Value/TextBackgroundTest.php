@@ -37,6 +37,20 @@ final class TextBackgroundTest extends TestCase
         self::assertSame('#285e58', $background->dominantColor());
     }
 
+    public function testTheGapMayBeNegative(): void
+    {
+        $background = TextBackground::fromRaw(['fill' => '#000000', 'gap' => '-12.5']);
+        self::assertNotNull($background);
+        self::assertSame(-12.5, $background->gap);
+        self::assertSame(-12.5, $background->toCanvas()['gap']);
+        self::assertSame(40.0 + 2 * 27.5, $background->stackHeight(40.0, 3));
+        self::assertSame(-6.25, TextBackground::scaledRaw(['fill' => '#000000', 'gap' => -12.5], 0.5)['gap']);
+
+        $extreme = TextBackground::fromRaw(['fill' => '#000000', 'gap' => -99999]);
+        self::assertSame(-TextBackground::MAX_PX, $extreme?->gap, 'capped like the JS');
+        self::assertSame(42.0, $extreme->stackHeight(40.0, 3), 'a line still advances by 1 px');
+    }
+
     public function testOffOrUnusableIsNull(): void
     {
         self::assertNull(TextBackground::fromObject(['type' => 'Textbox']));

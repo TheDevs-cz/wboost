@@ -598,7 +598,7 @@ final class DesignCompilerTest extends TestCase
             'canvas' => ['width' => 1080, 'height' => 1080],
             'elements' => [
                 ['kind' => 'text', 'id' => 'title', 'text' => 'Nadpis', 'font' => self::FONT, 'size' => 40, 'x' => 80, 'y' => 80, 'width' => 900, 'input' => ['name' => 'Nadpis'], 'background' => [
-                    'fill' => '#285E58', 'padding' => ['top' => 6, 'right' => 12, 'bottom' => 6, 'left' => 12], 'width' => 'longest', 'gap' => 4,
+                    'fill' => '#285E58', 'padding' => ['top' => 6, 'right' => 12, 'bottom' => 6, 'left' => 12], 'width' => 'longest', 'gap' => -4,
                     'userColor' => ['colors' => ['#ffd400'], 'free' => false],
                 ]],
                 ['kind' => 'text', 'id' => 'bar', 'text' => 'Pruh', 'font' => self::FONT, 'size' => 40, 'x' => 80, 'y' => 400, 'width' => 900, 'background' => [
@@ -619,7 +619,7 @@ final class DesignCompilerTest extends TestCase
             'fill' => '#285e58',
             'padding' => ['top' => 6.0, 'right' => 12.0, 'bottom' => 6.0, 'left' => 12.0],
             'widthMode' => 'longest',
-            'gap' => 4.0,
+            'gap' => -4.0,
             'fixedHeight' => null,
             'userColor' => ['colors' => ['#ffd400'], 'free' => false],
         ], $byText['Nadpis']['textBackground']);

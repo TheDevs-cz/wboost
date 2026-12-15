@@ -197,7 +197,8 @@
      * indent) instead of moving the textbox; elements are full width. Each
      * lane already holds its line's full box (leading included), so the
      * leading compensation gives way to the background's gap between the
-     * elements. `measure(runs, width, background)` receives the element's
+     * elements (negative = the elements overlap; like between two lines the
+     * step never drops below 1 px). `measure(runs, width, background)` receives the element's
      * background (null without one).
      *
      * Returns { height, elements } — elements in paint order:
@@ -214,7 +215,7 @@
         var blockSpacing = Math.max(0, (config && config.blockSpacing) || 0);
         var background = (geom && geom.background) || null;
         var leading = background
-            ? Math.max(0, Number(background.gap) || 0)
+            ? Number(background.gap) || 0
             : Math.max(0, (geom && geom.lineLeading) || 0);
         var itemWidth = background ? geom.width : Math.max(10, geom.width - indent);
         var itemLeft = background ? 0 : indent;
@@ -222,6 +223,11 @@
         var itemBackground = background ? withLeftPadding(background, bulletLeft + indent) : null;
         var paragraphBackground = background ? withLeftPadding(background, bulletLeft) : null;
         var textCount = 0;
+        var bottom = 0;
+        var advance = function (height) {
+            bottom = Math.max(bottom, y + height);
+            y += background ? Math.max(1, height + leading) : height + leading;
+        };
 
         (Array.isArray(blocks) ? blocks : []).forEach(function (block, blockIndex) {
             if (blockIndex > 0) {
@@ -230,7 +236,7 @@
             if (block.type === 'p') {
                 var height = measure(block.runs, geom.width, paragraphBackground);
                 elements.push({ kind: 'text', runs: block.runs, left: 0, top: y, width: geom.width, background: paragraphBackground });
-                y += height + leading;
+                advance(height);
                 textCount += 1;
                 return;
             }
@@ -245,14 +251,14 @@
                 }
                 elements.push(bullet);
                 elements.push({ kind: 'text', runs: itemRuns, left: itemLeft, top: y, width: itemWidth, background: itemBackground });
-                y += itemHeight + leading;
+                advance(itemHeight);
                 textCount += 1;
             });
         });
 
         // The stack, like one flowing Textbox, carries NO trailing leading.
         if (textCount > 0) {
-            y -= leading;
+            y = background ? bottom : y - leading;
         }
 
         return { height: y, elements: elements };

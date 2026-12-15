@@ -438,7 +438,7 @@ readonly final class DesignLinter
 
             $lane = $background->paddingTop + $element->size * TextMeasurer::FONT_SIZE_MULT * $element->lineHeight + $background->paddingBottom;
 
-            return $lane * $safeLines + $background->gap * ($safeLines - 1);
+            return $background->stackHeight($lane, $safeLines);
         }
 
         return TextMeasurer::heightOfLines($safeLines, $element->size, $element->lineHeight);

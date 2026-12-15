@@ -15,7 +15,9 @@
  *     widthMode: 'line'    — every lane as wide as its own line (+ padding)
  *              | 'longest' — every lane as wide as the longest line
  *              | 'box'     — every lane spans the element width (= fixed width)
- *     gap:       px between two lanes (0 = lanes touch: one shape)
+ *     gap:       px between two lanes (0 = lanes touch: one shape; negative =
+ *                the lanes overlap and the lines move closer together — the
+ *                pitch never drops below MIN_PITCH),
  *     fixedHeight: null | px — the element is exactly that tall, the lane
  *                stack is centred in it and anything outside is CLIPPED,
  *     userColor: absent | {colors: ['#rrggbb', …], free: bool} — the end user
@@ -26,14 +28,14 @@
  * the glyphs centred in their line box (CSS-like half leading) — so
  * „Řádkování“ keeps its meaning (the line's own height) and the gap is the
  * space BETWEEN two backgrounds, an independent setting. The pitch between
- * two lines is lane + gap. Horizontally the text wraps inside
+ * two lines is lane + gap (≥ MIN_PITCH). Horizontally the text wraps inside
  * width − padding.left − padding.right and aligns inside that inner width.
  *
  * How Fabric is bent (7.3.1, verified against its source):
  * - wrapping: `_splitTextIntoLines` runs with `this.width` narrowed to the
  *   inner width (so fabric_break_word.js, which reads `this.width`, breaks at
  *   the same limit); `dynamicMinWidth` gets the padding back.
- * - `getHeightOfLine(i)` = lane i + gap (every consumer — rendering, caret,
+ * - `getHeightOfLine(i)` = lane i + gap, the pitch (every consumer — rendering, caret,
  *   click-to-caret, selection — advances lines by it), `calcTextHeight()` =
  *   the lane stack (or the fixed height), `_getTopOffset` / `_getLeftOffset`
  *   step inside the padding, `_getLineLeftOffset` / `enlargeSpaces` align and
@@ -57,11 +59,21 @@
 
     var WIDTH_MODES = ['line', 'longest', 'box'];
     var MAX_PX = 2000;
+    /** A negative gap never stops the lines from advancing (px per line).
+     *  Mirrored by text_measure.js, layoutStack and PHP TextBackground. */
+    var MIN_PITCH = 1;
 
     function px(value) {
         var n = Number(value);
         if (!isFinite(n) || n < 0) return 0;
         return Math.min(MAX_PX, n);
+    }
+
+    /** Like px(), but the gap may be negative (overlapping lanes). */
+    function signedPx(value) {
+        var n = Number(value);
+        if (!isFinite(n)) return 0;
+        return Math.max(-MAX_PX, Math.min(MAX_PX, n));
     }
 
     function isPaint(fill) {
@@ -85,7 +97,7 @@
                 left: px(padding.left),
             },
             widthMode: WIDTH_MODES.indexOf(raw.widthMode) >= 0 ? raw.widthMode : 'line',
-            gap: px(raw.gap),
+            gap: signedPx(raw.gap),
             fixedHeight: fixed !== null && isFinite(fixed) && fixed > 0 ? Math.min(20000, fixed) : null,
         };
     }
@@ -164,13 +176,19 @@
             return bg.padding.top + lineBox(object, i) + bg.padding.bottom;
         }
 
+        /** Distance from lane i's top to the next lane's top. */
+        function pitch(object, bg, i) {
+            return Math.max(MIN_PITCH, laneHeight(object, bg, i) + bg.gap);
+        }
+
         /** Height of the lane stack (no fixed height applied). */
         function stackHeight(object, bg) {
             var lines = object._textLines ? object._textLines.length : 0;
+            var top = 0;
             var height = 0;
             for (var i = 0; i < lines; i++) {
-                height += laneHeight(object, bg, i);
-                if (i > 0) height += bg.gap;
+                height = Math.max(height, top + laneHeight(object, bg, i));
+                top += pitch(object, bg, i);
             }
             return height;
         }
@@ -197,7 +215,7 @@
         proto.getHeightOfLine = function (lineIndex) {
             var bg = settingsOf(this);
             if (!bg) return original.getHeightOfLine.call(this, lineIndex);
-            return laneHeight(this, bg, lineIndex) + bg.gap;
+            return pitch(this, bg, lineIndex);
         };
 
         proto.calcTextHeight = function () {
@@ -298,8 +316,11 @@
                 ctx.rect(-this.width / 2, -this.height / 2, this.width, this.height);
                 ctx.clip();
             }
-            paintLanes(this, bg, ctx);
-            original.render.call(this, ctx);
+            // A list's block stack with overlapping lanes is drawn in two
+            // passes (all lanes, then all glyphs — see the render template):
+            // the instance-only `wboostTextBgPart` picks one, unset = both.
+            if (this.wboostTextBgPart !== 'text') paintLanes(this, bg, ctx);
+            if (this.wboostTextBgPart !== 'lanes') original.render.call(this, ctx);
             ctx.restore();
         };
 
@@ -395,7 +416,7 @@
                 if (!skip && laneW > 0 && h > 0) {
                     result.push({ left: x, top: y, width: laneW, height: h });
                 }
-                top += laneH + bg.gap;
+                top += pitch(object, bg, i);
             }
             return result;
         }

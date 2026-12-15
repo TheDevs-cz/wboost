@@ -341,7 +341,7 @@
                     // measure() is called once per text element in element
                     // order (module contract) — queue the boxes and zip below.
                     const boxes = [];
-                    const measure = (fragmentRuns, width, elementBackground) => {
+                    const createBox = (fragmentRuns, width, elementBackground) => {
                         const box = new fabric.Textbox('', {
                             // Fabric v7 defaults originX/originY to CENTER —
                             // designed objects carry their serialized 'left'/
@@ -363,6 +363,10 @@
                             selectable: false,
                         });
                         WBoostRichTextRuns.applyToTextbox(box, fragmentRuns, fabric.util.stylesFromArray);
+                        return box;
+                    };
+                    const measure = (fragmentRuns, width, elementBackground) => {
+                        const box = createBox(fragmentRuns, width, elementBackground);
                         boxes.push(box);
                         return box.height;
                     };
@@ -400,6 +404,13 @@
                     const checkboxCheckedImageEl = await decodeImage(config.checkboxCheckedImageSrc);
                     const ImageClass = fabric.FabricImage || fabric.Image;
 
+                    // A negative gap overlaps the elements' lanes, and each
+                    // element is its own Textbox: the next lane would cover
+                    // the previous glyphs. Draw all lanes first (a lanes-only
+                    // twin per element), then all glyphs.
+                    const overlapping = background !== null && background.gap < 0;
+                    const laneTwins = [];
+
                     const children = [];
                     layout.elements.forEach((element) => {
                         if (element.kind === 'text') {
@@ -408,6 +419,14 @@
                             box.set({ left: obj.left + element.left, top: obj.top + element.top });
                             box.setCoords();
                             children.push(box);
+                            if (overlapping) {
+                                const twin = createBox(element.runs, element.width, element.background);
+                                twin.set({ left: box.left, top: box.top });
+                                twin.setCoords();
+                                twin.wboostTextBgPart = 'lanes';
+                                box.wboostTextBgPart = 'text';
+                                laneTwins.push(twin);
+                            }
                             return;
                         }
 
@@ -512,11 +531,11 @@
                         // The lanes paint UNDER the bullets — texts first.
                         const markers = children.filter((child) => !(child instanceof fabric.Textbox));
                         children.length = 0;
-                        children.push(...textChildren, ...markers);
+                        children.push(...laneTwins, ...textChildren, ...markers);
                         // „Stejná šířka“ across the whole stack.
                         if (background.widthMode === 'longest') {
                             const lane = Math.max(0, ...textChildren.map((box) => box.wboostTextBackgroundLongestLane()));
-                            textChildren.forEach((box) => { box.wboostTextBgLongestLane = lane; box.dirty = true; });
+                            [...laneTwins, ...textChildren].forEach((box) => { box.wboostTextBgLongestLane = lane; box.dirty = true; });
                         }
                     }
 
@@ -531,7 +550,9 @@
                         child.visible = designVisible;
                         child.opacity = designOpacity;
                         child.globalCompositeOperation = designBlend;
-                        if (obj.shadow) child.set('shadow', obj.shadow.toObject ? obj.shadow.toObject() : obj.shadow);
+                        // Split lanes / glyphs: the lanes cast the shadow (the
+                        // glyphs' own would fall onto the lanes).
+                        if (obj.shadow && child.wboostTextBgPart !== 'text') child.set('shadow', obj.shadow.toObject ? obj.shadow.toObject() : obj.shadow);
                     });
 
                     const index = canvas.getObjects().indexOf(obj);

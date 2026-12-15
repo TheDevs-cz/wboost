@@ -120,9 +120,13 @@ export default class extends Controller {
         const text = this._activeText();
         const bg = this._current(text);
         if (!bg || !this.hasGapTarget) return;
+        // Negative = the bars overlap. A half-typed "-" reads as '' — wait
+        // for the number; an emptied field means 0 once it is committed.
+        if (this.gapTarget.value === '' && event.type !== 'change') return;
         const gap = Number(this.gapTarget.value);
-        if (this.gapTarget.value !== '' && !Number.isFinite(gap)) return;
-        this._write(text, { ...bg, gap: Math.max(0, gap || 0) });
+        if (!Number.isFinite(gap)) return;
+        this._write(text, { ...bg, gap });
+        if (event.type === 'change') this.gapTarget.value = String(round(this._current(text).gap));
         this._commit(text, { history: event.type === 'change' });
     }
 

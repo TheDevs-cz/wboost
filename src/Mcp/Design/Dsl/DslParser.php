@@ -472,7 +472,8 @@ final class DslParser
      * grammar); `padding` one number for every side or `{top, right, bottom,
      * left}`; `width` "line" (each line its own bar, the default), "longest"
      * (every bar as wide as the longest line — with gap 0 one block) or "box"
-     * (every bar the element's width); `gap` the space between two bars;
+     * (every bar the element's width); `gap` the space between two
+     * bars (negative = they overlap);
      * `height` a FIXED height (the text is centred, overflow clipped);
      * `userColor: {colors, free}` lets the end user recolour it.
      *
@@ -530,7 +531,7 @@ final class DslParser
             $width = TextBackground::WIDTH_LINE;
         }
 
-        $gap = $this->readNonNegativeNumber($blockPath, $value, 'gap') ?? 0.0;
+        $gap = $this->readNumber($blockPath, $value, 'gap') ?? 0.0;
         $height = $this->readPositiveNumber($blockPath, $value, 'height');
 
         $userColor = false;

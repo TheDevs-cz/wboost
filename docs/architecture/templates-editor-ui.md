@@ -214,7 +214,14 @@ behind a Textbox, the „Pozadí textu“ section of the text popover
 - **Model (Jan's calls, 2026-12-10)**: lane i = padding.top + line i's glyph
   height × lineHeight + padding.bottom — „Řádkování“ keeps its meaning (the
   line's own height, glyphs centred in it CSS-style) and the GAP is a
-  separate setting, the space BETWEEN two backgrounds. Widths: `line` = each
+  separate setting, the space BETWEEN two backgrounds. It may be NEGATIVE
+  (2026-12-15, designers' request): the bars overlap and the lines move
+  closer; the pitch lane + gap never drops below 1 px (`MIN_PITCH`, mirrored
+  in `text_measure.js`, `layoutStack`, `TextBackground::stackHeight`, mfkfm
+  `text-layout.ts`). All lanes paint before any glyph, as one path, so an
+  overlap neither covers text nor darkens a translucent fill; a list's stack
+  elements are separate Textboxes, so with a negative gap the render template
+  draws lanes-only twins first (`wboostTextBgPart`). Widths: `line` = each
   lane as wide as its line (+ padding), `longest` = all as wide as the
   longest line, `box` = all span the element width (= „pevná šířka“, the
   native Textbox width). „Jeden celek“ is not a mode: `longest` + gap 0.
@@ -297,7 +304,7 @@ behind a Textbox, the „Pozadí textu“ section of the text popover
   `textBackground` (`DslParser::readTextBackground`, `TextElement::background`,
   decompiler reads it back without a loss); the linter wraps inside the
   padding and measures lanes (`DesignLinter::conservativeTextHeight`).
-- Golden: `tests/Golden/TextBackgroundRenderTest.php` (lanes + gap, one
+- Golden: `tests/Golden/TextBackgroundRenderTest.php` (lanes + gap, negative gap, one
   shape, strict fixed height, gradient, a list with bullets inside the
   lanes).
 

@@ -16,7 +16,7 @@ namespace WBoost\Web\Value;
  * background's outer extent, the text is laid out inside the padding), so
  * every box consumer sees it without knowing about it. Lane i = padding.top
  * + line i's glyph height × lineHeight + padding.bottom; lanes are
- * `gap` apart; `widthMode` decides how wide each lane is; a `fixedHeight`
+ * `gap` apart (negative = they overlap); `widthMode` decides how wide each lane is; a `fixedHeight`
  * makes the box exactly that tall (the stack centred, the rest clipped).
  */
 final readonly class TextBackground
@@ -31,6 +31,8 @@ final readonly class TextBackground
     /** Same cap as the JS `MAX_PX` (padding, gap). */
     public const float MAX_PX = 2000.0;
     public const float MAX_FIXED_HEIGHT = 20000.0;
+    /** Same floor as the JS `MIN_PITCH`: a negative gap never stops the lines from advancing. */
+    public const float MIN_PITCH = 1.0;
 
     /**
      * @param string|array<array-key, mixed> $fill `#rrggbb` or a Fabric gradient object (percentage units)
@@ -104,7 +106,7 @@ final readonly class TextBackground
             paddingBottom: self::px($padding['bottom'] ?? null),
             paddingLeft: self::px($padding['left'] ?? null),
             widthMode: is_string($widthMode) && in_array($widthMode, self::WIDTH_MODES, true) ? $widthMode : self::WIDTH_LINE,
-            gap: self::px($raw['gap'] ?? null),
+            gap: self::signedPx($raw['gap'] ?? null),
             fixedHeight: $fixedHeight,
             userColor: $user !== null,
             userColors: $userColors,
@@ -204,6 +206,19 @@ final readonly class TextBackground
         }
 
         return $raw;
+    }
+
+    /**
+     * Height of `$lines` equal lanes stacked with the gap (no fixed height).
+     */
+    public function stackHeight(float $lane, int $lines): float
+    {
+        return $lane + max(self::MIN_PITCH, $lane + $this->gap) * (max(1, $lines) - 1);
+    }
+
+    private static function signedPx(mixed $value): float
+    {
+        return is_numeric($value) ? max(-self::MAX_PX, min(self::MAX_PX, (float) $value)) : 0.0;
     }
 
     private static function px(mixed $value): float

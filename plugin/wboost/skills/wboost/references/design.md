@@ -361,7 +361,7 @@ within the document. Slugs carry input identity across saves.
   line its own bar as wide as that line, `"longest"` makes every bar as wide
   as the longest line (with `gap: 0` that is ONE block), `"box"` makes every
   bar the element's `width`. `gap` is the space between two bars (canvas px,
-  default 0); it is not the line height (`lineHeight` stays the line's own
+  default 0; negative = the bars overlap and the lines move closer); it is not the line height (`lineHeight` stays the line's own
   height). `height` fixes the height (the text is centred, overflow is
   clipped). `userColor: {"colors": ["#ffd400"], "free": false}` lets the user
   recolour it (the text's own colour stays). The element's `width` is the

@@ -247,7 +247,8 @@
         var fullLine = style.fontSize * FONT_SIZE_MULT * style.lineHeight;
         if (background) {
             var lane = (Number(padding.top) || 0) + fullLine + (Number(padding.bottom) || 0);
-            return lane * lineCount + (Number(background.gap) || 0) * (lineCount - 1);
+            // A negative gap overlaps the lanes; a line still advances ≥ 1 px.
+            return lane + Math.max(1, lane + (Number(background.gap) || 0)) * (lineCount - 1);
         }
         var lastLine = style.fontSize * FONT_SIZE_MULT;
         return fullLine * (lineCount - 1) + lastLine;

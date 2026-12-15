@@ -5,6 +5,15 @@ every deploy. When the server is newer than your skill, Claude tells you once
 per session how to update (see the README). Versions follow `x.y.z`: a new or
 changed tool or parameter is at least a minor bump.
 
+## 0.23.0 — 2026-12-15
+
+**Overlapping bars behind a text.**
+
+Changed parameters
+- `set_design` text `background.gap` may be negative (canvas px): the bars
+  overlap and the lines move closer together. The bars are painted under all
+  the glyphs, so an overlap never covers text.
+
 ## 0.22.1 — 2026-12-10
 
 **Clients only fill and export.**
