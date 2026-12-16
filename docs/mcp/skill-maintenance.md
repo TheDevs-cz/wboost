@@ -52,6 +52,7 @@ docker compose exec -e WBOOST_WRITE_SKILL_MANIFEST=1 web vendor/bin/phpunit test
 | route | how updates arrive | what we built |
 |---|---|---|
 | Claude Code plugin | Only when the user updates: third-party marketplaces have auto-update **off** by default, and an update is keyed on the plugin `version` (same version = no update even with new commits). `claude plugin marketplace update wboost && claude plugin update wboost@wboost`, restart. Or `/plugin` → Marketplaces → wboost → *Enable auto-update* once. | the version check below; the README / connect.md document the toggle |
+| claude.ai / Desktop plugin | From the GitHub marketplace the user added: *Check for updates*, or *Sync automatically* once (Anthropic's docs state neither its default nor how often it runs). | the same marketplace as Claude Code; `SkillRelease::UPDATE_CLAUDE_AI` names both routes |
 | claude.ai uploaded skill | Never: an uploaded skill is a copy; the documented route is delete + re-upload. (Skills uploaded via the API do not reach claude.ai, so we cannot push.) | a stable zip: `https://github.com/TheDevs-cz/wboost/releases/latest/download/wboost-skill.zip`, built by `.github/workflows/plugin-release.yml` on every new version |
 | no skill at all | — | the server instructions + `skill.status: unknown` tell Claude to mention once how to install it |
 

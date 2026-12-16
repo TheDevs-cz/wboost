@@ -49,8 +49,14 @@ final class SkillRelease
     /** Claude Code without the plugin yet. */
     public const string INSTALL_CLAUDE_CODE = 'run `claude plugin marketplace add TheDevs-cz/wboost && claude plugin install wboost@wboost` and restart Claude Code';
 
-    /** claude.ai / Claude Desktop: an uploaded skill never updates itself — delete and re-upload. */
-    public const string UPDATE_CLAUDE_AI = 'download ' . self::ZIP_URL . ', delete the old "wboost" skill in Settings → Capabilities → Skills and upload the new zip';
+    /**
+     * claude.ai / Claude Desktop. The plugin (added from the GitHub marketplace)
+     * can be refreshed in place; an uploaded skill never updates itself.
+     */
+    public const string UPDATE_CLAUDE_AI = 'if wboost was added as a plugin: Customize → Plugins → Add → Manage marketplaces → wboost → Check for updates (Sync automatically keeps it current), then start a new chat; if it was uploaded as a zip: download ' . self::ZIP_URL . ', delete the old "wboost" skill in Customize → Skills and upload the new zip (Add → Upload skill)';
+
+    /** claude.ai / Claude Desktop without the skill yet. */
+    public const string INSTALL_CLAUDE_AI = 'Customize → Plugins → Add → Add marketplace → TheDevs-cz/wboost, then install wboost; or upload ' . self::ZIP_URL . ' in Customize → Skills (Add → Upload skill)';
 
     public const string STATUS_CURRENT = 'current';
 
@@ -77,7 +83,7 @@ final class SkillRelease
                     'No skillVersion was sent. If a skill named "wboost" is available to you, load it now and follow it — do not tell the user anything about versions. Only if no wboost skill is available at all, tell the user once in this session — after finishing what they asked, never instead of it — that the wboost skill %s teaches these tools and how to get it: Claude Code: %s; claude.ai: %s.',
                     self::VERSION,
                     self::INSTALL_CLAUDE_CODE,
-                    self::UPDATE_CLAUDE_AI,
+                    self::INSTALL_CLAUDE_AI,
                 ),
                 whatsNew: self::WHATS_NEW,
                 updateClaudeCode: self::UPDATE_CLAUDE_CODE,
