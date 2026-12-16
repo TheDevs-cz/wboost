@@ -43,16 +43,20 @@ readonly final class ApproveOAuthClientHandler
 
         if ($approval !== null) {
             $approval->approve($message->scopes, $now);
+            $approval->followPermissions($message->followsPermissions);
 
             return;
         }
 
-        $this->approvals->add(new OAuthClientApproval(
+        $approval = new OAuthClientApproval(
             $message->approvalId,
             $user,
             $message->clientIdentifier,
             $message->scopes,
             $now,
-        ));
+        );
+        $approval->followPermissions($message->followsPermissions);
+
+        $this->approvals->add($approval);
     }
 }

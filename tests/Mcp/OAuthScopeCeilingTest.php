@@ -12,6 +12,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
 use WBoost\Web\Entity\User;
 use WBoost\Web\Mcp\Security\McpScope;
+use WBoost\Web\Mcp\Security\McpScopeCeiling;
 use WBoost\Web\Repository\UserRepository;
 use WBoost\Web\Tests\DataFixtures\TestDataFixture;
 use WBoost\Web\Tests\TestingLogin;
@@ -107,13 +108,73 @@ final class OAuthScopeCeilingTest extends WebTestCase
     }
 
     /**
+     * Widening does NOT reach an existing token by itself: the user approved a
+     * list, and the admin cannot add to it behind their back.
+     */
+    public function testWideningTheCeilingDoesNotReachATokenWithoutTheUsersConsent(): void
+    {
+        $client = self::createClient();
+        $token = self::oauthToken($client, TestDataFixture::USER_2_EMAIL, [McpScope::TemplatesRead->value]);
+
+        self::setCeiling($client, TestDataFixture::USER_2_ID, [McpScope::TemplatesRead->value, McpScope::GalleryWrite->value]);
+
+        self::assertProbe($client, $token, TestDataFixture::USER_2_EMAIL . '|' . McpScope::TemplatesRead->value);
+    }
+
+    /**
+     * With the consent the SAME token follows the setting both ways, on the
+     * next request.
+     */
+    public function testAConnectionThatFollowsPermissionsGainsAndLosesThemLive(): void
+    {
+        $client = self::createClient();
+        $token = self::oauthToken($client, TestDataFixture::USER_2_EMAIL, McpScope::values(), followPermissions: true);
+
+        self::setCeiling($client, TestDataFixture::USER_2_ID, [McpScope::TemplatesDesign->value, McpScope::GalleryWrite->value]);
+        self::assertProbe($client, $token, sprintf(
+            '%s|%s,%s,%s',
+            TestDataFixture::USER_2_EMAIL,
+            McpScope::GalleryWrite->value,
+            McpScope::TemplatesDesign->value,
+            McpScope::TemplatesRead->value,
+        ));
+
+        self::setCeiling($client, TestDataFixture::USER_2_ID, [McpScope::TemplatesRead->value]);
+        self::assertProbe($client, $token, TestDataFixture::USER_2_EMAIL . '|' . McpScope::TemplatesRead->value);
+    }
+
+    /**
+     * A token with no MCP scope (the REST API's `api`) is never widened, even
+     * for an account that is allowed everything.
+     */
+    public function testATokenWithoutAnMcpScopeIsNeverWidened(): void
+    {
+        self::bootKernel();
+        $user = self::getContainer()->get(UserRepository::class)->getById(Uuid::fromString(TestDataFixture::USER_1_ID));
+
+        self::assertNotSame([], $user->allowedMcpScopes());
+        self::assertSame(['api'], McpScopeCeiling::follow($user, ['api']));
+        self::assertSame([], McpScopeCeiling::follow($user, []));
+    }
+
+    /**
      * @param list<string> $scopes
      */
-    private static function oauthToken(KernelBrowser $client, string $email, array $scopes): string
+    private static function setCeiling(KernelBrowser $client, string $userId, array $scopes): void
+    {
+        $user = $client->getContainer()->get(UserRepository::class)->getById(Uuid::fromString($userId));
+        $user->changeMcpScopes($scopes);
+        $client->getContainer()->get(EntityManagerInterface::class)->flush();
+    }
+
+    /**
+     * @param list<string> $scopes
+     */
+    private static function oauthToken(KernelBrowser $client, string $email, array $scopes, bool $followPermissions = false): string
     {
         self::registerPublicClient($client);
 
-        $token = TestingOAuthClient::accessToken($client, $email, $scopes);
+        $token = TestingOAuthClient::accessToken($client, $email, $scopes, $followPermissions);
 
         $client->getCookieJar()->clear();
 

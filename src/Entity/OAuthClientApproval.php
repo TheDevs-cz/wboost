@@ -43,6 +43,17 @@ use Ramsey\Uuid\UuidInterface;
  * was displayed on a consent screen at the moment it was added; nothing can
  * enter this column without having been shown.
  *
+ * ## `followsPermissions` — the one standing consent to FUTURE scopes
+ *
+ * A token's scopes are fixed when it is issued, so a permission an admin adds
+ * later ({@see User::$mcpScopes}) would need a reconnect. A user may instead
+ * agree, per application, that it always has whatever the admin allows —
+ * {@see \WBoost\Web\Mcp\Security\McpOAuthAuthenticator} then reads the live
+ * setting instead of the token. Only the user turns it on (the consent screen's
+ * checkbox, off by default, or the switch on "Propojené aplikace"); never an
+ * admin, and never a script. It does not enter `scopes` and does not affect
+ * {@see covers()}: that column stays a record of what was listed on screen.
+ *
  * ## Revocation is a DELETE, not a flag
  *
  * Unlike {@see McpAccessToken}, whose row survives revocation as an audit
@@ -68,6 +79,11 @@ class OAuthClientApproval
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $lastUsedAt = null;
+
+    /** See the class docblock: permissions an admin adds later apply without a reconnect. */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::BOOLEAN, options: ['default' => false])]
+    public bool $followsPermissions = false;
 
     /**
      * @param list<string> $scopes the EFFECTIVE (implication-expanded) set shown to the user
@@ -157,6 +173,15 @@ class OAuthClientApproval
         }
 
         return true;
+    }
+
+    /**
+     * The user's LATEST answer wins — unlike the scopes, it is never merged, so
+     * leaving the box empty on a later consent screen withdraws it.
+     */
+    public function followPermissions(bool $follows): void
+    {
+        $this->followsPermissions = $follows;
     }
 
     public function markUsed(DateTimeImmutable $now): void

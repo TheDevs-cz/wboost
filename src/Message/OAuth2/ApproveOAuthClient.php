@@ -27,6 +27,8 @@ readonly final class ApproveOAuthClient
         public UuidInterface $userId,
         public string $clientIdentifier,
         public array $scopes,
+        /** {@see \WBoost\Web\Entity\OAuthClientApproval::$followsPermissions} */
+        public bool $followsPermissions = false,
     ) {
     }
 }

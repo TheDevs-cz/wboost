@@ -19,6 +19,7 @@ use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
 use WBoost\Web\Entity\User;
+use WBoost\Web\Repository\OAuthClientApprovalRepository;
 
 /**
  * The SECOND credential `/_mcp` accepts (S8-T6): an OAuth 2.1 bearer token
@@ -48,7 +49,8 @@ use WBoost\Web\Entity\User;
  *
  * ## Scope translation is DELIBERATELY not a translation
  *
- * The JWT's `scopes` claim is copied VERBATIM, exactly as the PAT path copies
+ * Admin-set permissions aside (see {@see createToken()}), the JWT's `scopes`
+ * claim is copied VERBATIM, exactly as the PAT path copies
  * `mcp_access_token.scopes`. There is no mapping table, because
  * {@see McpScope::fromStrings()} already owns the rule: a string this release
  * does not understand is DROPPED. That is what makes the dangerous case safe by
@@ -87,12 +89,16 @@ final class McpOAuthAuthenticator extends AbstractAuthenticator
     /** Carries the token's scopes from {@see authenticate()} to {@see createToken()}. */
     private const string PASSPORT_SCOPES = 'mcp_oauth_scopes';
 
+    /** The OAuth client the token was issued to — which approval applies. */
+    private const string PASSPORT_CLIENT = 'mcp_oauth_client';
+
     public function __construct(
         private readonly ResourceServer $resourceServer,
         #[Autowire(service: 'league.oauth2_server.factory.psr_http')]
         private readonly HttpMessageFactoryInterface $httpMessageFactory,
         private readonly McpTokenGenerator $tokenGenerator,
         private readonly McpChallenge $challenge,
+        private readonly OAuthClientApprovalRepository $approvals,
     ) {
     }
 
@@ -148,6 +154,7 @@ final class McpOAuthAuthenticator extends AbstractAuthenticator
         $passport = new SelfValidatingPassport(new UserBadge($subject));
 
         $passport->setAttribute(self::PASSPORT_SCOPES, self::stringList($validated->getAttribute('oauth_scopes')));
+        $passport->setAttribute(self::PASSPORT_CLIENT, $validated->getAttribute('oauth_client_id'));
 
         return $passport;
     }
@@ -166,10 +173,14 @@ final class McpOAuthAuthenticator extends AbstractAuthenticator
 
         // The admin-set ceiling, re-applied on EVERY request: the token was
         // capped when issued, but an admin narrowing the ceiling afterwards
-        // must not wait out the token (or its refresh chain). PATs are not
-        // capped here — an admin chose their scopes when minting them.
+        // must not wait out the token (or its refresh chain). Widening reaches
+        // an existing token only when its user agreed to that for this very
+        // application. PATs are not capped here — an admin chose their scopes
+        // when minting them.
         if ($user instanceof User) {
-            $scopes = McpScopeCeiling::cap($user, $scopes);
+            $scopes = $this->followsPermissions($user, $passport->getAttribute(self::PASSPORT_CLIENT))
+                ? McpScopeCeiling::follow($user, $scopes)
+                : McpScopeCeiling::cap($user, $scopes);
         }
 
         // THE SEAM (S1-T2), fed identically to the PAT path: raw wire strings,
@@ -197,6 +208,15 @@ final class McpOAuthAuthenticator extends AbstractAuthenticator
             'invalid_token',
             'The OAuth access token is invalid, expired or revoked.',
         );
+    }
+
+    private function followsPermissions(User $user, mixed $clientIdentifier): bool
+    {
+        if (!is_string($clientIdentifier) || $clientIdentifier === '') {
+            return false;
+        }
+
+        return $this->approvals->findFor($user, $clientIdentifier)->followsPermissions ?? false;
     }
 
     /**

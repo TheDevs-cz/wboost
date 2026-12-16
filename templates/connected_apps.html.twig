@@ -47,6 +47,20 @@
                                 {% endfor %}
                             </ul>
                             <span class="ca-meta">Propojeno {{ app.approvedAt|date('j. n. Y H:i') }} · naposledy použito {{ app.lastUsedAt ? app.lastUsedAt|date('j. n. Y H:i') : '—' }}</span>
+                            {% if app.canFollowPermissions %}
+                            <form action="{{ path('connected_app_follow_permissions') }}" method="post" class="ca-follow">
+                                <input type="hidden" name="_token" value="{{ csrf_token('connected_app_follow_permissions') }}">
+                                <input type="hidden" name="clientIdentifier" value="{{ app.clientIdentifier }}">
+                                {% if not app.followsPermissions %}<input type="hidden" name="follow" value="1">{% endif %}
+                                <button type="submit" class="sw sm{{ app.followsPermissions ? ' on' }}" role="switch"
+                                        aria-checked="{{ app.followsPermissions ? 'true' : 'false' }}"
+                                        aria-labelledby="caFollow{{ loop.index }}" aria-describedby="caFollowHint{{ loop.index }}"></button>
+                                <span class="who">
+                                    <b id="caFollow{{ loop.index }}">Přidávat nová oprávnění automaticky</b>
+                                    <span id="caFollowHint{{ loop.index }}">Aplikace má vždy všechna oprávnění, která vašemu účtu povolí správce, bez nového propojení.</span>
+                                </span>
+                            </form>
+                            {% endif %}
                         </div>
                         {# No confirm dialog: disconnecting is recoverable (the app can
                            ask again) and an un-dismissable native confirm() is worse

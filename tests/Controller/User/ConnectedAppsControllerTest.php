@@ -30,6 +30,8 @@ final class ConnectedAppsControllerTest extends WebTestCase
 
     private const string REVOKE_PATH = '/user-profile/connected-apps/revoke';
 
+    private const string FOLLOW_PATH = '/user-profile/connected-apps/follow-permissions';
+
     public function testAnonymousVisitorIsSentToLogin(): void
     {
         $browser = self::createClient();
@@ -153,6 +155,39 @@ final class ConnectedAppsControllerTest extends WebTestCase
     }
 
     /**
+     * The switch gives an ALREADY connected app the account's other
+     * permissions — same token, no reconnect — and takes them back.
+     */
+    public function testTheSwitchMakesAConnectedAppFollowThePermissions(): void
+    {
+        $browser = self::createClient();
+        $token = self::connect($browser, [McpScope::TemplatesRead->value]);
+        self::assertStringNotContainsString('Nahrávat obrázky do galerie', self::page($browser));
+
+        self::flipFollow($browser);
+        self::assertStringContainsString('Nahrávat obrázky do galerie', self::page($browser), 'The page understates what the app may do.');
+        self::assertStringContainsString(McpScope::GalleryWrite->value, self::probe($browser, $token));
+
+        self::flipFollow($browser);
+        self::assertStringNotContainsString(McpScope::GalleryWrite->value, self::probe($browser, $token));
+    }
+
+    public function testAForgedFollowIsRejected(): void
+    {
+        $browser = self::createClient();
+        $token = self::connect($browser, [McpScope::TemplatesRead->value]);
+
+        $browser->request('POST', self::FOLLOW_PATH, [
+            '_token' => 'forged',
+            'clientIdentifier' => TestingOAuthClient::PUBLIC_CLIENT_ID,
+            'follow' => '1',
+        ]);
+
+        self::assertSame(Response::HTTP_FORBIDDEN, $browser->getResponse()->getStatusCode());
+        self::assertStringNotContainsString(McpScope::GalleryWrite->value, self::probe($browser, $token));
+    }
+
+    /**
      * A GET-triggerable or CSRF-less revoke would let any page on the internet
      * disconnect a user's integrations. Not catastrophic, but it is a state
      * change on someone's account made by someone else.
@@ -223,6 +258,30 @@ final class ConnectedAppsControllerTest extends WebTestCase
         TestingOAuthClient::registerPublicClient($browser->getContainer()->get(ClientManagerInterface::class));
 
         return TestingOAuthClient::accessToken($browser, TestDataFixture::USER_1_EMAIL, $scopes);
+    }
+
+    private static function page(KernelBrowser $browser): string
+    {
+        $browser->request('GET', self::PAGE);
+
+        return (string) $browser->getResponse()->getContent();
+    }
+
+    private static function flipFollow(KernelBrowser $browser): void
+    {
+        $crawler = $browser->request('GET', self::PAGE);
+
+        $browser->submit($crawler->filter('form[action="' . self::FOLLOW_PATH . '"]')->form());
+        self::assertResponseRedirects(self::PAGE);
+    }
+
+    private static function probe(KernelBrowser $browser, string $token): string
+    {
+        $sessionId = TestingMcpClient::connect($browser, $token);
+        TestingMcpClient::request($browser, 'tools/call', ['name' => 'auth_probe', 'arguments' => []], $sessionId, $token);
+        self::assertSame(Response::HTTP_OK, $browser->getResponse()->getStatusCode());
+
+        return (string) $browser->getResponse()->getContent();
     }
 
     /**

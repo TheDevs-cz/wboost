@@ -17,6 +17,9 @@ use WBoost\Web\Entity\User;
  * - every MCP request made with such a token ({@see McpOAuthAuthenticator}), so
  *   an admin narrowing the ceiling does not wait for the token to expire.
  *
+ * A connection whose user opted in follows the ceiling in BOTH directions on
+ * every request ({@see follow()}); any other one is only ever narrowed by it.
+ *
  * Only MCP scopes are capped. Anything else passes through untouched — the REST
  * API's `api` scope never reaches a user-bound grant, and unknown values are
  * the consent screen's to flag, not this class's to hide.
@@ -58,6 +61,36 @@ final class McpScopeCeiling
         }
 
         return $capped;
+    }
+
+    /**
+     * The live scopes of a connection whose user agreed that it follows their
+     * permissions ({@see \WBoost\Web\Entity\OAuthClientApproval::$followsPermissions}):
+     * everything the ceiling allows NOW, whatever the token was issued with.
+     *
+     * Only a token that carries an MCP scope is widened. A token without one
+     * (the REST API's `api`) was never an MCP connection, and must keep
+     * reaching nothing here.
+     *
+     * @param list<string> $scopes
+     *
+     * @return list<string>
+     */
+    public static function follow(User $user, array $scopes): array
+    {
+        $live = self::cap($user, $scopes);
+
+        if (McpScope::fromStrings($scopes) === []) {
+            return $live;
+        }
+
+        foreach ($user->allowedMcpScopes() as $allowed) {
+            if (in_array($allowed->value, $live, true) === false) {
+                $live[] = $allowed->value;
+            }
+        }
+
+        return $live;
     }
 
     /**

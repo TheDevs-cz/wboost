@@ -76,13 +76,28 @@
         </ul>
     </div>
 
+    {% if canFollowPermissions %}
+        {# Off unless the user ticks it: it consents to permissions that are not
+           on the list above. Belongs to the form below through `form`. #}
+        <div class="scopes">
+            <label class="scope" for="followPermissions">
+                <input type="checkbox" class="sr" id="followPermissions" name="followPermissions" value="1" form="consentForm"{{ followsPermissions ? ' checked' }}>
+                <span class="cb" aria-hidden="true">{{ icon('check') }}</span>
+                <span class="who">
+                    <b>Povolit i oprávnění, která mi správce přidá později</b>
+                    <span>Aplikace bude mít vždy všechna oprávnění, která vašemu účtu povolí správce WBoostu, i ta, která teď v seznamu nejsou. Nebudete ji kvůli nim muset znovu propojovat.</span>
+                </span>
+            </label>
+        </div>
+    {% endif %}
+
     <p class="auth-note">
         Oprávnění platí ve všech projektech, ke kterým máte přístup, a nikdy vám neumožní více,
         než na co máte právo sami. Přístup můžete kdykoli odebrat v sekci
         <a href="{{ path('connected_apps') }}">Propojené aplikace</a>.
     </p>
 
-    <form action="{{ path('oauth_consent') }}" method="post" class="auth-actions">
+    <form action="{{ path('oauth_consent') }}" method="post" class="auth-actions" id="consentForm">
         <input type="hidden" name="_token" value="{{ csrf_token(csrfTokenId) }}">
 
         <button type="submit" name="deny" value="1" class="btn btn-tertiary">Odmítnout</button>

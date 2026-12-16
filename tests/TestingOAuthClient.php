@@ -93,12 +93,12 @@ readonly final class TestingOAuthClient
      *
      * @param list<string> $scopes
      */
-    public static function accessToken(KernelBrowser $browser, string $email, array $scopes): string
+    public static function accessToken(KernelBrowser $browser, string $email, array $scopes, bool $followPermissions = false): string
     {
         TestingLogin::logInAsUser($browser, $email);
 
         $browser->request('GET', '/api/authorize?' . http_build_query(self::authorizeQuery($scopes)));
-        self::approveConsent($browser);
+        self::approveConsent($browser, $followPermissions);
 
         $location = (string) $browser->getResponse()->headers->get('Location');
         parse_str((string) parse_url($location, PHP_URL_QUERY), $params);
@@ -149,9 +149,9 @@ readonly final class TestingOAuthClient
      * rides along; hand-POSTing would silently test a path production does not
      * have.
      */
-    public static function approveConsent(KernelBrowser $browser): void
+    public static function approveConsent(KernelBrowser $browser, bool $followPermissions = false): void
     {
-        self::answerConsent($browser, 'approve');
+        self::answerConsent($browser, 'approve', $followPermissions);
     }
 
     /**
@@ -165,7 +165,7 @@ readonly final class TestingOAuthClient
         self::answerConsent($browser, 'deny');
     }
 
-    private static function answerConsent(KernelBrowser $browser, string $button): void
+    private static function answerConsent(KernelBrowser $browser, string $button, bool $followPermissions = false): void
     {
         $location = (string) $browser->getResponse()->headers->get('Location');
 
@@ -175,7 +175,11 @@ readonly final class TestingOAuthClient
 
         $crawler = $browser->followRedirect();
 
-        $browser->submit($crawler->selectButton($button)->form());
+        // Only ever ticks: an untouched box is submitted as the page drew it.
+        $browser->submit(
+            $crawler->selectButton($button)->form(),
+            $followPermissions ? ['followPermissions' => '1'] : [],
+        );
 
         // POST /oauth/consent answers with a redirect back to /api/authorize;
         // following it leaves the browser holding the client redirect, exactly

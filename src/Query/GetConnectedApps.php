@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use League\Bundle\OAuth2ServerBundle\Manager\ClientManagerInterface;
 use Psr\Clock\ClockInterface;
 use WBoost\Web\Entity\User;
+use WBoost\Web\Mcp\Security\McpScope;
 use WBoost\Web\Repository\OAuthClientApprovalRepository;
 use WBoost\Web\Services\OAuth2\DescribeConsentScopes;
 
@@ -65,18 +66,33 @@ readonly final class GetConnectedApps
             // identifier, which is never attacker-chosen.
             $name = method_exists($client, 'getName') ? trim($client->getName()) : '';
 
+            $canFollow = McpScope::fromStrings($approval->scopes) !== [];
+            $follows = $canFollow && $approval->followsPermissions;
+
             $apps[] = new ConnectedApp(
                 $approval->clientIdentifier,
                 $name !== '' ? $name : $approval->clientIdentifier,
-                $this->describeConsentScopes->describeGranted($approval->scopes),
+                $this->describeConsentScopes->describeGranted(
+                    $follows ? $this->allowedScopes($user) : $approval->scopes,
+                ),
                 $approval->approvedAt,
                 $approval->lastUsedAt,
                 $this->redirectHosts($client->getRedirectUris()),
                 $liveTokens[$approval->clientIdentifier] ?? 0,
+                $follows,
+                $canFollow,
             );
         }
 
         return $apps;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function allowedScopes(User $user): array
+    {
+        return array_map(static fn (McpScope $scope): string => $scope->value, $user->allowedMcpScopes());
     }
 
     /**

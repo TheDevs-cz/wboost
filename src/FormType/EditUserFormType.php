@@ -47,7 +47,7 @@ final class EditUserFormType extends AbstractType
             ->add('mcpScopes', ChoiceType::class, [
                 'label' => 'Oprávnění AI aplikací (přihlášení přes OAuth)',
                 'help' => 'Nejvýš tohle může AI aplikace připojená přihlášením tohoto uživatele získat. '
-                    . 'Tokeny vytvořené administrátorem mají vlastní oprávnění. Zúžení platí okamžitě.',
+                    . 'Tokeny vytvořené administrátorem mají vlastní oprávnění. Odebrání platí okamžitě, přidání jen u aplikací, kterým to uživatel povolil.',
                 'choices' => self::MCP_SCOPE_CHOICES,
                 'multiple' => true,
                 'expanded' => true,

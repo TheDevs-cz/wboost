@@ -91,11 +91,17 @@ with a `skill` object, and when your copy is older Claude mentions — once per
 session, after doing what you asked — what is new and the commands above. A
 client with no skill at all is told how to get it.
 
+**claude.ai / Claude Desktop (plugin, recommended):** Customize → Plugins →
+Add → Add marketplace → `TheDevs-cz/wboost`, then install *wboost*. Under Add →
+Manage marketplaces turn on *Sync automatically*, or use *Check for updates*.
+(Steps from Anthropic's docs, claude.com/docs/plugins/overview, checked
+2026-12-15; not yet clicked through with this repository.)
+
 **claude.ai / Claude Desktop (uploaded skill):** an uploaded skill never
 updates itself. Download the latest
 <https://github.com/TheDevs-cz/wboost/releases/latest/download/wboost-skill.zip>,
-delete the old *wboost* skill under Settings → Capabilities → Skills and upload
-the new zip. What changed: [`plugin/wboost/CHANGELOG.md`](../../plugin/wboost/CHANGELOG.md).
+delete the old *wboost* skill under Customize → Skills and upload the new zip
+(Add → Upload skill). What changed: [`plugin/wboost/CHANGELOG.md`](../../plugin/wboost/CHANGELOG.md).
 How releases are made: [`skill-maintenance.md`](skill-maintenance.md).
 
 ### Why the plugin does not ask for a token
@@ -185,6 +191,15 @@ which ones each person can get**:
   expires. A scope above the setting falls back to what it implies (design →
   read); a request that leaves nothing (e.g. `gallery:write` alone for a
   default user) is refused with `access_denied`. PATs are not affected by it.
+  **Widening it** does not reach an existing connection — the token holds the
+  scopes the user approved — unless the user agreed that the app follows their
+  permissions: the checkbox "Povolit i oprávnění, která mi správce přidá
+  později" on the consent screen, or the switch "Přidávat nová oprávnění
+  automaticky" at `/user-profile/connected-apps` (works for an app that is
+  already connected, no reconnect). Such an app has every scope the setting
+  allows at that moment (`oauth_client_approval.follows_permissions`, off by
+  default, set only by the user). Start a new chat so the client reloads the
+  tool list. Otherwise: disconnect and connect again.
 
 Pick the narrowest that does the job.
 
@@ -285,7 +300,7 @@ OAuth fields empty, or choose **Register automatically** — not "Use Claude's
 published identity", which wboost does not support. The skill can be uploaded
 separately: the release zip
 <https://github.com/TheDevs-cz/wboost/releases/latest/download/wboost-skill.zip>
-under Settings → Capabilities → Skills.
+under Customize → Skills (Add → Upload skill).
 
 **401 and the browser flow never starts.**
 Something is sending an `Authorization` header. A client that thinks it is
@@ -297,8 +312,9 @@ end rather than a retry. Remove the header (or drop and re-add the server with n
 Your credential lacks that tool's scope. `export_variant` needs
 `templates:export`; `preview_design` / `set_design` need `templates:design`;
 `upload_image` needs `gallery:write`. With OAuth, ask an admin to widen your
-"Oprávnění AI aplikací" setting, then re-authorize and approve the new
-permission. With a PAT, mint a new one — scopes cannot be edited on an
+"Oprávnění AI aplikací" setting; then either turn on "Přidávat nová oprávnění
+automaticky" for the app at `/user-profile/connected-apps` and start a new
+chat, or re-authorize and approve the new permission. With a PAT, mint a new one — scopes cannot be edited on an
 existing token.
 
 **The tool list is empty but the server is connected.**

@@ -17,7 +17,8 @@ use WBoost\Web\Value\ConsentScope;
 readonly final class ConnectedApp
 {
     /**
-     * @param list<ConsentScope> $scopes         the stored approval, re-described in today's Czech
+     * @param list<ConsentScope> $scopes         what the app may do, described in today's Czech: the stored
+     *                                           approval, or everything the account allows when it follows that
      * @param list<string>       $redirectHosts  hosts the client's codes are delivered to — the
      *                                           non-forgeable half of its identity
      * @param int                $liveTokenCount access tokens that are neither revoked nor expired;
@@ -31,6 +32,9 @@ readonly final class ConnectedApp
         public null|DateTimeImmutable $lastUsedAt,
         public array $redirectHosts,
         public int $liveTokenCount,
+        public bool $followsPermissions,
+        /** False for a connection with no MCP scope: following would change nothing. */
+        public bool $canFollowPermissions,
     ) {
     }
 }

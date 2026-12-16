@@ -13,7 +13,9 @@ use Symfony\Component\Security\Core\Authorization\Voter\AuthenticatedVoter;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use WBoost\Web\Entity\User;
+use WBoost\Web\Mcp\Security\McpScope;
 use WBoost\Web\Message\OAuth2\ApproveOAuthClient;
+use WBoost\Web\Repository\OAuthClientApprovalRepository;
 use WBoost\Web\Services\OAuth2\ConsentSession;
 use WBoost\Web\Services\OAuth2\DescribeConsentScopes;
 use WBoost\Web\Services\ProvideIdentity;
@@ -51,6 +53,7 @@ final class ConsentController extends AbstractController
     public function __construct(
         readonly private ConsentSession $consentSession,
         readonly private DescribeConsentScopes $describeConsentScopes,
+        readonly private OAuthClientApprovalRepository $approvals,
         readonly private MessageBusInterface $bus,
         readonly private ProvideIdentity $provideIdentity,
     ) {
@@ -73,6 +76,10 @@ final class ConsentController extends AbstractController
             return $this->redirectToRoute('dashboard');
         }
 
+        // Following the account's permissions only means something for the MCP
+        // scopes an admin sets per user, so nothing else is offered it.
+        $canFollowPermissions = McpScope::fromStrings($pending->scopes) !== [];
+
         if ($request->isMethod(Request::METHOD_POST)) {
             if (!$this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token'))) {
                 throw $this->createAccessDeniedException('Invalid CSRF token.');
@@ -91,6 +98,7 @@ final class ConsentController extends AbstractController
                     // The EFFECTIVE set — exactly the lines the screen showed,
                     // implications included. See DescribeConsentScopes.
                     $this->describeConsentScopes->effectiveValues($pending->scopes),
+                    $canFollowPermissions && $request->request->has('followPermissions'),
                 ));
             }
 
@@ -106,6 +114,10 @@ final class ConsentController extends AbstractController
         return $this->render('oauth_consent.html.twig', [
             'pending' => $pending,
             'scopes' => $this->describeConsentScopes->describe($pending->scopes),
+            'canFollowPermissions' => $canFollowPermissions,
+            // Unticked on a first connect; a re-approval shows the user's own
+            // earlier choice, because submitting the form overwrites it.
+            'followsPermissions' => $this->approvals->findFor($user, $pending->clientIdentifier)->followsPermissions ?? false,
             'csrfTokenId' => self::CSRF_TOKEN_ID,
         ]);
     }

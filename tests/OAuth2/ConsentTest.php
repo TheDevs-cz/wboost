@@ -7,6 +7,7 @@ namespace WBoost\Web\Tests\OAuth2;
 use League\Bundle\OAuth2ServerBundle\Manager\ClientManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\HttpFoundation\Response;
 use WBoost\Web\Mcp\Security\McpScope;
 use WBoost\Web\Tests\DataFixtures\TestDataFixture;
@@ -85,6 +86,39 @@ final class ConsentTest extends WebTestCase
         self::assertStringContainsString('Vytvářet a přepisovat šablony', $page);
         self::assertStringContainsString('Prohlížet vaše projekty a šablony', $page, 'The implied read scope was not shown.');
         self::assertStringContainsString('Je součástí oprávnění', $page, 'The implied scope was not marked as implied.');
+    }
+
+    /**
+     * Consent to FUTURE permissions is a separate, active choice: never
+     * pre-ticked on a first connect, remembered on a later one, and withdrawn
+     * by approving with the box empty.
+     */
+    public function testFollowingPermissionsIsOptInAndTheLatestAnswerWins(): void
+    {
+        $client = self::createClient();
+        self::registerPublicClient($client);
+        TestingLogin::logInAsUser($client, TestDataFixture::USER_1_EMAIL);
+        $box = 'input[name="followPermissions"]';
+
+        $client->request('GET', '/api/authorize?' . http_build_query(self::authorizeQuery([McpScope::TemplatesRead->value])));
+        self::assertNull($client->followRedirect()->filter($box)->attr('checked'));
+
+        $client->request('GET', '/api/authorize?' . http_build_query(self::authorizeQuery([McpScope::TemplatesRead->value])));
+        TestingOAuthClient::approveConsent($client, followPermissions: true);
+
+        // A wider request asks again and shows the earlier choice.
+        $client->request('GET', '/api/authorize?' . http_build_query(self::authorizeQuery([McpScope::TemplatesDesign->value])));
+        $crawler = $client->followRedirect();
+        self::assertNotNull($crawler->filter($box)->attr('checked'));
+
+        $form = $crawler->selectButton('approve')->form();
+        $field = $form['followPermissions'];
+        self::assertInstanceOf(ChoiceFormField::class, $field);
+        $field->untick();
+        $client->submit($form);
+
+        $client->request('GET', '/api/authorize?' . http_build_query(self::authorizeQuery([McpScope::GalleryWrite->value])));
+        self::assertNull($client->followRedirect()->filter($box)->attr('checked'), 'An unticked box did not withdraw the consent.');
     }
 
     /**
