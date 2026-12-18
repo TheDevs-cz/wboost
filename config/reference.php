@@ -159,7 +159,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             enabled?: scalar|Param|null, // Default: null
  *             token_id?: scalar|Param|null, // Default: null
  *             field_name?: scalar|Param|null, // Default: "_token"
- *             field_attr?: array<string, scalar|Param|null>,
+ *             field_attr?: array<scalar|Param|null>,
  *         },
  *     },
  *     http_cache?: bool|array{ // HTTP cache configuration
@@ -198,7 +198,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     workflows?: bool|array{
  *         enabled?: bool|Param, // Default: false
- *         workflows?: array<string, array{ // Default: []
+ *         workflows?: array<array{ // Default: []
  *             audit_trail?: bool|array{
  *                 enabled?: bool|Param, // Default: false
  *             },
@@ -215,7 +215,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             events_to_dispatch?: null|list<string|Param>,
  *             places?: Param|string|list<array{ // Default: []
  *                 name?: scalar|Param|null,
- *                 metadata?: array<string, mixed>,
+ *                 metadata?: array<mixed>,
  *             }>,
  *             transitions?: list<array{ // Default: []
  *                 name?: string|Param,
@@ -229,9 +229,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                     weight?: int|Param, // Default: 1
  *                 }>,
  *                 weight?: int|Param, // Default: 1
- *                 metadata?: array<string, mixed>,
+ *                 metadata?: array<mixed>,
  *             }>,
- *             metadata?: array<string, mixed>,
+ *             metadata?: array<mixed>,
  *         }>,
  *     },
  *     router?: bool|array{ // Router configuration
@@ -259,12 +259,12 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         gc_divisor?: scalar|Param|null,
  *         gc_probability?: scalar|Param|null,
  *         gc_maxlifetime?: scalar|Param|null,
- *         save_path?: scalar|Param|null, // Defaults to "%kernel.cache_dir%/sessions" if the "handler_id" option is not null.
+ *         save_path?: scalar|Param|null, // Defaults to "%kernel.share_dir%/sessions" if the "handler_id" option is not null.
  *         metadata_update_threshold?: int|Param, // Seconds to wait between 2 session metadata updates. // Default: 0
  *     },
  *     request?: bool|array{ // Request configuration
  *         enabled?: bool|Param, // Default: false
- *         formats?: array<string, Param|string|list<scalar|Param|null>>,
+ *         formats?: array<Param|string|list<scalar|Param|null>>,
  *     },
  *     assets?: bool|array{ // Assets configuration
  *         enabled?: bool|Param, // Default: true
@@ -275,7 +275,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         json_manifest_path?: scalar|Param|null, // Default: null
  *         base_path?: scalar|Param|null, // Default: ""
  *         base_urls?: Param|string|list<scalar|Param|null>,
- *         packages?: array<string, array{ // Default: []
+ *         packages?: array<array{ // Default: []
  *             strict_mode?: bool|Param, // Throw an exception if an entry is missing from the manifest.json. // Default: false
  *             version_strategy?: scalar|Param|null, // Default: null
  *             version?: scalar|Param|null,
@@ -287,16 +287,16 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     asset_mapper?: bool|array{ // Asset Mapper configuration
  *         enabled?: bool|Param, // Default: true
- *         paths?: Param|string|array<string, scalar|Param|null>,
+ *         paths?: Param|string|array<scalar|Param|null>,
  *         excluded_patterns?: list<scalar|Param|null>,
  *         exclude_dotfiles?: bool|Param, // If true, any files starting with "." will be excluded from the asset mapper. // Default: true
  *         server?: bool|Param, // If true, a "dev server" will return the assets from the public directory (true in "debug" mode only by default). // Default: true
  *         public_prefix?: scalar|Param|null, // The public path where the assets will be written to (and served from when "server" is true). // Default: "/assets/"
  *         missing_import_mode?: "strict"|"warn"|"ignore"|Param, // Behavior if an asset cannot be found when imported from JavaScript or CSS files - e.g. "import './non-existent.js'". "strict" means an exception is thrown, "warn" means a warning is logged, "ignore" means the import is left as-is. // Default: "warn"
- *         extensions?: array<string, scalar|Param|null>,
+ *         extensions?: array<scalar|Param|null>,
  *         importmap_path?: scalar|Param|null, // The path of the importmap.php file. // Default: "%kernel.project_dir%/importmap.php"
  *         importmap_polyfill?: scalar|Param|null, // The importmap name that will be used to load the polyfill. Set to false to disable. // Default: "es-module-shims"
- *         importmap_script_attributes?: array<string, scalar|Param|null>,
+ *         importmap_script_attributes?: array<scalar|Param|null>,
  *         vendor_dir?: scalar|Param|null, // The directory to store JavaScript vendors. // Default: "%kernel.project_dir%/assets/vendor"
  *         precompress?: bool|array{ // Precompress assets with Brotli, Zstandard and gzip.
  *             enabled?: bool|Param, // Default: false
@@ -320,15 +320,15 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             parse_html?: bool|Param, // Default: false
  *             localizable_html_attributes?: list<scalar|Param|null>,
  *         },
- *         providers?: array<string, array{ // Default: []
+ *         providers?: array<array{ // Default: []
  *             dsn?: scalar|Param|null,
  *             domains?: list<scalar|Param|null>,
  *             locales?: list<scalar|Param|null>,
  *         }>,
- *         globals?: array<string, Param|string|array{ // Default: []
+ *         globals?: array<Param|int|string|array{ // Default: []
  *             value?: mixed,
  *             message?: string|Param,
- *             parameters?: array<string, scalar|Param|null>,
+ *             parameters?: array<scalar|Param|null>,
  *             domain?: string|Param,
  *         }>,
  *     },
@@ -347,7 +347,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         },
  *         disable_translation?: bool|Param, // Default: false
  *         property_metadata_existence_check?: bool|Param, // When enabled, validateProperty() and validatePropertyValue() throw an exception if no metadata is found for the given property. // Default: false
- *         auto_mapping?: array<string, array{ // Default: []
+ *         auto_mapping?: array<array{ // Default: []
  *             services?: list<scalar|Param|null>,
  *         }>,
  *     },
@@ -360,10 +360,10 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         mapping?: array{
  *             paths?: list<scalar|Param|null>,
  *         },
- *         default_context?: array<string, mixed>,
- *         named_serializers?: array<string, array{ // Default: []
+ *         default_context?: array<mixed>,
+ *         named_serializers?: array<array{ // Default: []
  *             name_converter?: scalar|Param|null,
- *             default_context?: array<string, mixed>,
+ *             default_context?: array<mixed>,
  *             include_built_in_normalizers?: bool|Param, // Whether to include the built-in normalizers // Default: true
  *             include_built_in_encoders?: bool|Param, // Whether to include the built-in encoders // Default: true
  *         }>,
@@ -378,7 +378,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     type_info?: bool|array{ // Type info configuration
  *         enabled?: bool|Param, // Default: true
- *         aliases?: array<string, scalar|Param|null>,
+ *         aliases?: array<scalar|Param|null>,
  *     },
  *     property_info?: bool|array{ // Property info configuration
  *         enabled?: bool|Param, // Default: true
@@ -395,7 +395,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         default_memcached_provider?: scalar|Param|null, // Default: "memcached://localhost"
  *         default_doctrine_dbal_provider?: scalar|Param|null, // Default: "database_connection"
  *         default_pdo_provider?: scalar|Param|null, // Default: null
- *         pools?: array<string, array{ // Default: []
+ *         pools?: array<array{ // Default: []
  *             adapters?: Param|string|list<scalar|Param|null>,
  *             tags?: scalar|Param|null, // Default: null
  *             public?: bool|Param, // Default: false
@@ -410,7 +410,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         log?: mixed, // Use the application logger instead of the PHP logger for logging PHP errors. // Default: true
  *         throw?: bool|Param, // Throw PHP errors as \ErrorException instances. // Default: true
  *     },
- *     exceptions?: array<string, array{ // Default: []
+ *     exceptions?: array<array{ // Default: []
  *         log_level?: scalar|Param|null, // The level of log message. Null to let Symfony decide. // Default: null
  *         status_code?: scalar|Param|null, // The status code of the response. Null or 0 to let Symfony decide. // Default: null
  *         log_channel?: scalar|Param|null, // The channel of log message. Null to let Symfony decide. // Default: null
@@ -420,26 +420,26 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     lock?: Param|bool|string|array{ // Lock configuration
  *         enabled?: bool|Param, // Default: false
- *         resources?: Param|string|array<string, Param|string|list<scalar|Param|null>>,
+ *         resources?: Param|string|array<Param|string|list<scalar|Param|null>>,
  *     },
  *     semaphore?: Param|bool|string|array{ // Semaphore configuration
  *         enabled?: bool|Param, // Default: false
- *         resources?: Param|string|array<string, scalar|Param|null>,
+ *         resources?: Param|string|array<scalar|Param|null>,
  *     },
  *     messenger?: bool|array{ // Messenger configuration
  *         enabled?: bool|Param, // Default: true
- *         routing?: array<string, Param|string|list<scalar|Param|null>>,
+ *         routing?: array<Param|string|list<scalar|Param|null>>,
  *         serializer?: array{
  *             default_serializer?: scalar|Param|null, // Service id to use as the default serializer for the transports. // Default: "messenger.transport.native_php_serializer"
  *             symfony_serializer?: array{
  *                 format?: scalar|Param|null, // Serialization format for the messenger.transport.symfony_serializer service (which is not the serializer used by default). // Default: "json"
- *                 context?: array<string, mixed>,
+ *                 context?: array<mixed>,
  *             },
  *         },
- *         transports?: array<string, Param|string|array{ // Default: []
+ *         transports?: array<Param|string|array{ // Default: []
  *             dsn?: scalar|Param|null,
  *             serializer?: scalar|Param|null, // Service id of a custom serializer to use. // Default: null
- *             options?: array<string, mixed>,
+ *             options?: array<mixed>,
  *             failure_transport?: scalar|Param|null, // Transport name to send failed messages to (after all retries have failed). // Default: null
  *             retry_strategy?: Param|string|array{
  *                 service?: scalar|Param|null, // Service id to override the retry strategy entirely. // Default: null
@@ -454,7 +454,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         failure_transport?: scalar|Param|null, // Transport name to send failed messages to (after all retries have failed). // Default: null
  *         stop_worker_on_signals?: Param|int|string|list<scalar|Param|null>,
  *         default_bus?: scalar|Param|null, // Default: null
- *         buses?: array<string, array{ // Default: {"messenger.bus.default":{"default_middleware":{"enabled":true,"allow_no_handlers":false,"allow_no_senders":true},"middleware":[]}}
+ *         buses?: array<array{ // Default: {"messenger.bus.default":{"default_middleware":{"enabled":true,"allow_no_handlers":false,"allow_no_senders":true},"middleware":[]}}
  *             default_middleware?: Param|bool|string|array{
  *                 enabled?: bool|Param, // Default: true
  *                 allow_no_handlers?: bool|Param, // Default: false
@@ -474,11 +474,11 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         enabled?: bool|Param, // Default: true
  *         max_host_connections?: int|Param, // The maximum number of connections to a single host.
  *         default_options?: array{
- *             headers?: array<string, mixed>,
- *             vars?: array<string, mixed>,
+ *             headers?: array<mixed>,
+ *             vars?: array<mixed>,
  *             max_redirects?: int|Param, // The maximum number of redirects to follow.
  *             http_version?: scalar|Param|null, // The default HTTP version, typically 1.1 or 2.0, leave to null for the best version.
- *             resolve?: array<string, scalar|Param|null>,
+ *             resolve?: array<scalar|Param|null>,
  *             proxy?: scalar|Param|null, // The URL of the proxy to pass requests through or null for automatic detection.
  *             no_proxy?: scalar|Param|null, // A comma separated list of hosts that do not require a proxy to be reached.
  *             timeout?: float|Param, // The idle timeout, defaults to the "default_socket_timeout" ini parameter.
@@ -498,7 +498,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                 md5?: mixed,
  *             },
  *             crypto_method?: scalar|Param|null, // The minimum version of TLS to accept; must be one of STREAM_CRYPTO_METHOD_TLSv*_CLIENT constants.
- *             extra?: array<string, mixed>,
+ *             extra?: array<mixed>,
  *             rate_limiter?: scalar|Param|null, // Rate limiter name to use for throttling requests. // Default: null
  *             caching?: bool|array{ // Caching configuration.
  *                 enabled?: bool|Param, // Default: false
@@ -509,7 +509,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             retry_failed?: bool|array{
  *                 enabled?: bool|Param, // Default: false
  *                 retry_strategy?: scalar|Param|null, // service id to override the retry strategy. // Default: null
- *                 http_codes?: Param|int|string|array<string, array{ // Default: []
+ *                 http_codes?: Param|int|string|array<array{ // Default: []
  *                     code?: int|Param,
  *                     methods?: Param|string|list<string|Param>,
  *                 }>,
@@ -521,17 +521,17 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             },
  *         },
  *         mock_response_factory?: scalar|Param|null, // `true` to always return empty 200 responses, or the id of the service to use to generate mock responses - which should be either an invokable or an iterable.
- *         scoped_clients?: array<string, Param|string|array{ // Default: []
- *             scope?: scalar|Param|null, // The regular expression that the request URL must match before adding the other options. When none is provided, the base URI is used instead.
+ *         scoped_clients?: array<Param|string|array{ // Default: []
+ *             scope?: scalar|Param|null, // The regular expression that the request URL must match before adding the other options. When none is provided, the base URI is used instead. The regular expression should end with a "/", for example "https://api\.github\.com/", so that it doesn't match other hosts.
  *             base_uri?: scalar|Param|null, // The URI to resolve relative URLs, following rules in RFC 3985, section 2.
  *             auth_basic?: scalar|Param|null, // An HTTP Basic authentication "username:password".
  *             auth_bearer?: scalar|Param|null, // A token enabling HTTP Bearer authorization.
  *             auth_ntlm?: scalar|Param|null, // A "username:password" pair to use Microsoft NTLM authentication (requires the cURL extension).
- *             query?: array<string, scalar|Param|null>,
- *             headers?: array<string, mixed>,
+ *             query?: array<scalar|Param|null>,
+ *             headers?: array<mixed>,
  *             max_redirects?: int|Param, // The maximum number of redirects to follow.
  *             http_version?: scalar|Param|null, // The default HTTP version, typically 1.1 or 2.0, leave to null for the best version.
- *             resolve?: array<string, scalar|Param|null>,
+ *             resolve?: array<scalar|Param|null>,
  *             proxy?: scalar|Param|null, // The URL of the proxy to pass requests through or null for automatic detection.
  *             no_proxy?: scalar|Param|null, // A comma separated list of hosts that do not require a proxy to be reached.
  *             timeout?: float|Param, // The idle timeout, defaults to the "default_socket_timeout" ini parameter.
@@ -552,7 +552,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             },
  *             crypto_method?: scalar|Param|null, // The minimum version of TLS to accept; must be one of STREAM_CRYPTO_METHOD_TLSv*_CLIENT constants.
  *             mock_response_factory?: scalar|Param|null, // `true` to always return empty 200 responses, `false` to disable mocking, or the id of the service to use to generate mock responses (invokable or iterable).
- *             extra?: array<string, mixed>,
+ *             extra?: array<mixed>,
  *             rate_limiter?: scalar|Param|null, // Rate limiter name to use for throttling requests. // Default: null
  *             caching?: bool|array{ // Caching configuration.
  *                 enabled?: bool|Param, // Default: false
@@ -563,7 +563,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             retry_failed?: bool|array{
  *                 enabled?: bool|Param, // Default: false
  *                 retry_strategy?: scalar|Param|null, // service id to override the retry strategy. // Default: null
- *                 http_codes?: Param|int|string|array<string, array{ // Default: []
+ *                 http_codes?: Param|int|string|array<array{ // Default: []
  *                     code?: int|Param,
  *                     methods?: Param|string|list<string|Param>,
  *                 }>,
@@ -579,13 +579,13 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         enabled?: bool|Param, // Default: true
  *         message_bus?: scalar|Param|null, // The message bus to use. Defaults to the default bus if the Messenger component is installed. // Default: null
  *         dsn?: scalar|Param|null, // Default: null
- *         transports?: array<string, scalar|Param|null>,
+ *         transports?: array<scalar|Param|null>,
  *         envelope?: array{ // Mailer Envelope configuration
  *             sender?: scalar|Param|null,
  *             recipients?: Param|string|list<scalar|Param|null>,
  *             allowed_recipients?: Param|string|list<scalar|Param|null>,
  *         },
- *         headers?: array<string, Param|string|array{ // Default: []
+ *         headers?: array<Param|string|array{ // Default: []
  *             value?: mixed,
  *         }>,
  *         dkim_signer?: bool|array{ // DKIM signer configuration
@@ -594,7 +594,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             domain?: scalar|Param|null, // Default: ""
  *             select?: scalar|Param|null, // Default: ""
  *             passphrase?: scalar|Param|null, // The private key passphrase // Default: ""
- *             options?: array<string, mixed>,
+ *             options?: array<mixed>,
  *         },
  *         smime_signer?: bool|array{ // S/MIME signer configuration
  *             enabled?: bool|Param, // Default: false
@@ -602,12 +602,12 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             certificate?: scalar|Param|null, // Path to certificate (in PEM format without the `file://` prefix) // Default: ""
  *             passphrase?: scalar|Param|null, // The private key passphrase // Default: null
  *             extra_certificates?: scalar|Param|null, // Default: null
- *             sign_options?: int|Param, // Default: null
+ *             sign_options?: int|Param|null, // Default: null
  *         },
  *         smime_encrypter?: bool|array{ // S/MIME encrypter configuration
  *             enabled?: bool|Param, // Default: false
  *             repository?: scalar|Param|null, // S/MIME certificate repository service. This service shall implement the `Symfony\Component\Mailer\EventListener\SmimeCertificateRepositoryInterface`. // Default: ""
- *             cipher?: int|Param, // A set of algorithms used to encrypt the message // Default: null
+ *             cipher?: int|Param|null, // A set of algorithms used to encrypt the message // Default: null
  *         },
  *     },
  *     secrets?: bool|array{
@@ -619,10 +619,10 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     notifier?: bool|array{ // Notifier configuration
  *         enabled?: bool|Param, // Default: false
  *         message_bus?: scalar|Param|null, // The message bus to use. Defaults to the default bus if the Messenger component is installed. // Default: null
- *         chatter_transports?: array<string, scalar|Param|null>,
- *         texter_transports?: array<string, scalar|Param|null>,
+ *         chatter_transports?: array<scalar|Param|null>,
+ *         texter_transports?: array<scalar|Param|null>,
  *         notification_on_failed_messages?: bool|Param, // Default: false
- *         channel_policy?: array<string, Param|string|list<scalar|Param|null>>,
+ *         channel_policy?: array<Param|string|list<scalar|Param|null>>,
  *         admin_recipients?: list<array{ // Default: []
  *             email?: scalar|Param|null,
  *             phone?: scalar|Param|null, // Default: ""
@@ -630,7 +630,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     rate_limiter?: bool|array{ // Rate limiter configuration
  *         enabled?: bool|Param, // Default: true
- *         limiters?: array<string, array{ // Default: []
+ *         limiters?: array<array{ // Default: []
  *             lock_factory?: scalar|Param|null, // The service ID of the lock factory used by this limiter (or null to disable locking). // Default: "auto"
  *             cache_pool?: scalar|Param|null, // The cache pool to use for storing the current limiter state. // Default: "cache.rate_limiter"
  *             storage_service?: scalar|Param|null, // The service ID of a custom storage implementation, this precedes any configured "cache_pool". // Default: null
@@ -656,16 +656,16 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     html_sanitizer?: bool|array{ // HtmlSanitizer configuration
  *         enabled?: bool|Param, // Default: false
- *         sanitizers?: array<string, array{ // Default: []
+ *         sanitizers?: array<array{ // Default: []
  *             default_action?: "drop"|"block"|"allow"|Param, // Defines how the sanitizer must behave by default.
  *             allow_safe_elements?: bool|Param, // Allows "safe" elements and attributes. // Default: false
  *             allow_static_elements?: bool|Param, // Allows all static elements and attributes from the W3C Sanitizer API standard. // Default: false
- *             allow_elements?: array<string, mixed>,
+ *             allow_elements?: array<mixed>,
  *             block_elements?: Param|string|list<string|Param>,
  *             drop_elements?: Param|string|list<string|Param>,
- *             allow_attributes?: array<string, mixed>,
- *             drop_attributes?: array<string, mixed>,
- *             force_attributes?: array<string, array<string, string|Param>>,
+ *             allow_attributes?: array<mixed>,
+ *             drop_attributes?: array<mixed>,
+ *             force_attributes?: array<array<string|Param>>,
  *             force_https_urls?: bool|Param, // Transforms URLs using the HTTP scheme to use the HTTPS scheme instead. // Default: false
  *             allowed_link_schemes?: Param|string|list<string|Param>,
  *             allowed_link_hosts?: Param|null|string|list<string|Param>,
@@ -685,12 +685,12 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         id_header_name?: scalar|Param|null, // Default: "Webhook-Id"
  *         signature_header_name?: scalar|Param|null, // Default: "Webhook-Signature"
  *         signing_algorithm?: scalar|Param|null, // Default: "sha256"
- *         routing?: array<string, array{ // Default: []
+ *         routing?: array<array{ // Default: []
  *             service?: scalar|Param|null,
- *             secret?: scalar|Param|null, // Default: ""
+ *             secret?: scalar|Param|null, // The secret used to verify incoming request signatures. It must be set in production: with an empty value, depending on the parser, requests from any sender are accepted or every request is rejected. // Default: ""
  *         }>,
  *     },
- *     remote-event?: bool|array{ // RemoteEvent configuration
+ *     remote_event?: bool|array{ // RemoteEvent configuration
  *         enabled?: bool|Param, // Default: false
  *     },
  *     json_streamer?: bool|array{ // JSON streamer configuration
@@ -703,10 +703,11 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  * }
  * @psalm-type TwigConfig = array{
  *     form_themes?: list<scalar|Param|null>,
- *     globals?: array<string, array{ // Default: []
+ *     globals?: array<array{ // Default: []
  *         id?: scalar|Param|null,
  *         type?: scalar|Param|null,
  *         value?: mixed,
+ *         ...<string, mixed>
  *     }>,
  *     autoescape_service?: scalar|Param|null, // Default: null
  *     autoescape_service_method?: scalar|Param|null, // Default: null
@@ -718,7 +719,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     optimizations?: int|Param,
  *     default_path?: scalar|Param|null, // The default path used to load templates. // Default: "%kernel.project_dir%/templates"
  *     file_name_pattern?: Param|string|list<scalar|Param|null>,
- *     paths?: array<string, mixed>,
+ *     paths?: array<mixed>,
  *     date?: array{ // The default format options used by the date filter.
  *         format?: scalar|Param|null, // Default: "F j, Y H:i"
  *         interval_format?: scalar|Param|null, // Default: "%d days"
@@ -743,8 +744,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  * }
  * @psalm-type MonologConfig = array{
  *     use_microseconds?: scalar|Param|null, // Default: true
+ *     timezone?: string|Param|null, // The timezone used for the timestamp of every log record (e.g. "UTC" or "Europe/Paris"). Defaults to the PHP default timezone. // Default: null
  *     channels?: list<scalar|Param|null>,
- *     handlers?: array<string, array{ // Default: []
+ *     handlers?: array<array{ // Default: []
  *         type?: scalar|Param|null,
  *         id?: scalar|Param|null,
  *         enabled?: bool|Param, // Default: true
@@ -754,17 +756,19 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         interactive_only?: bool|Param, // Default: false
  *         app_name?: scalar|Param|null, // Default: null
  *         include_stacktraces?: bool|Param, // Default: false
+ *         base_path?: scalar|Param|null, // Default: null
  *         process_psr_3_messages?: array{
  *             enabled?: bool|Param|null, // Default: null
  *             date_format?: scalar|Param|null,
  *             remove_used_context_fields?: bool|Param,
+ *             ...<string, mixed>
  *         },
  *         path?: scalar|Param|null, // Default: "%kernel.logs_dir%/%kernel.environment%.log"
  *         file_permission?: scalar|Param|null, // Default: null
  *         use_locking?: bool|Param, // Default: false
  *         filename_format?: scalar|Param|null, // Default: "{filename}-{date}"
  *         date_format?: scalar|Param|null, // Default: "Y-m-d"
- *         ident?: scalar|Param|null, // Default: false
+ *         ident?: scalar|Param|null, // Default: "php"
  *         logopts?: scalar|Param|null, // Default: 1
  *         facility?: scalar|Param|null, // Default: "user"
  *         max_files?: scalar|Param|null, // Default: 0
@@ -801,6 +805,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         title?: scalar|Param|null, // Default: null
  *         host?: scalar|Param|null, // Default: null
  *         port?: scalar|Param|null, // Default: 514
+ *         rfc?: scalar|Param|null, // Default: 1
  *         config?: list<scalar|Param|null>,
  *         members?: list<scalar|Param|null>,
  *         connection_string?: scalar|Param|null,
@@ -811,12 +816,13 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         connection_timeout?: scalar|Param|null,
  *         persistent?: bool|Param,
  *         message_type?: scalar|Param|null, // Default: 0
+ *         expand_newlines?: bool|Param, // Default: false
  *         parse_mode?: scalar|Param|null, // Default: null
  *         disable_webpage_preview?: bool|Param|null, // Default: null
  *         disable_notification?: bool|Param|null, // Default: null
  *         split_long_messages?: bool|Param, // Default: false
  *         delay_between_messages?: bool|Param, // Default: false
- *         topic?: int|Param, // Default: null
+ *         topic?: int|Param|null, // Default: null
  *         factor?: int|Param, // Default: 1
  *         tags?: Param|string|list<scalar|Param|null>,
  *         console_formatter_options?: mixed, // Default: []
@@ -857,7 +863,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             database?: scalar|Param|null, // Default: 0
  *             key_name?: scalar|Param|null, // Default: "monolog_redis"
  *         },
- *         predis?: Param|string|array{
+ *         predis?: Param|string|array{ // Deprecated: The "predis" option is deprecated and ignored, use the "redis" option to configure the Predis client.
  *             id?: scalar|Param|null,
  *             host?: scalar|Param|null,
  *         },
@@ -866,6 +872,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         subject?: scalar|Param|null,
  *         content_type?: scalar|Param|null, // Default: null
  *         headers?: list<scalar|Param|null>,
+ *         parameters?: list<scalar|Param|null>,
  *         mailer?: scalar|Param|null, // Default: null
  *         email_prototype?: Param|string|array{
  *             id?: scalar|Param|null,
@@ -881,6 +888,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         channels?: Param|string|array{
  *             type?: scalar|Param|null,
  *             elements?: list<scalar|Param|null>,
+ *             ...<string, mixed>
  *         },
  *     }>,
  * }
@@ -894,11 +902,11 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  * @psalm-type DoctrineConfig = array{
  *     dbal?: array{
  *         default_connection?: scalar|Param|null,
- *         types?: array<string, Param|string|array{ // Default: []
+ *         types?: array<Param|string|array{ // Default: []
  *             class?: scalar|Param|null,
  *         }>,
- *         driver_schemes?: array<string, scalar|Param|null>,
- *         connections?: array<string, array{ // Default: []
+ *         driver_schemes?: array<scalar|Param|null>,
+ *         connections?: array<array{ // Default: []
  *             url?: scalar|Param|null, // A URL with connection information; any parameter value parsed from this string will override explicitly set parameters
  *             dbname?: scalar|Param|null,
  *             host?: scalar|Param|null, // Defaults to "localhost" at runtime.
@@ -939,12 +947,12 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             driver_class?: scalar|Param|null,
  *             wrapper_class?: scalar|Param|null,
  *             keep_replica?: bool|Param,
- *             options?: array<string, mixed>,
- *             mapping_types?: array<string, scalar|Param|null>,
- *             default_table_options?: array<string, scalar|Param|null>,
+ *             options?: array<mixed>,
+ *             mapping_types?: array<scalar|Param|null>,
+ *             default_table_options?: array<scalar|Param|null>,
  *             schema_manager_factory?: scalar|Param|null, // Default: "doctrine.dbal.default_schema_manager_factory"
  *             result_cache?: scalar|Param|null,
- *             replicas?: array<string, array{ // Default: []
+ *             replicas?: array<array{ // Default: []
  *                 url?: scalar|Param|null, // A URL with connection information; any parameter value parsed from this string will override explicitly set parameters
  *                 dbname?: scalar|Param|null,
  *                 host?: scalar|Param|null, // Defaults to "localhost" at runtime.
@@ -973,8 +981,11 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                 MultipleActiveResultSets?: bool|Param, // Configuring MultipleActiveResultSets for the pdo_sqlsrv driver
  *                 instancename?: scalar|Param|null, // Optional parameter, complete whether to add the INSTANCE_NAME parameter in the connection. It is generally used to connect to an Oracle RAC server to select the name of a particular instance.
  *                 connectstring?: scalar|Param|null, // Complete Easy Connect connection descriptor, see https://docs.oracle.com/database/121/NETAG/naming.htm.When using this option, you will still need to provide the user and password parameters, but the other parameters will no longer be used. Note that when using this parameter, the getHost and getPort methods from Doctrine\DBAL\Connection will no longer function as expected.
+ *                 ...<string, mixed>
  *             }>,
+ *             ...<string, mixed>
  *         }>,
+ *         ...<string, mixed>
  *     },
  *     orm?: array{
  *         default_entity_manager?: scalar|Param|null,
@@ -984,7 +995,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             auto_mapping?: bool|Param, // Deprecated: The "doctrine.orm.controller_resolver.auto_mapping.auto_mapping" option is deprecated and will be removed in DoctrineBundle 4.0, as it only accepts `false` since 3.0. // Set to true to enable using route placeholders as lookup criteria when the primary key doesn't match the argument name // Default: false
  *             evict_cache?: bool|Param, // Set to true to fetch the entity from the database instead of using the cache, if any // Default: false
  *         },
- *         entity_managers?: array<string, array{ // Default: []
+ *         entity_managers?: array<array{ // Default: []
  *             query_cache_driver?: Param|string|array{
  *                 type?: scalar|Param|null, // Default: null
  *                 id?: scalar|Param|null,
@@ -1001,14 +1012,15 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                 pool?: scalar|Param|null,
  *             },
  *             entity_listeners?: array{
- *                 entities?: array<string, array{ // Default: []
- *                     listeners?: array<string, array{ // Default: []
+ *                 entities?: array<array{ // Default: []
+ *                     listeners?: array<array{ // Default: []
  *                         events?: list<array{ // Default: []
  *                             type?: scalar|Param|null,
  *                             method?: scalar|Param|null, // Default: null
  *                         }>,
  *                     }>,
  *                 }>,
+ *                 ...<string, mixed>
  *             },
  *             connection?: scalar|Param|null,
  *             class_metadata_factory_name?: scalar|Param|null, // Default: "Doctrine\\ORM\\Mapping\\ClassMetadataFactory"
@@ -1033,7 +1045,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                 region_lifetime?: scalar|Param|null, // Default: 3600
  *                 enabled?: bool|Param, // Default: true
  *                 factory?: scalar|Param|null,
- *                 regions?: array<string, array{ // Default: []
+ *                 regions?: array<array{ // Default: []
  *                     cache_driver?: Param|string|array{
  *                         type?: scalar|Param|null, // Default: null
  *                         id?: scalar|Param|null,
@@ -1046,13 +1058,13 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                     service?: scalar|Param|null,
  *                     name?: scalar|Param|null,
  *                 }>,
- *                 loggers?: array<string, array{ // Default: []
+ *                 loggers?: array<array{ // Default: []
  *                     name?: scalar|Param|null,
  *                     service?: scalar|Param|null,
  *                 }>,
  *             },
- *             hydrators?: array<string, scalar|Param|null>,
- *             mappings?: array<string, Param|bool|string|array{ // Default: []
+ *             hydrators?: array<scalar|Param|null>,
+ *             mappings?: array<Param|bool|string|array{ // Default: []
  *                 mapping?: scalar|Param|null, // Default: true
  *                 type?: scalar|Param|null,
  *                 dir?: scalar|Param|null,
@@ -1061,25 +1073,27 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                 is_bundle?: bool|Param,
  *             }>,
  *             dql?: array{
- *                 string_functions?: array<string, scalar|Param|null>,
- *                 numeric_functions?: array<string, scalar|Param|null>,
- *                 datetime_functions?: array<string, scalar|Param|null>,
+ *                 string_functions?: array<scalar|Param|null>,
+ *                 numeric_functions?: array<scalar|Param|null>,
+ *                 datetime_functions?: array<scalar|Param|null>,
  *             },
- *             filters?: array<string, Param|string|array{ // Default: []
+ *             filters?: array<Param|string|array{ // Default: []
  *                 class?: scalar|Param|null,
  *                 enabled?: bool|Param, // Default: false
- *                 parameters?: array<string, mixed>,
+ *                 parameters?: array<mixed>,
+ *                 ...<string, mixed>
  *             }>,
- *             identity_generation_preferences?: array<string, scalar|Param|null>,
+ *             identity_generation_preferences?: array<scalar|Param|null>,
  *         }>,
- *         resolve_target_entities?: array<string, scalar|Param|null>,
+ *         resolve_target_entities?: array<scalar|Param|null>,
+ *         ...<string, mixed>
  *     },
  * }
  * @psalm-type DoctrineMigrationsConfig = array{
  *     enable_service_migrations?: bool|Param, // Whether to enable fetching migrations from the service container. // Default: false
- *     migrations_paths?: array<string, scalar|Param|null>,
- *     services?: array<string, scalar|Param|null>,
- *     factories?: array<string, scalar|Param|null>,
+ *     migrations_paths?: array<scalar|Param|null>,
+ *     services?: array<scalar|Param|null>,
+ *     factories?: array<scalar|Param|null>,
  *     storage?: array{ // Storage to use for migration status metadata.
  *         table_storage?: array{ // The default metadata storage, implemented as a table in the database.
  *             table_name?: scalar|Param|null, // Default: null
@@ -1111,7 +1125,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         allow_if_all_abstain?: bool|Param, // Default: false
  *         allow_if_equal_granted_denied?: bool|Param, // Default: true
  *     },
- *     password_hashers?: array<string, Param|string|array{ // Default: []
+ *     password_hashers?: array<Param|string|array{ // Default: []
  *         algorithm?: scalar|Param|null,
  *         migrate_from?: Param|string|list<scalar|Param|null>,
  *         hash_algorithm?: scalar|Param|null, // Name of hashing algorithm for PBKDF2 (i.e. sha256, sha512, etc..) See hash_algos() for a list of supported algorithms. // Default: "sha512"
@@ -1119,12 +1133,12 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         ignore_case?: bool|Param, // Default: false
  *         encode_as_base64?: bool|Param, // Default: true
  *         iterations?: scalar|Param|null, // Default: 5000
- *         cost?: int|Param, // Default: null
+ *         cost?: int|Param|null, // Default: null
  *         memory_cost?: scalar|Param|null, // Default: null
  *         time_cost?: scalar|Param|null, // Default: null
  *         id?: scalar|Param|null,
  *     }>,
- *     providers?: array<string, array{ // Default: []
+ *     providers?: array<array{ // Default: []
  *         id?: scalar|Param|null,
  *         chain?: array{
  *             providers?: Param|string|list<scalar|Param|null>,
@@ -1135,7 +1149,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             manager_name?: scalar|Param|null, // Default: null
  *         },
  *         memory?: array{
- *             users?: array<string, array{ // Default: []
+ *             users?: array<array{ // Default: []
  *                 password?: scalar|Param|null, // Default: null
  *                 roles?: Param|string|list<scalar|Param|null>,
  *             }>,
@@ -1153,7 +1167,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             password_attribute?: scalar|Param|null, // Default: null
  *         },
  *     }>,
- *     firewalls?: array<string, array{ // Default: []
+ *     firewalls?: array<array{ // Default: []
  *         pattern?: scalar|Param|null,
  *         host?: scalar|Param|null,
  *         methods?: Param|string|list<scalar|Param|null>,
@@ -1176,7 +1190,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             target?: scalar|Param|null, // Default: "/"
  *             invalidate_session?: bool|Param, // Default: true
  *             clear_site_data?: Param|string|list<"*"|"cache"|"cookies"|"storage"|"clientHints"|"executionContexts"|"prefetchCache"|"prerenderCache"|Param>,
- *             delete_cookies?: Param|string|array<string, array{ // Default: []
+ *             delete_cookies?: Param|string|array<array{ // Default: []
  *                 path?: scalar|Param|null, // Default: null
  *                 domain?: scalar|Param|null, // Default: null
  *                 secure?: scalar|Param|null, // Default: false
@@ -1196,9 +1210,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             limiter?: scalar|Param|null, // A service id implementing "Symfony\Component\HttpFoundation\RateLimiter\RequestRateLimiterInterface".
  *             max_attempts?: int|Param, // Default: 5
  *             interval?: scalar|Param|null, // Default: "1 minute"
- *             lock_factory?: scalar|Param|null, // The service ID of the lock factory used by the login rate limiter (or null to disable locking). // Default: null
+ *             lock_factory?: scalar|Param|null, // The service ID of the lock factory used by the login rate limiter ("auto" to use the default one when the Lock component is configured, or null to disable locking). // Default: "auto"
  *             cache_pool?: string|Param, // The cache pool to use for storing the limiter state // Default: "cache.rate_limiter"
- *             storage_service?: string|Param, // The service ID of a custom storage implementation, this precedes any configured "cache_pool" // Default: null
+ *             storage_service?: string|Param|null, // The service ID of a custom storage implementation, this precedes any configured "cache_pool" // Default: null
  *         },
  *         x509?: array{
  *             provider?: scalar|Param|null,
@@ -1216,7 +1230,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             check_post_only?: scalar|Param|null, // If true, only HTTP POST requests to "check_route" will be handled by the authenticator. // Default: false
  *             signature_properties?: list<scalar|Param|null>,
  *             lifetime?: int|Param, // The lifetime of the login link in seconds. // Default: 600
- *             max_uses?: int|Param, // Max number of times a login link can be used - null means unlimited within lifetime. // Default: null
+ *             max_uses?: int|Param|null, // Max number of times a login link can be used - null means unlimited within lifetime. // Default: null
  *             used_link_cache?: scalar|Param|null, // Cache service id used to expired links of max_uses is set.
  *             success_handler?: scalar|Param|null, // A service id that implements Symfony\Component\Security\Http\Authentication\AuthenticationSuccessHandlerInterface.
  *             failure_handler?: scalar|Param|null, // A service id that implements Symfony\Component\Security\Http\Authentication\AuthenticationFailureHandlerInterface.
@@ -1319,7 +1333,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             token_handler?: Param|string|array{
  *                 id?: scalar|Param|null,
  *                 oidc_user_info?: Param|string|array{
- *                     base_uri?: scalar|Param|null, // Base URI of the userinfo endpoint on the OIDC server, or the OIDC server URI to use the discovery (require "discovery" to be configured).
+ *                     base_uri?: scalar|Param|null, // Base URI of the userinfo endpoint on the OIDC server, or the OIDC server URI to use the discovery (require "discovery" to be configured). The latter must end with a slash when it has a path, as the discovery path is resolved against it as a relative URL.
  *                     discovery?: array{ // Enable the OIDC discovery.
  *                         cache?: array{
  *                             id?: scalar|Param|null, // Cache service id to use to cache the OIDC discovery configuration.
@@ -1387,9 +1401,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             lifetime?: int|Param, // Default: 31536000
  *             path?: scalar|Param|null, // Default: "/"
  *             domain?: scalar|Param|null, // Default: null
- *             secure?: true|false|"auto"|Param, // Default: null
+ *             secure?: true|false|"auto"|Param, // Defaults to the value of "framework.session.cookie_secure", or to "auto".
  *             httponly?: bool|Param, // Default: true
- *             samesite?: null|"lax"|"strict"|"none"|Param, // Default: "lax"
+ *             samesite?: null|"lax"|"strict"|"none"|Param, // Defaults to the value of "framework.session.cookie_samesite", or to "lax".
  *             always_remember_me?: bool|Param, // Default: false
  *             remember_me_parameter?: scalar|Param|null, // Default: "_remember_me"
  *         },
@@ -1399,22 +1413,22 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         requires_channel?: scalar|Param|null, // Default: null
  *         path?: scalar|Param|null, // Use the urldecoded format. // Default: null
  *         host?: scalar|Param|null, // Default: null
- *         port?: int|Param, // Default: null
+ *         port?: int|Param|null, // Default: null
  *         ips?: Param|string|list<scalar|Param|null>,
- *         attributes?: array<string, scalar|Param|null>,
+ *         attributes?: array<scalar|Param|null>,
  *         route?: scalar|Param|null, // Default: null
  *         methods?: Param|string|list<scalar|Param|null>,
  *         allow_if?: scalar|Param|null, // Default: null
  *         roles?: Param|string|list<scalar|Param|null>,
  *     }>,
- *     role_hierarchy?: array<string, Param|string|list<scalar|Param|null>>,
+ *     role_hierarchy?: array<Param|string|list<scalar|Param|null>>,
  * }
  * @psalm-type TwigExtraConfig = array{
  *     cache?: bool|array{
  *         enabled?: bool|Param, // Default: false
  *     },
  *     html?: bool|array{
- *         enabled?: bool|Param, // Default: false
+ *         enabled?: bool|Param, // Default: true
  *     },
  *     markdown?: bool|array{
  *         enabled?: bool|Param, // Default: false
@@ -1471,6 +1485,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         },
  *     },
  *     default_transport?: scalar|Param|null, // Default: "default"
+ *     mercure?: array{
+ *         ignore_cookie_domain_errors?: bool|Param, // Render nothing and log a warning, instead of failing, when the authorization cookie of a private stream source cannot be created because the page is served on another domain than the hub // Default: false
+ *     },
  * }
  * @psalm-type SentryConfig = array{
  *     dsn?: scalar|Param|null, // If this value is not provided, the SDK will try to read it from the SENTRY_DSN environment variable. If that variable also does not exist, the SDK will not send any events.
@@ -1509,7 +1526,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         before_send_metric?: scalar|Param|null,
  *         trace_propagation_targets?: mixed,
  *         strict_trace_continuation?: bool|Param,
- *         tags?: array<string, scalar|Param|null>,
+ *         tags?: array<scalar|Param|null>,
  *         error_types?: scalar|Param|null,
  *         max_breadcrumbs?: int|Param,
  *         before_breadcrumb?: mixed,
@@ -1527,7 +1544,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         http_compression?: bool|Param,
  *         capture_silenced_errors?: bool|Param,
  *         max_request_body_size?: "none"|"never"|"small"|"medium"|"always"|Param,
- *         class_serializers?: array<string, scalar|Param|null>,
+ *         class_serializers?: array<scalar|Param|null>,
  *     },
  *     messenger?: bool|array{
  *         enabled?: bool|Param, // Default: true
@@ -1561,18 +1578,18 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     controllers_json?: scalar|Param|null, // Default: "%kernel.project_dir%/assets/controllers.json"
  * }
  * @psalm-type OneupFlysystemConfig = array{
- *     adapters?: array<string, array{ // Default: []
+ *     adapters?: array<array{ // Default: []
  *         local?: array{
  *             lazy?: bool|Param, // Default: false
  *             location?: scalar|Param|null,
  *             permissions?: array{
  *                 file?: array{
- *                     public?: int|Param, // Default: null
- *                     private?: int|Param, // Default: null
+ *                     public?: int|Param|null, // Default: null
+ *                     private?: int|Param|null, // Default: null
  *                 },
  *                 dir?: array{
- *                     public?: int|Param, // Default: null
- *                     private?: int|Param, // Default: null
+ *                     public?: int|Param|null, // Default: null
+ *                     private?: int|Param|null, // Default: null
  *                 },
  *             },
  *             writeFlags?: scalar|Param|null, // Default: 2
@@ -1629,12 +1646,12 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             },
  *             permissions?: array{
  *                 file?: array{
- *                     public?: int|Param, // Default: null
- *                     private?: int|Param, // Default: null
+ *                     public?: int|Param|null, // Default: null
+ *                     private?: int|Param|null, // Default: null
  *                 },
  *                 dir?: array{
- *                     public?: int|Param, // Default: null
- *                     private?: int|Param, // Default: null
+ *                     public?: int|Param|null, // Default: null
+ *                     private?: int|Param|null, // Default: null
  *                 },
  *             },
  *             mimeTypeDetector?: scalar|Param|null, // Default: null
@@ -1669,7 +1686,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             prefix?: scalar|Param|null, // Default: null
  *         },
  *     }>,
- *     filesystems?: array<string, array{ // Default: []
+ *     filesystems?: array<array{ // Default: []
  *         adapter?: scalar|Param|null,
  *         alias?: scalar|Param|null, // Default: null
  *         mount?: scalar|Param|null, // Default: null
@@ -1678,7 +1695,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     }>,
  * }
  * @psalm-type LiipImagineConfig = array{
- *     resolvers?: array<string, array{ // Default: []
+ *     resolvers?: array<array{ // Default: []
  *         web_path?: array{
  *             web_root?: scalar|Param|null, // Default: "%kernel.project_dir%/public"
  *             cache_prefix?: scalar|Param|null, // Default: "media/cache"
@@ -1691,9 +1708,10 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             cache_prefix?: scalar|Param|null, // Default: ""
  *             client_id?: scalar|Param|null, // Default: null
  *             client_config?: list<mixed>,
- *             get_options?: array<string, scalar|Param|null>,
- *             put_options?: array<string, scalar|Param|null>,
- *             proxies?: array<string, scalar|Param|null>,
+ *             get_options?: array<scalar|Param|null>,
+ *             put_options?: array<scalar|Param|null>,
+ *             proxies?: array<scalar|Param|null>,
+ *             ...<string, mixed>
  *         },
  *         flysystem?: array{
  *             filesystem_service?: scalar|Param|null,
@@ -1702,7 +1720,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             visibility?: "public"|"private"|"noPredefinedVisibility"|Param, // Default: "public"
  *         },
  *     }>,
- *     loaders?: array<string, array{ // Default: []
+ *     loaders?: array<array{ // Default: []
  *         stream?: array{
  *             wrapper?: scalar|Param|null,
  *             context?: scalar|Param|null, // Default: null
@@ -1740,15 +1758,15 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         cache?: scalar|Param|null, // Default: null
  *         data_loader?: scalar|Param|null, // Default: null
  *         default_image?: scalar|Param|null, // Default: null
- *         filters?: array<string, array<string, mixed>>,
- *         post_processors?: array<string, array<string, mixed>>,
+ *         filters?: array<array<mixed>>,
+ *         post_processors?: array<array<mixed>>,
  *     },
  *     controller?: array{
  *         filter_action?: scalar|Param|null, // Default: "Liip\\ImagineBundle\\Controller\\ImagineController::filterAction"
  *         filter_runtime_action?: scalar|Param|null, // Default: "Liip\\ImagineBundle\\Controller\\ImagineController::filterRuntimeAction"
  *         redirect_response_code?: int|Param, // Default: 302
  *     },
- *     filter_sets?: array<string, array{ // Default: []
+ *     filter_sets?: array<array{ // Default: []
  *         quality?: scalar|Param|null,
  *         jpeg_quality?: scalar|Param|null,
  *         png_compression_level?: scalar|Param|null,
@@ -1758,8 +1776,8 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         cache?: scalar|Param|null,
  *         data_loader?: scalar|Param|null,
  *         default_image?: scalar|Param|null,
- *         filters?: array<string, array<string, mixed>>,
- *         post_processors?: array<string, array<string, mixed>>,
+ *         filters?: array<array<mixed>>,
+ *         post_processors?: array<array<mixed>>,
  *     }>,
  *     twig?: array{
  *         mode?: "none"|"lazy"|"legacy"|Param, // Twig mode: none/lazy/legacy (default) // Default: "legacy"
@@ -1775,8 +1793,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         quality?: int|Param, // Default: 100
  *         cache?: scalar|Param|null, // Default: null
  *         data_loader?: scalar|Param|null, // Default: null
- *         post_processors?: array<string, array<string, mixed>>,
+ *         post_processors?: array<array<mixed>>,
  *     },
+ *     ...<string, mixed>
  * }
  * @psalm-type NelmioCorsConfig = array{
  *     defaults?: array{
@@ -1792,7 +1811,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         forced_allow_origin_value?: scalar|Param|null, // Default: null
  *         skip_same_as_origin?: bool|Param, // Default: true
  *     },
- *     paths?: array<string, array{ // Default: []
+ *     paths?: array<array{ // Default: []
  *         allow_credentials?: bool|Param,
  *         allow_origin?: list<scalar|Param|null>,
  *         allow_headers?: list<scalar|Param|null>,
@@ -1807,7 +1826,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     }>,
  * }
  * @psalm-type TwigComponentConfig = array{
- *     defaults?: array<string, Param|string|array{ // Default: []
+ *     defaults?: array<Param|string|array{ // Default: []
  *         template_directory?: scalar|Param|null, // Default: "components"
  *         name_prefix?: scalar|Param|null, // Default: ""
  *     }>,
@@ -1829,7 +1848,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         base_uri?: scalar|Param|null, // Used only when using `->route()`. Overrides the guessed `base_url` from the request. May be useful in CLI.
  *     },
  *     controller_listener?: bool|Param, // Enables the listener on kernel.view to stream GotenbergFileResult object. // Default: true
- *     webhook?: array<string, array{ // Default: []
+ *     webhook?: array<array{ // Default: []
  *         name?: scalar|Param|null,
  *         success?: array{
  *             url?: scalar|Param|null, // The URL to call.
@@ -1841,7 +1860,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             route?: mixed, // Route configuration.
  *             method?: "POST"|"PUT"|"PATCH"|Param, // HTTP method to use on that endpoint. // Default: null
  *         },
- *         extra_http_headers?: array<string, mixed>,
+ *         extra_http_headers?: array<mixed>,
  *     }>,
  *     default_options?: array{
  *         webhook?: scalar|Param|null, // Webhook configuration name.
@@ -1859,7 +1878,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                         route?: mixed,
  *                         method?: "POST"|"PUT"|"PATCH"|Param,
  *                     },
- *                     extra_http_headers?: array<string, mixed>,
+ *                     extra_http_headers?: array<mixed>,
  *                     events?: array{
  *                         url?: scalar|Param|null,
  *                         route?: mixed,
@@ -1870,7 +1889,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                 flatten?: bool|Param,
  *                 download_from?: list<array{ // Default: []
  *                     url?: scalar|Param|null,
- *                     extraHttpHeaders?: array<string, array{ // Default: []
+ *                     extraHttpHeaders?: array<array{ // Default: []
  *                         name?: scalar|Param|null,
  *                         value?: scalar|Param|null,
  *                     }>,
@@ -1890,7 +1909,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                         route?: mixed,
  *                         method?: "POST"|"PUT"|"PATCH"|Param,
  *                     },
- *                     extra_http_headers?: array<string, mixed>,
+ *                     extra_http_headers?: array<mixed>,
  *                     events?: array{
  *                         url?: scalar|Param|null,
  *                         route?: mixed,
@@ -1900,7 +1919,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                 user_password?: scalar|Param|null,
  *                 download_from?: list<array{ // Default: []
  *                     url?: scalar|Param|null,
- *                     extraHttpHeaders?: array<string, array{ // Default: []
+ *                     extraHttpHeaders?: array<array{ // Default: []
  *                         name?: scalar|Param|null,
  *                         value?: scalar|Param|null,
  *                     }>,
@@ -1920,7 +1939,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                         route?: mixed,
  *                         method?: "POST"|"PUT"|"PATCH"|Param,
  *                     },
- *                     extra_http_headers?: array<string, mixed>,
+ *                     extra_http_headers?: array<mixed>,
  *                     events?: array{
  *                         url?: scalar|Param|null,
  *                         route?: mixed,
@@ -1928,7 +1947,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                 },
  *                 download_from?: list<array{ // Default: []
  *                     url?: scalar|Param|null,
- *                     extraHttpHeaders?: array<string, array{ // Default: []
+ *                     extraHttpHeaders?: array<array{ // Default: []
  *                         name?: scalar|Param|null,
  *                         value?: scalar|Param|null,
  *                     }>,
@@ -1948,7 +1967,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                         route?: mixed,
  *                         method?: "POST"|"PUT"|"PATCH"|Param,
  *                     },
- *                     extra_http_headers?: array<string, mixed>,
+ *                     extra_http_headers?: array<mixed>,
  *                     events?: array{
  *                         url?: scalar|Param|null,
  *                         route?: mixed,
@@ -1956,7 +1975,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                 },
  *                 download_from?: list<array{ // Default: []
  *                     url?: scalar|Param|null,
- *                     extraHttpHeaders?: array<string, array{ // Default: []
+ *                     extraHttpHeaders?: array<array{ // Default: []
  *                         name?: scalar|Param|null,
  *                         value?: scalar|Param|null,
  *                     }>,
@@ -1976,19 +1995,19 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                         route?: mixed,
  *                         method?: "POST"|"PUT"|"PATCH"|Param,
  *                     },
- *                     extra_http_headers?: array<string, mixed>,
+ *                     extra_http_headers?: array<mixed>,
  *                     events?: array{
  *                         url?: scalar|Param|null,
  *                         route?: mixed,
  *                     },
  *                 },
  *                 watermark_file?: scalar|Param|null,
- *                 watermark_options?: array<string, mixed>,
+ *                 watermark_options?: array<mixed>,
  *                 watermark_pages?: scalar|Param|null,
  *                 watermark_expression?: scalar|Param|null,
  *                 watermark_source?: "text"|"image"|"pdf"|Param,
  *                 stamp_file?: scalar|Param|null,
- *                 stamp_options?: array<string, mixed>,
+ *                 stamp_options?: array<mixed>,
  *                 stamp_pages?: scalar|Param|null,
  *                 stamp_expression?: scalar|Param|null,
  *                 stamp_source?: "text"|"image"|"pdf"|Param,
@@ -2019,7 +2038,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                 user_password?: scalar|Param|null,
  *                 download_from?: list<array{ // Default: []
  *                     url?: scalar|Param|null,
- *                     extraHttpHeaders?: array<string, array{ // Default: []
+ *                     extraHttpHeaders?: array<array{ // Default: []
  *                         name?: scalar|Param|null,
  *                         value?: scalar|Param|null,
  *                     }>,
@@ -2056,7 +2075,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                     name?: scalar|Param|null,
  *                     value?: scalar|Param|null,
  *                 }>,
- *                 extra_http_headers?: array<string, mixed>,
+ *                 extra_http_headers?: array<mixed>,
  *                 user_agent?: scalar|Param|null,
  *                 cookies?: list<array{ // Default: []
  *                     name?: scalar|Param|null,
@@ -2089,19 +2108,19 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                         route?: mixed,
  *                         method?: "POST"|"PUT"|"PATCH"|Param,
  *                     },
- *                     extra_http_headers?: array<string, mixed>,
+ *                     extra_http_headers?: array<mixed>,
  *                     events?: array{
  *                         url?: scalar|Param|null,
  *                         route?: mixed,
  *                     },
  *                 },
  *                 watermark_file?: scalar|Param|null,
- *                 watermark_options?: array<string, mixed>,
+ *                 watermark_options?: array<mixed>,
  *                 watermark_pages?: scalar|Param|null,
  *                 watermark_expression?: scalar|Param|null,
  *                 watermark_source?: "text"|"image"|"pdf"|Param,
  *                 stamp_file?: scalar|Param|null,
- *                 stamp_options?: array<string, mixed>,
+ *                 stamp_options?: array<mixed>,
  *                 stamp_pages?: scalar|Param|null,
  *                 stamp_expression?: scalar|Param|null,
  *                 stamp_source?: "text"|"image"|"pdf"|Param,
@@ -2175,7 +2194,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                 flatten?: bool|Param,
  *                 download_from?: list<array{ // Default: []
  *                     url?: scalar|Param|null,
- *                     extraHttpHeaders?: array<string, array{ // Default: []
+ *                     extraHttpHeaders?: array<array{ // Default: []
  *                         name?: scalar|Param|null,
  *                         value?: scalar|Param|null,
  *                     }>,
@@ -2197,19 +2216,19 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                         route?: mixed,
  *                         method?: "POST"|"PUT"|"PATCH"|Param,
  *                     },
- *                     extra_http_headers?: array<string, mixed>,
+ *                     extra_http_headers?: array<mixed>,
  *                     events?: array{
  *                         url?: scalar|Param|null,
  *                         route?: mixed,
  *                     },
  *                 },
  *                 watermark_file?: scalar|Param|null,
- *                 watermark_options?: array<string, mixed>,
+ *                 watermark_options?: array<mixed>,
  *                 watermark_pages?: scalar|Param|null,
  *                 watermark_expression?: scalar|Param|null,
  *                 watermark_source?: "text"|"image"|"pdf"|Param,
  *                 stamp_file?: scalar|Param|null,
- *                 stamp_options?: array<string, mixed>,
+ *                 stamp_options?: array<mixed>,
  *                 stamp_pages?: scalar|Param|null,
  *                 stamp_expression?: scalar|Param|null,
  *                 stamp_source?: "text"|"image"|"pdf"|Param,
@@ -2240,7 +2259,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                 user_password?: scalar|Param|null,
  *                 download_from?: list<array{ // Default: []
  *                     url?: scalar|Param|null,
- *                     extraHttpHeaders?: array<string, array{ // Default: []
+ *                     extraHttpHeaders?: array<array{ // Default: []
  *                         name?: scalar|Param|null,
  *                         value?: scalar|Param|null,
  *                     }>,
@@ -2277,7 +2296,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                     name?: scalar|Param|null,
  *                     value?: scalar|Param|null,
  *                 }>,
- *                 extra_http_headers?: array<string, mixed>,
+ *                 extra_http_headers?: array<mixed>,
  *                 user_agent?: scalar|Param|null,
  *                 cookies?: list<array{ // Default: []
  *                     name?: scalar|Param|null,
@@ -2310,19 +2329,19 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                         route?: mixed,
  *                         method?: "POST"|"PUT"|"PATCH"|Param,
  *                     },
- *                     extra_http_headers?: array<string, mixed>,
+ *                     extra_http_headers?: array<mixed>,
  *                     events?: array{
  *                         url?: scalar|Param|null,
  *                         route?: mixed,
  *                     },
  *                 },
  *                 watermark_file?: scalar|Param|null,
- *                 watermark_options?: array<string, mixed>,
+ *                 watermark_options?: array<mixed>,
  *                 watermark_pages?: scalar|Param|null,
  *                 watermark_expression?: scalar|Param|null,
  *                 watermark_source?: "text"|"image"|"pdf"|Param,
  *                 stamp_file?: scalar|Param|null,
- *                 stamp_options?: array<string, mixed>,
+ *                 stamp_options?: array<mixed>,
  *                 stamp_pages?: scalar|Param|null,
  *                 stamp_expression?: scalar|Param|null,
  *                 stamp_source?: "text"|"image"|"pdf"|Param,
@@ -2348,7 +2367,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                 user_password?: scalar|Param|null,
  *                 download_from?: list<array{ // Default: []
  *                     url?: scalar|Param|null,
- *                     extraHttpHeaders?: array<string, array{ // Default: []
+ *                     extraHttpHeaders?: array<array{ // Default: []
  *                         name?: scalar|Param|null,
  *                         value?: scalar|Param|null,
  *                     }>,
@@ -2369,7 +2388,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                         route?: mixed,
  *                         method?: "POST"|"PUT"|"PATCH"|Param,
  *                     },
- *                     extra_http_headers?: array<string, mixed>,
+ *                     extra_http_headers?: array<mixed>,
  *                     events?: array{
  *                         url?: scalar|Param|null,
  *                         route?: mixed,
@@ -2379,7 +2398,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                 rotate_angle?: 90|180|270|Param,
  *                 download_from?: list<array{ // Default: []
  *                     url?: scalar|Param|null,
- *                     extraHttpHeaders?: array<string, array{ // Default: []
+ *                     extraHttpHeaders?: array<array{ // Default: []
  *                         name?: scalar|Param|null,
  *                         value?: scalar|Param|null,
  *                     }>,
@@ -2399,19 +2418,19 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                         route?: mixed,
  *                         method?: "POST"|"PUT"|"PATCH"|Param,
  *                     },
- *                     extra_http_headers?: array<string, mixed>,
+ *                     extra_http_headers?: array<mixed>,
  *                     events?: array{
  *                         url?: scalar|Param|null,
  *                         route?: mixed,
  *                     },
  *                 },
  *                 watermark_file?: scalar|Param|null,
- *                 watermark_options?: array<string, mixed>,
+ *                 watermark_options?: array<mixed>,
  *                 watermark_pages?: scalar|Param|null,
  *                 watermark_expression?: scalar|Param|null,
  *                 watermark_source?: "text"|"image"|"pdf"|Param,
  *                 stamp_file?: scalar|Param|null,
- *                 stamp_options?: array<string, mixed>,
+ *                 stamp_options?: array<mixed>,
  *                 stamp_pages?: scalar|Param|null,
  *                 stamp_expression?: scalar|Param|null,
  *                 stamp_source?: "text"|"image"|"pdf"|Param,
@@ -2440,7 +2459,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                 user_password?: scalar|Param|null,
  *                 download_from?: list<array{ // Default: []
  *                     url?: scalar|Param|null,
- *                     extraHttpHeaders?: array<string, array{ // Default: []
+ *                     extraHttpHeaders?: array<array{ // Default: []
  *                         name?: scalar|Param|null,
  *                         value?: scalar|Param|null,
  *                     }>,
@@ -2460,20 +2479,20 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                         route?: mixed,
  *                         method?: "POST"|"PUT"|"PATCH"|Param,
  *                     },
- *                     extra_http_headers?: array<string, mixed>,
+ *                     extra_http_headers?: array<mixed>,
  *                     events?: array{
  *                         url?: scalar|Param|null,
  *                         route?: mixed,
  *                     },
  *                 },
  *                 stamp_file?: scalar|Param|null,
- *                 stamp_options?: array<string, mixed>,
+ *                 stamp_options?: array<mixed>,
  *                 stamp_pages?: scalar|Param|null,
  *                 stamp_expression?: scalar|Param|null,
  *                 stamp_source?: "text"|"image"|"pdf"|Param,
  *                 download_from?: list<array{ // Default: []
  *                     url?: scalar|Param|null,
- *                     extraHttpHeaders?: array<string, array{ // Default: []
+ *                     extraHttpHeaders?: array<array{ // Default: []
  *                         name?: scalar|Param|null,
  *                         value?: scalar|Param|null,
  *                     }>,
@@ -2493,19 +2512,19 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                         route?: mixed,
  *                         method?: "POST"|"PUT"|"PATCH"|Param,
  *                     },
- *                     extra_http_headers?: array<string, mixed>,
+ *                     extra_http_headers?: array<mixed>,
  *                     events?: array{
  *                         url?: scalar|Param|null,
  *                         route?: mixed,
  *                     },
  *                 },
  *                 watermark_file?: scalar|Param|null,
- *                 watermark_options?: array<string, mixed>,
+ *                 watermark_options?: array<mixed>,
  *                 watermark_pages?: scalar|Param|null,
  *                 watermark_expression?: scalar|Param|null,
  *                 watermark_source?: "text"|"image"|"pdf"|Param,
  *                 stamp_file?: scalar|Param|null,
- *                 stamp_options?: array<string, mixed>,
+ *                 stamp_options?: array<mixed>,
  *                 stamp_pages?: scalar|Param|null,
  *                 stamp_expression?: scalar|Param|null,
  *                 stamp_source?: "text"|"image"|"pdf"|Param,
@@ -2536,7 +2555,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                 user_password?: scalar|Param|null,
  *                 download_from?: list<array{ // Default: []
  *                     url?: scalar|Param|null,
- *                     extraHttpHeaders?: array<string, array{ // Default: []
+ *                     extraHttpHeaders?: array<array{ // Default: []
  *                         name?: scalar|Param|null,
  *                         value?: scalar|Param|null,
  *                     }>,
@@ -2573,7 +2592,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                     name?: scalar|Param|null,
  *                     value?: scalar|Param|null,
  *                 }>,
- *                 extra_http_headers?: array<string, mixed>,
+ *                 extra_http_headers?: array<mixed>,
  *                 user_agent?: scalar|Param|null,
  *                 cookies?: list<array{ // Default: []
  *                     name?: scalar|Param|null,
@@ -2606,20 +2625,20 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                         route?: mixed,
  *                         method?: "POST"|"PUT"|"PATCH"|Param,
  *                     },
- *                     extra_http_headers?: array<string, mixed>,
+ *                     extra_http_headers?: array<mixed>,
  *                     events?: array{
  *                         url?: scalar|Param|null,
  *                         route?: mixed,
  *                     },
  *                 },
  *                 watermark_file?: scalar|Param|null,
- *                 watermark_options?: array<string, mixed>,
+ *                 watermark_options?: array<mixed>,
  *                 watermark_pages?: scalar|Param|null,
  *                 watermark_expression?: scalar|Param|null,
  *                 watermark_source?: "text"|"image"|"pdf"|Param,
  *                 download_from?: list<array{ // Default: []
  *                     url?: scalar|Param|null,
- *                     extraHttpHeaders?: array<string, array{ // Default: []
+ *                     extraHttpHeaders?: array<array{ // Default: []
  *                         name?: scalar|Param|null,
  *                         value?: scalar|Param|null,
  *                     }>,
@@ -2641,7 +2660,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                         route?: mixed,
  *                         method?: "POST"|"PUT"|"PATCH"|Param,
  *                     },
- *                     extra_http_headers?: array<string, mixed>,
+ *                     extra_http_headers?: array<mixed>,
  *                     events?: array{
  *                         url?: scalar|Param|null,
  *                         route?: mixed,
@@ -2649,7 +2668,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                 },
  *                 download_from?: list<array{ // Default: []
  *                     url?: scalar|Param|null,
- *                     extraHttpHeaders?: array<string, array{ // Default: []
+ *                     extraHttpHeaders?: array<array{ // Default: []
  *                         name?: scalar|Param|null,
  *                         value?: scalar|Param|null,
  *                     }>,
@@ -2677,7 +2696,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                     name?: scalar|Param|null,
  *                     value?: scalar|Param|null,
  *                 }>,
- *                 extra_http_headers?: array<string, mixed>,
+ *                 extra_http_headers?: array<mixed>,
  *                 user_agent?: scalar|Param|null,
  *                 cookies?: list<array{ // Default: []
  *                     name?: scalar|Param|null,
@@ -2710,7 +2729,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                         route?: mixed,
  *                         method?: "POST"|"PUT"|"PATCH"|Param,
  *                     },
- *                     extra_http_headers?: array<string, mixed>,
+ *                     extra_http_headers?: array<mixed>,
  *                     events?: array{
  *                         url?: scalar|Param|null,
  *                         route?: mixed,
@@ -2718,7 +2737,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                 },
  *                 download_from?: list<array{ // Default: []
  *                     url?: scalar|Param|null,
- *                     extraHttpHeaders?: array<string, array{ // Default: []
+ *                     extraHttpHeaders?: array<array{ // Default: []
  *                         name?: scalar|Param|null,
  *                         value?: scalar|Param|null,
  *                     }>,
@@ -2746,7 +2765,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                     name?: scalar|Param|null,
  *                     value?: scalar|Param|null,
  *                 }>,
- *                 extra_http_headers?: array<string, mixed>,
+ *                 extra_http_headers?: array<mixed>,
  *                 user_agent?: scalar|Param|null,
  *                 cookies?: list<array{ // Default: []
  *                     name?: scalar|Param|null,
@@ -2779,7 +2798,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                         route?: mixed,
  *                         method?: "POST"|"PUT"|"PATCH"|Param,
  *                     },
- *                     extra_http_headers?: array<string, mixed>,
+ *                     extra_http_headers?: array<mixed>,
  *                     events?: array{
  *                         url?: scalar|Param|null,
  *                         route?: mixed,
@@ -2787,7 +2806,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                 },
  *                 download_from?: list<array{ // Default: []
  *                     url?: scalar|Param|null,
- *                     extraHttpHeaders?: array<string, array{ // Default: []
+ *                     extraHttpHeaders?: array<array{ // Default: []
  *                         name?: scalar|Param|null,
  *                         value?: scalar|Param|null,
  *                     }>,
@@ -2815,7 +2834,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                     name?: scalar|Param|null,
  *                     value?: scalar|Param|null,
  *                 }>,
- *                 extra_http_headers?: array<string, mixed>,
+ *                 extra_http_headers?: array<mixed>,
  *                 user_agent?: scalar|Param|null,
  *                 cookies?: list<array{ // Default: []
  *                     name?: scalar|Param|null,
@@ -2936,11 +2955,11 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     swagger?: array{
  *         persist_authorization?: bool|Param, // Persist the SwaggerUI Authorization in the localStorage. // Default: false
  *         versions?: list<scalar|Param|null>,
- *         api_keys?: array<string, array{ // Default: []
+ *         api_keys?: array<array{ // Default: []
  *             name?: scalar|Param|null, // The name of the header or query parameter containing the api key.
  *             type?: "query"|"header"|Param, // Whether the api key should be a query parameter or a header.
  *         }>,
- *         http_auth?: array<string, array{ // Default: []
+ *         http_auth?: array<array{ // Default: []
  *             scheme?: scalar|Param|null, // The OpenAPI HTTP auth scheme, for example "bearer"
  *             bearerFormat?: scalar|Param|null, // The OpenAPI HTTP bearer format
  *         }>,
@@ -3006,17 +3025,17 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         enabled?: bool|Param, // Default: true
  *         format?: scalar|Param|null, // The serialization format used for MCP tool input/output. Must be a format registered in api_platform.formats (e.g. "jsonld", "json", "jsonapi"). // Default: "jsonld"
  *     },
- *     exception_to_status?: array<string, int|Param>,
- *     formats?: array<string, array{ // Default: {"jsonld":{"mime_types":["application/ld+json"]}}
+ *     exception_to_status?: array<int|Param>,
+ *     formats?: array<array{ // Default: {"jsonld":{"mime_types":["application/ld+json"]}}
  *         mime_types?: list<scalar|Param|null>,
  *     }>,
- *     patch_formats?: array<string, array{ // Default: {"json":{"mime_types":["application/merge-patch+json"]}}
+ *     patch_formats?: array<array{ // Default: {"json":{"mime_types":["application/merge-patch+json"]}}
  *         mime_types?: list<scalar|Param|null>,
  *     }>,
- *     docs_formats?: array<string, array{ // Default: {"jsonld":{"mime_types":["application/ld+json"]},"jsonopenapi":{"mime_types":["application/vnd.openapi+json"]},"html":{"mime_types":["text/html"]},"yamlopenapi":{"mime_types":["application/vnd.openapi+yaml"]}}
+ *     docs_formats?: array<array{ // Default: {"jsonld":{"mime_types":["application/ld+json"]},"jsonopenapi":{"mime_types":["application/vnd.openapi+json"]},"html":{"mime_types":["text/html"]},"yamlopenapi":{"mime_types":["application/vnd.openapi+yaml"]}}
  *         mime_types?: list<scalar|Param|null>,
  *     }>,
- *     error_formats?: array<string, array{ // Default: {"jsonld":{"mime_types":["application/ld+json"]},"jsonproblem":{"mime_types":["application/problem+json"]},"json":{"mime_types":["application/problem+json","application/json"]}}
+ *     error_formats?: array<array{ // Default: {"jsonld":{"mime_types":["application/ld+json"]},"jsonproblem":{"mime_types":["application/problem+json"]},"json":{"mime_types":["application/problem+json","application/json"]}}
  *         mime_types?: list<scalar|Param|null>,
  *     }>,
  *     jsonschema_formats?: list<scalar|Param|null>,
@@ -3089,7 +3108,8 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         rules?: mixed,
  *         policy?: mixed,
  *         middleware?: mixed,
- *         parameters?: array<string, array{ // Default: []
+ *         parameters?: array<array{ // Default: []
+ *             class?: scalar|Param|null, // The parameter class for a named global parameter entry.
  *             key?: mixed,
  *             schema?: mixed,
  *             open_api?: mixed,
@@ -3134,6 +3154,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         item_uri_template?: mixed,
  *         ...<string, mixed>
  *     },
+ *     ...<string, mixed>
  * }
  * @psalm-type LeagueOauth2ServerConfig = array{
  *     authorization_server?: array{
@@ -3196,7 +3217,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         proxy?: scalar|Param|null,
  *         verify?: bool|Param, // Use only with proxy option set
  *     },
- *     clients?: array<string, array<string, mixed>>,
+ *     clients?: array<array<mixed>>,
  * }
  * @psalm-type McpConfig = array{
  *     app?: scalar|Param|null, // Default: "app"
