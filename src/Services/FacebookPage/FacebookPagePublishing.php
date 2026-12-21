@@ -9,15 +9,14 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use WBoost\Web\Entity\User;
 
 /**
- * Who gets the REAL project Facebook Page connect + publish flow.
+ * Whether the project Facebook Page connect + publish flow is on: for every
+ * signed-in user since Meta approved the app (App Review, 2026-12-21).
  *
  * - Off without `INSTAGRAM_META_APP_ID` / `INSTAGRAM_META_APP_SECRET` (the one
  *   Meta app) or `FACEBOOK_PAGES_LOGIN_CONFIG_ID`; in prod also off while
  *   `SOCIAL_TOKEN_ENCRYPTION_KEY` is empty or the committed dev key.
- * - `FACEBOOK_PAGES_ROLLOUT=admins` (default) → ROLE_ADMIN only;
- *   `everyone` → every signed-in user (after Meta's App Review).
  *
- * Outside the gate the fill page keeps the older personal Facebook link
+ * Where it is off the fill page keeps the older personal Facebook link
  * (user profile → own Pages) where that is connected.
  */
 readonly final class FacebookPagePublishing
@@ -34,8 +33,6 @@ readonly final class FacebookPagePublishing
         private string $appSecret,
         #[Autowire('%env(FACEBOOK_PAGES_LOGIN_CONFIG_ID)%')]
         private string $configId,
-        #[Autowire('%env(FACEBOOK_PAGES_ROLLOUT)%')]
-        private string $rollout,
         #[Autowire('%env(SOCIAL_TOKEN_ENCRYPTION_KEY)%')]
         #[\SensitiveParameter]
         private string $encryptionKey = '',
@@ -59,10 +56,6 @@ readonly final class FacebookPagePublishing
 
     public function isAvailable(): bool
     {
-        if (!$this->isConfigured() || !$this->security->getUser() instanceof User) {
-            return false;
-        }
-
-        return $this->rollout === 'everyone' || $this->security->isGranted(User::ROLE_ADMIN);
+        return $this->isConfigured() && $this->security->getUser() instanceof User;
     }
 }

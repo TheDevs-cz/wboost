@@ -9,16 +9,14 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use WBoost\Web\Entity\User;
 
 /**
- * Who gets the REAL Instagram connect + publish flow; everyone else keeps the
- * "coming soon" door (`_social_publish_fake_door.html.twig`).
+ * Whether the Instagram connect + publish flow is on: for every signed-in user
+ * since Meta approved the app (App Review, 2026-12-21). Who may connect or
+ * publish in a given project is the voters' business. An environment without
+ * credentials keeps the "coming soon" door (`_social_publish_fake_door.html.twig`).
  *
  * - No credentials (`INSTAGRAM_META_APP_ID` / `INSTAGRAM_META_APP_SECRET` /
  *   `INSTAGRAM_LOGIN_CONFIG_ID` empty) → off; in prod also off while
  *   `SOCIAL_TOKEN_ENCRYPTION_KEY` is empty or the committed dev key.
- * - `INSTAGRAM_ROLLOUT=admins` (default) → ROLE_ADMIN only. Until Meta's App
- *   Review approves the app, only Instagram accounts added as testers can
- *   authorise it anyway.
- * - `INSTAGRAM_ROLLOUT=everyone` → every signed-in user.
  */
 readonly final class InstagramPublishing
 {
@@ -31,8 +29,6 @@ readonly final class InstagramPublishing
         private string $appSecret,
         #[Autowire('%env(INSTAGRAM_LOGIN_CONFIG_ID)%')]
         private string $configId,
-        #[Autowire('%env(INSTAGRAM_ROLLOUT)%')]
-        private string $rollout,
         #[Autowire('%env(SOCIAL_TOKEN_ENCRYPTION_KEY)%')]
         #[\SensitiveParameter]
         private string $encryptionKey = '',
@@ -59,10 +55,6 @@ readonly final class InstagramPublishing
 
     public function isAvailable(): bool
     {
-        if (!$this->isConfigured() || !$this->security->getUser() instanceof User) {
-            return false;
-        }
-
-        return $this->rollout === 'everyone' || $this->security->isGranted(User::ROLE_ADMIN);
+        return $this->isConfigured() && $this->security->getUser() instanceof User;
     }
 }

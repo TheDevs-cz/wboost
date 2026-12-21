@@ -122,9 +122,10 @@
                     {% if is_granted('template_group_edit', group) %}
                         <a href="{{ path('template_group_editor', {'groupId': group.id}) }}" class="btn btn-ghost sm">{{ icon('edit', 's16') }}Upravit design</a>
                     {% endif %}
-                    {# Publishing a group is not built yet: the "coming soon"
-                       fake door (base.html.twig), never a navigation. #}
-                    <button type="button" class="btn btn-tertiary sm" data-bs-toggle="modal" data-bs-target="#social-publish-fake-door">{{ icon('share', 's16') }}Sdílet na sítě</button>
+                    {# A group is not published at once: a dialog with links to
+                       each size's own fill page (_group_publish_dialog). Without
+                       Meta credentials the "coming soon" door (base.html.twig). #}
+                    <button type="button" class="btn btn-tertiary sm" data-bs-toggle="modal" data-bs-target="{{ instagram_publishing() ? '#group-publish-dialog' : '#social-publish-fake-door' }}">{{ icon('share', 's16') }}Sdílet na sítě</button>
                     {{ include('_fill_draft_button.html.twig') }}
                     {# Split: the primary half is the PNG ZIP, the menu the print
                        PDFs of the print-format (mm / cm) members, each with its
@@ -696,5 +697,8 @@
            a pin / rename re-renders the history chrome in place, the fill
            form's state survives. #}
         {{ include('_export_version_form_anchors.html.twig', {versions: export_history.menu(loaded_version), loaded_version: loaded_version, turbo: true}) }}
+        {% if instagram_publishing() %}
+            {{ include('_group_publish_dialog.html.twig', {variants: variants}, with_context = false) }}
+        {% endif %}
     {% endif %}
 {% endblock %}

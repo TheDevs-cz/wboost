@@ -33,17 +33,13 @@ return static function (ContainerConfigurator $container): void {
         // Instagram (project publishing, Unified Login) — same reasoning:
         // without credentials the feature stays behind its "coming soon"
         // door (InstagramPublishing::isConfigured()), never a boot failure.
-        // INSTAGRAM_ROLLOUT: `admins` (default — Meta's Dev mode / before App
-        // Review only app testers can authorise) or `everyone`.
         ->set('env(INSTAGRAM_META_APP_ID)', '')
         ->set('env(INSTAGRAM_META_APP_SECRET)', '')
         ->set('env(INSTAGRAM_LOGIN_CONFIG_ID)', '')
         ->set('env(INSTAGRAM_GRAPH_BASE_URL)', 'https://graph.facebook.com/v27.0/')
-        ->set('env(INSTAGRAM_ROLLOUT)', 'admins')
         // Project Facebook Page publishing — same Meta app (INSTAGRAM_META_*),
         // its own Facebook Login for Business configuration; off without it.
         ->set('env(FACEBOOK_PAGES_LOGIN_CONFIG_ID)', '')
-        ->set('env(FACEBOOK_PAGES_ROLLOUT)', 'admins')
         // RFC 7591 dynamic client registration (S8-T4) — OFF unless explicitly
         // turned on. The default lives here as well as in `.env` because prod's
         // `.env` is rendered from Infisical: a deploy made before the variable

@@ -40,15 +40,16 @@ app, its own Facebook Login for Business configuration (§ "Facebook Page").
 - **Connect / change / disconnect**: `project_edit` (owner + admins).
 - **Publish**: anyone who can fill the variant (`TemplateVariantVoter::VIEW`)
   — the connection belongs to the project, shared members included.
-- **Rollout gate** (`Services/Instagram/InstagramPublishing`): off without
-  `INSTAGRAM_META_APP_ID` / `INSTAGRAM_META_APP_SECRET` /
-  `INSTAGRAM_LOGIN_CONFIG_ID`, and in prod also off while
-  `SOCIAL_TOKEN_ENCRYPTION_KEY` is empty or still the dev key committed in
-  `.env` (the image ships `.env`); `INSTAGRAM_ROLLOUT=admins`
-  (default) = ROLE_ADMIN only, `everyone` = all signed-in users. Outside the
-  gate the project page says "připravujeme", the fill page's Instagram item
-  opens the fake door (`_social_publish_fake_door.html.twig`), connect and
-  publish refuse. Switch to `everyone` only after Meta's App Review.
+- **On for every signed-in user since 2026-12-21**, when Meta approved the
+  app (App Review, all five permissions) and it went Live. The admins-only
+  rollout switches (`INSTAGRAM_ROLLOUT`, `FACEBOOK_PAGES_ROLLOUT`) are gone.
+  What is left is a configuration check (`Services/Instagram/InstagramPublishing`,
+  `Services/FacebookPage/FacebookPagePublishing`): off without
+  `INSTAGRAM_META_APP_ID` / `INSTAGRAM_META_APP_SECRET` / the network's login
+  config id, and in prod also off while `SOCIAL_TOKEN_ENCRYPTION_KEY` is empty
+  or still the dev key committed in `.env` (the image ships `.env`). Where it
+  is off the project page says "připravujeme", the fill page's item opens the
+  fake door (`_social_publish_fake_door.html.twig`), connect and publish refuse.
 
 ## Connect flow (Unified Login = Facebook Login for Business + `config_id`)
 
@@ -164,8 +165,8 @@ they carry is matched against both stored ids:
   `project_social` (`/project/{projectId}/social`, `ProjectSocialController`,
   `templates/project_social.html.twig`): Instagram box (status, connect /
   change / disconnect for editors, "Propojí správce projektu" for members,
-  "připravujeme" outside the rollout) + the Facebook Page box (same states;
-  "připravujeme" outside `FacebookPagePublishing`).
+  "připravujeme" where not configured) + the Facebook Page box (same states;
+  "připravujeme" where `FacebookPagePublishing` is off).
   `project_facebook_pick` = the Page picker.
   `project_instagram_pick` = the account picker after a login that shared
   several Instagram accounts.
@@ -177,8 +178,11 @@ they carry is matched against both stored ids:
   to the project page in a NEW TAB (the unsaved fill must survive).
   „Publikovat na Facebook“ does the same for the project Page (Live props
   `facebookAvailable`, `facebookPage`; caption without the 2 200 cap);
-  outside the Page rollout it keeps the personal-link picker / fake door.
-- Web only: no API / MCP shape change (so no mfkfm port, no skill release).
+  where the Page flow is off it keeps the personal-link picker / fake door.
+- Group fill page: a group isn't published at once — "Sdílet na sítě" opens
+  `_group_publish_dialog.html.twig` with links to each size's own fill page.
+- Web only: no API / MCP tool (so no mfkfm port); the wboost skill just points
+  users to the fill page (0.23.1).
 
 ## Facebook Page (2026-11-27)
 
@@ -192,8 +196,7 @@ Mirrors Instagram, `Services/FacebookPage/*`, `Controller/FacebookPage/*`:
   `business_management`). Its id is `FACEBOOK_PAGES_LOGIN_CONFIG_ID`. Setup:
   `docs/instagram-setup.md` § "Facebook Page".
 - **Gate** `FacebookPagePublishing`: off without the app id/secret or the
-  config id (+ the prod token-key rule); `FACEBOOK_PAGES_ROLLOUT=admins`
-  (default) / `everyone`.
+  config id (+ the prod token-key rule); otherwise on for everyone signed in.
 - **Connect**: `GET /project/{id}/facebook/connect` (`project_edit`) →
   facebook.com/dialog/oauth with the Pages `config_id` → ONE redirect URI
   `/oauth/facebook-page/check` (its own — Facebook Login for Business →
@@ -217,7 +220,7 @@ Mirrors Instagram, `Services/FacebookPage/*`, `Controller/FacebookPage/*`:
   368/613 → rate limit (429).
 - **Personal link fallback**: with `targetId` the older personal path (user
   profile → own Pages, `GetFacebookDestinations`) still works; the fill page
-  uses it only while `facebookAvailable` is false (outside the Page rollout).
+  uses it only while `facebookAvailable` is false (credentials missing).
 - **Callbacks**: the `/oauth/instagram/deauthorize|data-deletion` routes are
   the Meta app's — `DeleteInstagramConnectionsHandler` drops matching rows of
   BOTH platforms. Configure them once in FLB → Settings / App settings.
@@ -262,7 +265,7 @@ round trip, state, no shared account, account picker, disconnect, callbacks,
 check command, fill chrome),
 `tests/Controller/Template/TemplateVariantPublishControllerTest.php` (feed,
 story, shared member, not connected, expired token, 190 flag, caption
-length), `tests/Services/Instagram/InstagramPublishingTest.php` (rollout,
+length), `tests/Services/Instagram/InstagramPublishingTest.php` (everyone signed in,
 config id, prod key), `tests/Services/Instagram/InstagramApiTest.php` (the
 real client vs Meta's documented shapes on a MockHttpClient, incl.
 `appsecret_proof`).

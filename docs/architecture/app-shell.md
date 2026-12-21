@@ -153,7 +153,7 @@ webu, Statistiky),
   project's social connections page `project_social`
   (`/project/{projectId}/social`, `active_menu_item = 'social'`, icon
   `instagram`; since 2026-11-26 — before it opened the fake-door modal or the
-  profile). The page itself shows "připravujeme" outside the Instagram rollout
+  profile). The page itself shows "připravujeme" only where the Meta credentials are missing
   (`docs/architecture/social-publishing.md`). With no current or remembered
   project there is no PROJEKT section, so no item.
   Pinned by `ProjectModulesTest::testFacebookInstagramIsTheLastProjectMenuItem`.

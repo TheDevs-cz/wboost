@@ -53,8 +53,8 @@ final class TwigExtension extends AbstractExtension
             // The user's PERSONAL Facebook link (profile page; publishing to
             // their own Facebook Pages from the fill page).
             new TwigFunction('facebook_connected', $this->facebookConnected(...)),
-            // Whether this user gets the real project Instagram flow (credentials
-            // set + INSTAGRAM_ROLLOUT) — InstagramPublishing.
+            // Whether the project Instagram flow is on (credentials set) —
+            // InstagramPublishing.
             new TwigFunction('instagram_publishing', $this->instagramPublishing->isAvailable(...)),
         ];
     }

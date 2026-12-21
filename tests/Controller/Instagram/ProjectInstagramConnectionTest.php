@@ -356,6 +356,20 @@ final class ProjectInstagramConnectionTest extends WebTestCase
         self::assertStringContainsString('&quot;instagramAccount&quot;:&quot;' . FakeInstagramApi::USERNAME . '&quot;', $html);
     }
 
+    public function testGroupFillPageLeadsToEachSizesOwnFillPage(): void
+    {
+        $client = self::createClient();
+        TestingLogin::logInAsUser($client, TestDataFixture::SHARED_USER_EMAIL);
+
+        $client->request('GET', '/template-group/' . TestDataFixture::TEMPLATE_GROUP_1_ID . '/fill');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-bs-target="#group-publish-dialog"]');
+        self::assertSelectorExists(sprintf('#group-publish-dialog a[href="/template-variant/%s/export"][target="_blank"]', TestDataFixture::GROUPED_PRESET_VARIANT_ID));
+        self::assertSelectorExists(sprintf('#group-publish-dialog a[href="/template-variant/%s/export"]', TestDataFixture::GROUPED_FREEFORM_VARIANT_ID));
+        self::assertSelectorNotExists('form #group-publish-dialog');
+    }
+
     public function testFillerRendersInstagramPublishChrome(): void
     {
         $client = self::createClient();

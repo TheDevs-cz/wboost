@@ -114,8 +114,8 @@
 
                 {# Facebook a Instagram (F6, 2026-11-05: the project menu's LAST
                    item, no module key) — the project's social connections page
-                   (project_social: connect Instagram; for users outside the
-                   Instagram rollout it shows the "připravujeme" copy). #}
+                   (project_social: connect Instagram / a Facebook Page; an environment
+                   without Meta credentials shows the "připravujeme" copy). #}
                 <a href="{{ path('project_social', {'projectId': nav_project.id}) }}" class="nav-i" title="Facebook a Instagram" aria-current="{{ project_active == 'social' ? 'page' : 'false' }}">
                     {{ icon('instagram') }}<span class="nm hide-c">Facebook a Instagram</span>
                 </a>

@@ -5,6 +5,15 @@ every deploy. When the server is newer than your skill, Claude tells you once
 per session how to update (see the README). Versions follow `x.y.z`: a new or
 changed tool or parameter is at least a minor bump.
 
+## 0.23.1 — 2026-12-21
+
+**Publishing to Instagram and Facebook.**
+
+Skill
+- Every account can now publish a filled template to the project's Instagram
+  account or Facebook Page. It happens on the web fill page; there is no MCP
+  tool, so Claude gives the user the link instead of trying.
+
 ## 0.23.0 — 2026-12-15
 
 **Overlapping bars behind a text.**

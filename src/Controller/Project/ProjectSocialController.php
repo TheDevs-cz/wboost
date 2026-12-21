@@ -23,8 +23,9 @@ use WBoost\Web\Services\Security\ProjectVoter;
  * "Facebook a Instagram" — the project's social connections: the Instagram
  * account the project publishes to (connect / reconnect / disconnect for
  * project editors, status for everyone) and the Facebook Page it publishes
- * to (same states). Users outside a network's rollout (InstagramPublishing /
- * FacebookPagePublishing) see its coming-soon copy only. Below them: every
+ * to (same states). A network this environment has no Meta credentials for
+ * (InstagramPublishing / FacebookPagePublishing) shows only its coming-soon
+ * copy. Below them: every
  * post published from the project ("Publikované příspěvky", `social_post`).
  */
 final class ProjectSocialController extends AbstractController

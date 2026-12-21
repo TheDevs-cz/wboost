@@ -43,9 +43,10 @@ reconnect.
 - The client needs a business portfolio (Meta lets them create one during
   the login).
 - Up to ~50–100 API posts per account per 24 h.
-- Until Meta's **App Review** approves the app, only Instagram accounts added
-  as **testers** can connect. That's why the feature is admins-only by
-  default (`INSTAGRAM_ROLLOUT=admins`).
+- Meta's **App Review** approved the app on 2026-12-21 and it is **Live**, so
+  any client's professional account can connect. Every signed-in WBoost user
+  has the feature. (For a new Meta app: until its review, only accounts added
+  as **testers** can connect.)
 
 ---
 
@@ -135,7 +136,6 @@ prod) and redeploys:
 | `INSTAGRAM_META_APP_ID` | App ID from step 4 |
 | `INSTAGRAM_META_APP_SECRET` | App secret from step 4 |
 | `INSTAGRAM_LOGIN_CONFIG_ID` | `config_id` from the Login URL (step 3) |
-| `INSTAGRAM_ROLLOUT` | optional; default `admins`. Set `everyone` after step 8 |
 
 ✅ **`SOCIAL_TOKEN_ENCRYPTION_KEY` is already set** (generated on the box and
 stored in Infisical on 2026-11-26, never printed). Don't rotate it casually:
@@ -206,8 +206,8 @@ Sentry with details.
    filled Instagram template). Plan for 1–4 weeks, maybe one round of
    feedback.
 3. After approval, switch the app to **Live**.
-4. Set `INSTAGRAM_ROLLOUT=everyone` in Infisical and redeploy. Every client
-   now sees the connect button.
+4. Nothing to switch in WBoost: with the credentials set, every client sees
+   the connect button.
 5. Meta runs a yearly data-use checkup. Put it in the calendar.
 
 ## Facebook Page (per project) — added 2026-11-27
@@ -238,8 +238,7 @@ is in production.
    The deauthorize / data-deletion URLs already set there stay as they are —
    they now remove Facebook Page connections too. **Save changes.**
 4. **Send Claude the Configuration ID** → it goes to Infisical as
-   `FACEBOOK_PAGES_LOGIN_CONFIG_ID` (optional `FACEBOOK_PAGES_ROLLOUT`,
-   default `admins`). Nothing else is needed — the app id / secret are the
+   `FACEBOOK_PAGES_LOGIN_CONFIG_ID`. Nothing else is needed — the app id / secret are the
    Instagram ones already there.
 5. **Try it**: project → *Facebook a Instagram* → **Propojit stránku** → log
    in, pick the business portfolio and a Page **you manage** (in Development
@@ -249,8 +248,7 @@ is in production.
    příspěvek*.
 6. **Go live**: App Review → Advanced Access for `pages_show_list`,
    `pages_manage_posts`, `pages_read_engagement` (screencast like step 8,
-   with the Page), then `FACEBOOK_PAGES_ROLLOUT=everyone`. While the rollout
-   is `admins`, everyone else keeps the old personal Facebook link.
+   with the Page). Done 2026-12-21.
 
 ## Local development note
 

@@ -10,7 +10,7 @@ import { askUnfilled, UNFILLED, CONFIRM_FIELD } from "../ai-scan/export-guard.js
  * server resolves it from the variant's project — no `targetId`), a 9:16
  * template goes out as a story (no caption). Facebook publishes to the
  * PROJECT's Page the same way (fixed destination, no `targetId`) when the
- * Facebook Page rollout is on (`facebookProject`); otherwise it falls back
+ * Facebook Page flow is on (`facebookProject`); otherwise it falls back
  * to the user's own Pages via their personal Facebook link (picker).
  *
  * Attached to the fill FORM (alongside variant-fill-overlay), so `this.element`

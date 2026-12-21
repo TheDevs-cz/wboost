@@ -5,9 +5,10 @@ the Wantoo Design business portfolio) for **Advanced Access**, then switch it
 to Live. Technical background: `docs/architecture/social-publishing.md`,
 dashboard setup: `docs/instagram-setup.md`.
 
-**Status (2026-12-02): submitted for App Review** (submission 2000956104579517,
-all five permissions below; Meta says most reviews take up to 20 days).
-Business Verification of Wantoo Design passed the same day.
+**Status (2026-12-21): approved.** Meta approved all five permissions below
+(submission 2000956104579517, submitted 2026-12-02), the app is **Live**, and
+Instagram + Facebook Page publishing is open to every WBoost user. The rest of
+this file is the record of the submission, reusable for a future permission.
 
 ## Before submitting (checklist)
 
@@ -50,11 +51,9 @@ honestly as "included by the configuration template, not used".
 
 ## Reviewer access
 
-Publishing stays admins-only until approval (`*_ROLLOUT=admins`); we test as
-admins and switch both rollouts to `everyone` right after approval. If the
-review form insists on a working login, either give the reviewer a temporary
-admin account on an empty "Meta Review" project (delete it after the review)
-or switch the rollouts to `everyone` for the review period — decide then.
+No reviewer login was created for the 2026-12 review. If a
+future review insists on one, give them a temporary account that can edit an
+empty "Meta Review" project and delete it afterwards.
 Testing instructions for the form: "Log in at https://wboost.cz/login →
 project 'Meta Review' → Facebook a Instagram → Propojit Instagram / Propojit
 Facebook → open template 'Review post' → Sdílet na sítě → Publikovat na
@@ -93,7 +92,6 @@ language explanations into captions ("Connect Instagram" = "Propojit Instagram")
 
 ## After approval
 
-1. App dashboard → switch to **Live**.
-2. Infisical (wboost / prod): `INSTAGRAM_ROLLOUT=everyone`, `FACEBOOK_PAGES_ROLLOUT=everyone`, redeploy.
-3. Delete any temporary reviewer account.
-4. Calendar: Meta's yearly **Data Use Checkup**.
+1. [x] App dashboard → **Live** (2026-12-21).
+2. [x] WBoost open to everyone, rollout switches removed from the code (2026-12-21).
+3. Calendar: Meta's yearly **Data Use Checkup**.

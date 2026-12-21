@@ -1,0 +1,23 @@
+{# "Sdílet na sítě" on the GROUP fill page. A whole group cannot be published at
+   once (a post is one picture): the dialog leads to the fill page of each
+   size, where publishing works. New tabs — the unsaved group fill survives.
+   In: `variants` (rows with `.variant`). #}
+<div class="modal fade" id="group-publish-dialog" tabindex="-1" aria-labelledby="group-publish-dialog-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content fi-door">
+            <div class="modal-header">
+                <h5 class="modal-title" id="group-publish-dialog-title">Sdílet na sítě</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zavřít"></button>
+            </div>
+            <div class="modal-body">
+                <p class="fi-door-lead">Na Instagram a Facebook se publikuje po jednotlivých rozměrech.</p>
+                <p>Otevřete rozměr, který chcete zveřejnit, vyplňte ho a zvolte „Sdílet na sítě“. Obsah vyplněný tady se do něj nepřenese.</p>
+                <ul class="fi-door-list">
+                    {% for v in variants %}
+                        <li><a href="{{ path('template_variant_export', {'variantId': v.variant.id}) }}" class="btn btn-secondary sm" target="_blank" rel="noopener">{{ icon('share', 's14') }}{{ v.variant.dimension.label }}</a></li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
