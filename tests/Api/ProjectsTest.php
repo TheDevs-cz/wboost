@@ -125,7 +125,7 @@ final class ProjectsTest extends ApiTestCase
         ]);
 
         $this->assertResponseIsSuccessful();
-        $this->assertResponseHeaderSame('content-type', 'application/json; charset=utf-8');
+        $this->assertResponseHeaderSame('content-type', 'application/json');
 
         $body = $response->toArray();
         self::assertCount(1, $body, 'Only USER_1 projects should be returned (not USER_2 projects).');

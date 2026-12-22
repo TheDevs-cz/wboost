@@ -24,7 +24,7 @@
         "api-platform/symfony": "^4.3",
         "doctrine/doctrine-bundle": "^3.0",
         "doctrine/doctrine-migrations-bundle": "^4.0",
-        "doctrine/orm": "^3.0 <3.6.8",
+        "doctrine/orm": "^3.0",
         "dompdf/php-font-lib": "^1.0",
         "endroid/qr-code": "^6.0",
         "jeroendesloovere/vcard": "^1.7",
@@ -99,7 +99,7 @@
         "dama/doctrine-test-bundle": "^8.0",
         "doctrine/doctrine-fixtures-bundle": "^4.0",
         "phpstan/phpdoc-parser": "^2.3",
-        "phpstan/phpstan": "^2.0",
+        "phpstan/phpstan": "^2.0 <2.3",
         "phpstan/phpstan-doctrine": "^2.0",
         "phpstan/phpstan-phpunit": "^2.0",
         "phpstan/phpstan-symfony": "^2.0",
@@ -144,7 +144,7 @@
             "docker": false
         },
         "pinned-dependencies": {
-            "doctrine/orm": "Held at <3.6.8 until doctrine/dbal ^4.5 is RELEASED (only 4.5.x-dev exists as of 2026-08-06). ORM 3.6.8 added GenerateSchemaEventArgs::setSchema(), whose body throws BadMethodCallException unless DBAL exposes the Schema::edit() API (^4.5). symfony/doctrine-bridge's schema listeners probe for it with method_exists() and then call it, so ORM >=3.6.8 + DBAL 4.4 breaks every postGenerateSchema path: doctrine:schema:create (the PHPUnit bootstrap -> whole suite dies), schema:update and migrations:diff. Holding the bridge back does NOT help - 8.1.1 has the same guard (verified). ORM 3.6.8 carries bugfixes only, no security fixes. TO UNPIN: once DBAL 4.5.0 is tagged, restore \"^3.0\", run composer update -W, and confirm `bin/console doctrine:schema:update --dump-sql` succeeds."
+            "phpstan/phpstan": "Held at <2.3 (2026-12-22): 2.3 adds dead-code rules under bleedingEdge (about 107 findings, no bugs seen: unused parameters, overwritten values) that deserve their own cleanup, and 2.4.1 dies with an infinite recursion on tests/Controller/Calendar/CalendarImportControllerTest.php. Dev tool only, no security fixes held back."
         }
     },
     "replace": {

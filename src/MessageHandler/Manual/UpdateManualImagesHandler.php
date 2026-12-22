@@ -40,11 +40,14 @@ readonly final class UpdateManualImagesHandler
     {
         $manual = $this->manualRepository->get($message->manualId);
 
-        $logoHorizontal = $manual->logo->horizontal;
-        $logoVertical = $manual->logo->vertical;
-        $logoHorizontalWithClaim = $manual->logo->horizontalWithClaim;
-        $logoVerticalWithClaim = $manual->logo->verticalWithClaim;
-        $logoSymbol = $manual->logo->symbol;
+        // A deep copy: the images are changed below, and the stored logo must
+        // stay as it was or Doctrine sees no change (see Logo::__clone()).
+        $logo = clone $manual->logo;
+        $logoHorizontal = $logo->horizontal;
+        $logoVertical = $logo->vertical;
+        $logoHorizontalWithClaim = $logo->horizontalWithClaim;
+        $logoVerticalWithClaim = $logo->verticalWithClaim;
+        $logoSymbol = $logo->symbol;
 
         if ($message->logoHorizontal !== null) {
             $logoHorizontal = $this->uploadImage($manual, $message->logoHorizontal, 'logo-horizontal');

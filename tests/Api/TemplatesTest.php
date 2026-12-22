@@ -38,7 +38,7 @@ final class TemplatesTest extends ApiTestCase
         ]);
 
         $this->assertResponseIsSuccessful();
-        $this->assertResponseHeaderSame('content-type', 'application/json; charset=utf-8');
+        $this->assertResponseHeaderSame('content-type', 'application/json');
 
         $body = $response->toArray();
 

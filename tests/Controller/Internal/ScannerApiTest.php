@@ -431,8 +431,9 @@ final class ScannerApiTest extends WebTestCase
 
         // The check of this try ended when the intake passed; the build opened `read`.
         self::assertEqualsCanonicalizing(['check', 'read'], array_keys($log($id)));
-        self::assertIsArray($log($id)['check']);
-        self::assertArrayHasKey('end', $log($id)['check']);
+        $check = $log($id)['check'];
+        self::assertIsArray($check);
+        self::assertArrayHasKey('end', $check);
         self::assertSame('working', $view()['picture']);
 
         // The reading found texts — the same beat already announces the next stage.
