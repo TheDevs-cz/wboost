@@ -317,6 +317,16 @@ read-only server-side (`ResolveTextOverrides` ignores provided overrides,
 sample renders). API: `inputs[].checklist` = null | `{toggle, editText,
 addItems, removeItems}` (presence ⇔ component).
 
+**Max. délka in the editor (2026-12-22)** is a fill-time limit only: it never
+changes the box, its controls or the TEXT on the canvas. Number fields fire
+`change` on every ▲▼ click / ↑↓ key, so "truncate on commit" destroyed the
+designer's text while stepping. A longer stand-in only gets a hint.
+
+**Verzálky while typing**: `text:changed` fires after Fabric cached the typed
+lines, so `_applyUppercase` must re-wrap (`initDimensions`) and, when the height
+changed, re-announce `text:changed` for the container reflow. It never writes
+the hidden textarea (that would break dead keys such as ˇ + c).
+
 **Vzorový text (`sampleValue` on `EditorTextInput`, 2026-08-05).** Per-input
 admin-authored DEFAULT FILL, stored in the exact wire format a fill value
 uses (plain string or the `{"runs","lines"}` envelope — full rich feature

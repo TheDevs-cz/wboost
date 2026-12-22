@@ -239,14 +239,12 @@ export default class extends Controller {
             // the designer's concern (drag the side handles → text re-wraps);
             // the limit only truncates what a user may type when filling.
             //
-            // Truncate the design-time sample text only when the value is
-            // COMMITTED (change), never on every keystroke (input): otherwise
-            // typing "50" would first apply maxLength 5 and permanently cut the
-            // text to 5 characters.
-            if (event.type === 'change' && activeObject.text.length > maxLength) {
-                activeObject.set({ text: activeObject.text.slice(0, maxLength) });
-                activeObject.setCoords();
-            }
+            // It never touches the TEXT either (2026-12-22). Cutting it on
+            // `change` looked safe ("the value is committed"), but a number
+            // field fires `change` on every ▲▼ click and ↑↓ key, so stepping
+            // through values ate the designer's letters for good, and raising
+            // the limit never brought them back. A text longer than the limit
+            // is only reported in the hint below.
         } else {
             // Remove max length restriction if the input is empty or zero
             activeObject.maxLength = undefined;
@@ -289,7 +287,13 @@ export default class extends Controller {
         }
 
         el.classList.remove('d-none');
-        if (maxLength > perLine) {
+        // Code points, like the server's mb_strlen.
+        const length = Array.from(box.text || '').length;
+        if (length > maxLength) {
+            el.className = 'form-text small mt-1 text-warning';
+            el.innerHTML = `<span class="i i-alert s14 me-1" aria-hidden="true"></span>`
+                + `Text na plátně má ${length} znaků, limit je ${maxLength} — zkraťte text, nebo zvyšte limit.`;
+        } else if (maxLength > perLine) {
             el.className = 'form-text small mt-1 text-warning';
             el.innerHTML = `<span class="i i-alert s14 me-1" aria-hidden="true"></span>`
                 + `Na řádek se při této velikosti vejde ~${perLine} znaků — delší text se zalomí na více řádků.`;
