@@ -1,0 +1,15 @@
+{# "Kontejner" for a FREE element (in no container): join an existing one, or
+   attach below it. Included once per element popover (text, image, shape), so
+   ids carry the `surface` suffix. Driven by canvas-container. #}
+<div class="d-none" data-canvas-container-target="freeSection">
+    <h3 class="ed-sec-h">Kontejner</h3>
+    <label class="form-label small mb-1" for="container-free-add-{{ surface }}">Přidat do kontejneru</label>
+    <select id="container-free-add-{{ surface }}" class="form-select form-select-sm" data-canvas-container-target="freeAddSelect" data-action="change->canvas-container#addActiveToContainer"></select>
+    <p class="form-text small mb-0">Prvek se pak posouvá spolu s obsahem kontejneru.</p>
+    <label class="form-label small mt-2 mb-1" for="container-free-follow-{{ surface }}">Navázat pod kontejner</label>
+    <select id="container-free-follow-{{ surface }}" class="form-select form-select-sm" data-canvas-container-target="freeFollowSelect" data-action="change->canvas-container#followActiveUnder"></select>
+    <p class="form-text small mb-0">Prvek pak začne hned pod vybraným kontejnerem a posouvá se s ním nahoru i dolů.</p>
+    {% if surface == 'text' %}
+        <button type="button" class="btn btn-sm btn-outline-secondary w-100 mt-2" data-action="canvas-container#makeActiveRow" title="Text se stane řádkem, který si uživatel při vyplňování může přidat vícekrát (např. výsledky, střelci)">{{ icon('refresh', 's14') }}Dynamické řádky</button>
+    {% endif %}
+</div>

@@ -94,6 +94,11 @@
         <button type="button" class="btn btn-sm btn-light" title="Zarovnat dolů" data-action="canvas-alignment#alignBottom"><i class="i i-alv-b s16"></i></button>
         <span class="canvas-mini-toolbar-sep"></span>
         <button type="button" class="btn btn-sm btn-light" title="Vytvořit kontejner" data-canvas-container-target="createButton" data-action="canvas-container#createFromSelection"><i class="i i-view-agenda s16"></i></button>
+        {# Free elements only + a container on the canvas: pick which one they join. #}
+        <div class="dropdown d-none" data-canvas-container-target="addMenu">
+            <button type="button" class="btn btn-sm btn-light" title="Přidat do existujícího kontejneru" aria-label="Přidat do existujícího kontejneru" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false"><i class="i i-plus s16"></i></button>
+            <ul class="dropdown-menu" data-canvas-container-target="addMenuList"></ul>
+        </div>
         {# Container-rows P6: hand-numbered copies of a row → ONE repeatable
            row that keeps the old rows' ids (saved exports stay valid). #}
         <button type="button" class="btn btn-sm btn-light is-unavailable" aria-disabled="true" title="Sloučit do opakovaného řádku" aria-label="Sloučit do opakovaného řádku" data-canvas-container-target="mergeButton" data-action="canvas-container#mergeSelectionIntoRow"><i class="i i-list s16"></i></button>
@@ -417,15 +422,7 @@
                    needs 2+ items. Hidden when the rules forbid a row here. #}
                 <button type="button" class="btn btn-sm btn-outline-secondary w-100 mt-2 d-none" data-canvas-container-target="rowButton" data-action="canvas-container#makeActiveRow" title="Text se stane řádkem, který si uživatel při vyplňování může přidat vícekrát (např. střelci)">Opakovat jako řádek</button>
             </div>
-            {# A FREE text (in no container): one click to a repeatable row,
-               or attach it below a container so it moves with it. #}
-            <div class="d-none" data-canvas-container-target="freeSection">
-                <h3 class="ed-sec-h">Kontejner</h3>
-                <button type="button" class="btn btn-sm btn-outline-secondary w-100" data-action="canvas-container#makeActiveRow" title="Text se stane řádkem, který si uživatel při vyplňování může přidat vícekrát (např. výsledky, střelci)">{{ icon('refresh', 's14') }}Dynamické řádky</button>
-                <label class="form-label small mt-2 mb-1" for="container-free-follow">Navázat pod kontejner</label>
-                <select id="container-free-follow" class="form-select form-select-sm" data-canvas-container-target="freeFollowSelect" data-action="change->canvas-container#followActiveUnder"></select>
-                <p class="form-text small mb-0">Text pak začne hned pod vybraným kontejnerem a posouvá se s ním nahoru i dolů.</p>
-            </div>
+            {{ include('editor/_container_free_section.html.twig', {surface: 'text'}) }}
             <div class="ed-acts">
                 <button type="button" class="btn btn-tertiary btn-sm" data-action="canvas-clipboard#duplicate">{{ icon('copy', 's14') }}Duplikovat</button>
                 <button type="button" class="btn btn-ghost-danger btn-sm" data-action="canvas-alignment#deleteObject">{{ icon('trash', 's14') }}Smazat</button>
@@ -598,6 +595,7 @@
                 <p class="text-muted small my-2">Obrázek se posouvá spolu s textem, který překrývá (ikona či logo u řádku); obrázek mimo texty tvoří vlastní řádek toku. U pole pro obrázek se posouvá celý rámeček — obrázek, který vybere klient, v něm zůstane tak, jak si ho umístil. Nastavení kontejneru najdete pod ⚙ na jeho rámečku.</p>
                 <button type="button" class="btn btn-sm btn-outline-secondary w-100" data-action="canvas-container#removeActiveFromContainer">Odebrat z kontejneru</button>
             </div>
+            {{ include('editor/_container_free_section.html.twig', {surface: 'image'}) }}
             <div class="ed-acts">
                 <button type="button" class="btn btn-tertiary btn-sm" data-action="canvas-clipboard#duplicate">{{ icon('copy', 's14') }}Duplikovat</button>
                 <button type="button" class="btn btn-ghost-danger btn-sm" data-action="canvas-alignment#deleteObject">{{ icon('trash', 's14') }}Smazat</button>
@@ -784,6 +782,7 @@
                 <p class="text-muted small my-2">Tvar se posouvá spolu s textem, který překrývá (linka pod nadpisem); tvar mimo texty tvoří vlastní řádek toku. Nastavení kontejneru najdete pod ⚙ na jeho rámečku.</p>
                 <button type="button" class="btn btn-sm btn-outline-secondary w-100" data-action="canvas-container#removeActiveFromContainer">Odebrat z kontejneru</button>
             </div>
+            {{ include('editor/_container_free_section.html.twig', {surface: 'shape'}) }}
             <div class="ed-acts">
                 <button type="button" class="btn btn-tertiary btn-sm" data-action="canvas-clipboard#duplicate">{{ icon('copy', 's14') }}Duplikovat</button>
                 <button type="button" class="btn btn-ghost-danger btn-sm" data-action="canvas-alignment#deleteObject">{{ icon('trash', 's14') }}Smazat</button>

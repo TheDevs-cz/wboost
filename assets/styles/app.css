@@ -828,7 +828,8 @@ body.is-dragging-guide-h * { cursor: row-resize !important; }
 .container-link-chip--linked {
     top: auto;
     bottom: -20px;
-    left: -1.5px;
+    /* clear of the corner scale handle */
+    left: 11px;
     transform: none;
     border-radius: 0 0 3px 3px;
 }
@@ -924,6 +925,33 @@ body.is-dragging-guide-h * { cursor: row-resize !important; }
 
 .container-zone--overflow .container-zone__side {
     background: #fa5c7c;
+}
+
+/* Corner handle: scales the whole container (content included) by one ratio. */
+.container-zone__scale {
+    position: absolute;
+    bottom: -7px;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    background: #fff;
+    border: 3px solid var(--zone-color, #39afd1);
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.8);
+    pointer-events: auto;
+}
+
+.container-zone__scale--left {
+    left: -7px;
+    cursor: nesw-resize;
+}
+
+.container-zone__scale--right {
+    right: -7px;
+    cursor: nwse-resize;
+}
+
+.container-zone--overflow .container-zone__scale {
+    border-color: #fa5c7c;
 }
 
 /* Nested container zone: hugs its content (no maxHeight box of its own — the

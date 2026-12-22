@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus";
-import { ActiveSelection } from "fabric";
+import { ActiveSelection, Shadow } from "fabric";
 
 import { CANVAS_CUSTOM_PROPERTIES, applyEditorLock, applyTextboxDefaults } from './canvas_custom_properties.js';
 import { applyShapeDefaults, isShapeObject } from './canvas_shapes.js';
@@ -9,6 +9,9 @@ import { applyFollowRules, applyRepeatRules, followLinks, normalizeRepeat, repea
 import { MAX_ROWS, rowCapacity } from './container_rows.js';
 import { applyRowMerge, planRowMerge } from './container_row_merge.js';
 import { defaultFollowGap, followTargets, pickTargetAbove, planDynamicRows, planLink, planUnlink, selectionRootId } from './container_follow.js';
+import { addMembers, classifyContainerSelection } from './container_membership.js';
+import { dragRatio, scaledDefinitions, scaledObject, snapshotObject } from './container_scale.js';
+import { scaleShadow } from './canvas_layer_shadow.js';
 import { isDragged, isPopoverScroll, makeDraggable, pinPopover, placeFixedPopover } from './popover_drag.js';
 
 /**
@@ -34,8 +37,11 @@ import { isDragged, isPopoverScroll, makeDraggable, pinPopover, placeFixedPopove
  *
  * Editor semantics:
  *  - "Vytvořit kontejner" on the multi-select bar groups the selected
- *    texts/images; selected objects that already belong to a container bring
- *    their WHOLE (root) container in as a nested child.
+ *    texts/images/shapes; free elements + members of ONE container are ADDED
+ *    to it; members of several containers bring their WHOLE (root) containers
+ *    in as nested children (container_membership.js).
+ *  - The zone's corner handle scales the whole container by one ratio
+ *    (container_scale.js).
  *  - Dragging a member moves just that member; the whole container moves by
  *    dragging its zone label. Typing into a member reflows everything live —
  *    including ancestor containers pushing sibling sections.
@@ -55,7 +61,7 @@ import { isDragged, isPopoverScroll, makeDraggable, pinPopover, placeFixedPopove
  */
 export default class extends Controller {
     static outlets = ["canvas-editor"];
-    static targets = ["layer", "createButton", "mergeButton", "rowsButton", "linkButton", "linkToggleButton", "section", "freeSection", "freeFollowSelect", "panel", "panelList", "panelCount", "rowButton"];
+    static targets = ["layer", "createButton", "mergeButton", "rowsButton", "linkButton", "linkToggleButton", "section", "freeSection", "freeFollowSelect", "freeAddSelect", "addMenu", "addMenuList", "panel", "panelList", "panelCount", "rowButton"];
 
     /** Zone/panel accent per nesting depth — parent and child containers must
      *  read as DIFFERENT colors at a glance (cycled past depth 2). */
@@ -122,6 +128,9 @@ export default class extends Controller {
         // object:moving pass would just do the same work twice per frame).
         this._onObjectModified = () => this._afterDesignChange();
         this._onTextChanged = (e) => this._reflowFor(e.target);
+        // A text whose SIZE changed (font size / line height) pushes what is
+        // below it exactly like a typed one.
+        this._onTextResized = this._onTextChanged;
         this._onObjectRemoved = (e) => {
             if (!outlet.loadingCanvas) this._pruneRemoved(e.target);
         };
@@ -129,6 +138,7 @@ export default class extends Controller {
 
         canvas.on('object:modified', this._onObjectModified);
         canvas.on('text:changed', this._onTextChanged);
+        canvas.on('wboost:text-resized', this._onTextResized);
         canvas.on('object:removed', this._onObjectRemoved);
         canvas.on('after:render', this._onAfterRender);
 
@@ -144,6 +154,7 @@ export default class extends Controller {
         if (!canvas) return;
         canvas.off('object:modified', this._onObjectModified);
         canvas.off('text:changed', this._onTextChanged);
+        canvas.off('wboost:text-resized', this._onTextResized);
         canvas.off('object:removed', this._onObjectRemoved);
         canvas.off('after:render', this._onAfterRender);
     }
@@ -250,47 +261,22 @@ export default class extends Controller {
         this._syncMergeButton(active);
         this._syncRowsButton(active);
         this._syncLinkButton(active);
+        this._syncAddMenu(active);
     }
 
     // --- creating / dissolving / membership --------------------------------
 
-    /**
-     * Classify a multi-selection for container creation: free texts/images
-     * become direct members, objects already inside a container bring their
-     * whole ROOT container in as a nested child. Returns null when the
-     * selection contains unsupported objects (fillable image placeholders,
-     * the background layer, non-text/image types) or nothing groupable.
-     */
+    /** What the container button does with this selection
+     *  (container_membership.js has the rules). */
     _classifySelection(selection) {
         const layout = this._layout();
-        if (!layout) return null;
-        const containers = this._containers();
-
-        const childRootIds = [];
-        const direct = [];
-        for (const obj of selection.getObjects()) {
-            const memberOf = obj.inputId ? this._containerOf(obj.inputId) : null;
-            if (memberOf) {
-                const root = layout.rootOf(containers, memberOf.id);
-                if (root && !childRootIds.includes(root.id)) {
-                    childRootIds.push(root.id);
-                }
-                continue;
-            }
-            if (layout.isMemberCandidate(obj)) {
-                direct.push(obj);
-                continue;
-            }
-            return null;
-        }
-
-        const itemCount = childRootIds.length + direct.length;
-        const hasText = childRootIds.length > 0 || direct.some((o) => layout.isTextboxObject(o));
-        if (itemCount < 2 || !hasText) {
-            return null;
-        }
-
-        return { childRootIds, direct };
+        if (!layout) return { mode: 'none', reason: 'Editor se ještě načítá.' };
+        const objects = selection.getObjects();
+        const plan = classifyContainerSelection(this._containers(), objects.map((o) => ({
+            inputId: o.inputId || null,
+            candidate: layout.isMemberCandidate(o),
+        })));
+        return plan.mode === 'none' ? plan : { ...plan, direct: plan.freeIndexes.map((i) => objects[i]) };
     }
 
     createFromSelection() {
@@ -302,7 +288,14 @@ export default class extends Controller {
         if (!selection || (selection.type || '').toLowerCase() !== 'activeselection') return;
 
         const plan = this._classifySelection(selection);
-        if (!plan) return;
+        if (plan.mode === 'none') {
+            this._mergeToast('Kontejner nejde vytvořit', [plan.reason]);
+            return;
+        }
+        if (plan.mode === 'add') {
+            this._addToContainer(plan.targetId, plan.direct, selection.getObjects());
+            return;
+        }
 
         plan.direct.forEach((o) => {
             if (!o.inputId) o.inputId = crypto.randomUUID();
@@ -343,6 +336,85 @@ export default class extends Controller {
         // changes no Fabric object, so nothing would fire otherwise.
         canvas.fire('object:modified', {});
         this.canvasEditorOutlet.dispatchSelectionChanged();
+    }
+
+    /**
+     * Free elements join an existing container (one undo step). The root's
+     * maxHeight grows by what the content grew: an element placed below the
+     * bound would otherwise block the export right away.
+     */
+    _addToContainer(targetId, objects, reselect = objects) {
+        const canvas = this._canvas();
+        const target = this._containers().find((c) => c.id === targetId);
+        if (!canvas || !target || !objects.length) return;
+
+        objects.forEach((o) => {
+            if (!o.inputId) o.inputId = crypto.randomUUID();
+        });
+        const keep = [...reselect];
+        // Discard the selection FIRST so member coordinates are absolute again.
+        canvas.discardActiveObject();
+
+        const root = this._rootOf(target);
+        const before = this._contentHeight(root);
+        if (!addMembers(this._containers(), targetId, objects.map((o) => o.inputId))) return;
+        const layout = this._layout();
+        target.memberInputIds = layout.sortMemberIdsByTop(this._objects(), target.memberInputIds);
+        this._normalizeDesign();
+        this._growMaxHeight(root, before);
+        this._afterStructureChange();
+        this._reselect(keep);
+    }
+
+    /** Designed height of a container's visible content (deep). */
+    _contentHeight(container) {
+        const members = this._deepMemberObjects(container);
+        if (!members.length) return 0;
+        const tops = members.map((o) => this._absTop(o));
+        return Math.max(...members.map((o, i) => tops[i] + o.height * (o.scaleY || 1))) - Math.min(...tops);
+    }
+
+    /** Keep the root's spare room after its content grew from `before` px. */
+    _growMaxHeight(root, before) {
+        const grown = this._contentHeight(root) - before;
+        if (grown > 0) root.maxHeight = Math.ceil(root.maxHeight + grown);
+    }
+
+    /** Popover „Přidat do kontejneru" (a free element). */
+    addActiveToContainer(event) {
+        const canvas = this._canvas();
+        const active = canvas ? canvas.getActiveObject() : null;
+        const targetId = event.target.value;
+        if (active && targetId) this._addToContainer(targetId, [active]);
+    }
+
+    /** Multi-select bar: the „Přidat do kontejneru" menu, offered while only
+     *  free elements are selected and a container exists. */
+    _syncAddMenu(activeObject) {
+        if (!this.hasAddMenuTarget || !this.hasAddMenuListTarget) return;
+        const isSelection = activeObject && (activeObject.type || '').toLowerCase() === 'activeselection';
+        const plan = isSelection ? this._classifySelection(activeObject) : null;
+        const offer = Boolean(plan && plan.mode === 'create' && this._containers().length);
+        this.addMenuTarget.classList.toggle('d-none', !offer);
+        this.addMenuListTarget.textContent = '';
+        if (!offer) return;
+        this._panelLabels().forEach((label, id) => {
+            const item = document.createElement('li');
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'dropdown-item';
+            button.textContent = label;
+            const container = this._containers().find((c) => c.id === id);
+            // Show WHICH frame it is while choosing.
+            button.addEventListener('mouseenter', () => this._setPanelFocus(container, true));
+            button.addEventListener('mouseleave', () => this._setPanelFocus(container, false));
+            button.addEventListener('click', () => {
+                this._setPanelFocus(container, false);
+                this._addToContainer(id, plan.direct);
+            });
+            item.appendChild(button);
+            this.addMenuListTarget.appendChild(item);
+        });
     }
 
     removeActiveFromContainer() {
@@ -848,30 +920,32 @@ export default class extends Controller {
     _syncFreeSection(active) {
         if (!this.hasFreeSectionTarget) return;
         const layout = this._layout();
-        const free = Boolean(active && layout && layout.isTextboxObject(active)
+        const free = Boolean(active && layout && layout.isMemberCandidate(active)
             && (!active.inputId || !this._containerOf(active.inputId)));
         this.freeSectionTargets.forEach((el) => el.classList.toggle('d-none', !free));
-        if (!free || !this.hasFreeFollowSelectTarget) return;
-        const roots = layout.rootContainers(this._containers());
+        if (!free) return;
         const labels = this._panelLabels();
-        this.freeFollowSelectTargets.forEach((select) => {
+        const fill = (select, ids) => {
             select.textContent = '';
             const none = document.createElement('option');
             none.value = '';
-            none.textContent = roots.length ? '— vyberte kontejner —' : '— na plátně není kontejner —';
+            none.textContent = ids.length ? '— vyberte kontejner —' : '— na plátně není kontejner —';
             select.appendChild(none);
-            roots.forEach((c) => {
+            ids.forEach((id) => {
                 const option = document.createElement('option');
-                option.value = c.id;
-                option.textContent = labels.get(c.id) || 'Kontejner';
+                option.value = id;
+                option.textContent = labels.get(id) || 'Kontejner';
                 select.appendChild(option);
             });
             select.value = '';
-            select.disabled = roots.length === 0;
-        });
+            select.disabled = ids.length === 0;
+        };
+        const rootIds = layout.rootContainers(this._containers()).map((c) => c.id);
+        this.freeFollowSelectTargets.forEach((select) => fill(select, rootIds));
+        this.freeAddSelectTargets.forEach((select) => fill(select, [...labels.keys()]));
     }
 
-    /** Free text → its own single-element container attached below the
+    /** Free element → its own single-element container attached below the
      *  chosen top-level container. */
     followActiveUnder(event) {
         const canvas = this._canvas();
@@ -1396,6 +1470,14 @@ export default class extends Controller {
                 zone.appendChild(sideHandle);
             });
 
+            ['left', 'right'].forEach((side) => {
+                const scaleHandle = document.createElement('div');
+                scaleHandle.className = `container-zone__scale container-zone__scale--${side}`;
+                scaleHandle.title = 'Táhnutím zvětšíte nebo zmenšíte celý kontejner včetně obsahu (poměr zůstane)';
+                scaleHandle.addEventListener('mousedown', (event) => this._beginScaleDrag(event, container, side));
+                zone.appendChild(scaleHandle);
+            });
+
             if (!nested) {
                 const chip = this._buildLinkChip(container, labels, suggestions.get(container.id) || null);
                 if (chip) zone.appendChild(chip);
@@ -1914,7 +1996,9 @@ export default class extends Controller {
                 : '';
             const rowInfo = container.repeat ? this._rowInfo.get(container.id) : null;
             const rowShort = rowInfo ? rowInfo.groupFits < container.repeat.max : false;
-            const text = container.repeat
+            const text = this._scaling && this._scaling.id === container.id
+                ? `Velikost ${Math.round(this._scaling.ratio * 100)} %`
+                : container.repeat
                 ? `Řádek ×${container.repeat.max}${container.repeat.default > 1 ? ` · výchozí ${container.repeat.default}` : ''}${rowShort ? ` · vejde se jen ${rowInfo.groupFits}` : ''}${hideBadge}`
                 : nested
                 ? `Vnořený kontejner${gapBadge}${hideBadge}`
@@ -2144,6 +2228,100 @@ export default class extends Controller {
             document.removeEventListener('mousemove', onMove);
             document.removeEventListener('mouseup', onUp);
             canvas.fire('object:modified', {});
+        };
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup', onUp);
+    }
+
+    /**
+     * Corner handle drag = scale the WHOLE container by one ratio (texts by
+     * font size + wrap width, pictures and shapes by scale, inner gaps and
+     * maxHeight too), anchored at the opposite top corner. Every frame
+     * is computed from the gesture's start. In a parent container the elements
+     * below move with the changed height and the root's bound grows with it;
+     * separate containers below are handled by the usual collision-push /
+     * „Navázat pod". One undo step.
+     */
+    _beginScaleDrag(event, container, side) {
+        event.preventDefault();
+        event.stopPropagation();
+        const canvas = this._canvas();
+        const layout = this._layout();
+        const g = this._geometry();
+        if (!canvas || !layout || !g) return;
+        // Members of a live multi-selection carry relative coordinates.
+        canvas.discardActiveObject();
+
+        const defs = [];
+        const collect = (def) => {
+            if (defs.includes(def)) return;
+            defs.push(def);
+            layout.childContainersOf(this._containers(), def).forEach(collect);
+        };
+        collect(container);
+        // Design-hidden members scale too: shown again, they must still fit.
+        const ids = new Set(defs.flatMap((def) => def.memberInputIds || []));
+        const members = this._objects().filter((o) => ids.has(o.inputId) && layout.isMemberCandidate(o));
+        const visible = members.filter((o) => o.visible !== false);
+        if (!visible.length) return;
+
+        const left = Math.min(...visible.map((o) => o.left));
+        const right = Math.max(...visible.map((o) => o.left + o.width * (o.scaleX || 1)));
+        const bottom = Math.max(...visible.map((o) => o.top + o.height * (o.scaleY || 1)));
+        // The dragged corner moves, the opposite top corner stays.
+        const anchor = { left: side === 'left' ? right : left, top: Math.min(...visible.map((o) => o.top)) };
+        const height = bottom - anchor.top;
+        const root = this._rootOf(container);
+        const nested = root !== container;
+        const corner = { x: side === 'left' ? left : right, y: nested ? bottom : anchor.top + container.maxHeight };
+        const starts = members.map((obj) => ({ obj, start: snapshotObject(obj) }));
+        const defStarts = defs.map((def) => ({ ...def }));
+        // Elements of the enclosing containers that flow after this one.
+        const below = nested
+            ? this._deepMemberObjects(root)
+                .filter((o) => !ids.has(o.inputId) && o.top > anchor.top + height / 2)
+                .map((obj) => ({ obj, top: obj.top }))
+            : [];
+        const rootMaxHeight = root.maxHeight;
+        const startX = event.clientX;
+        const startY = event.clientY;
+        const background = window.WBoostFabricTextBackground;
+        const helpers = {
+            scaleShadow: (value, ratio) => new Shadow(scaleShadow(value, ratio)),
+            scaleTextBackground: (value, ratio) => (background ? background.scale(value, ratio) : value),
+        };
+        let travelled = false;
+
+        const apply = (ratio) => {
+            this._scaling = { id: container.id, ratio };
+            starts.forEach(({ obj, start }) => {
+                obj.set(scaledObject(start, ratio, anchor, helpers));
+                if (layout.isTextboxObject(obj) && typeof obj.initDimensions === 'function') obj.initDimensions();
+                obj.setCoords();
+                obj.dirty = true;
+            });
+            scaledDefinitions(defStarts, ratio).forEach(({ props }, i) => Object.assign(defs[i], props));
+            const shift = height * (ratio - 1);
+            below.forEach(({ obj, top }) => {
+                obj.set({ top: top + shift });
+                obj.setCoords();
+            });
+            if (nested) root.maxHeight = Math.ceil(rootMaxHeight + Math.max(0, shift));
+            canvas.requestRenderAll();
+        };
+        const onMove = (e) => {
+            const dx = (e.clientX - startX) / g.scale;
+            const dy = (e.clientY - startY) / g.scale;
+            if (!travelled && Math.abs(e.clientX - startX) <= 3 && Math.abs(e.clientY - startY) <= 3) return;
+            travelled = true;
+            apply(dragRatio({ x: corner.x + dx, y: corner.y + dy }, { x: anchor.left, y: anchor.top }, corner));
+        };
+        const onUp = () => {
+            document.removeEventListener('mousemove', onMove);
+            document.removeEventListener('mouseup', onUp);
+            this._scaling = null;
+            // Dirty + undo snapshot + design re-derivation.
+            if (travelled) canvas.fire('object:modified', {});
         };
         document.addEventListener('mousemove', onMove);
         document.addEventListener('mouseup', onUp);
@@ -3067,10 +3245,19 @@ export default class extends Controller {
     _syncCreateButton(activeObject) {
         if (!this.hasCreateButtonTarget) return;
         const isSelection = activeObject && (activeObject.type || '').toLowerCase() === 'activeselection';
-        const enabled = Boolean(isSelection && this._classifySelection(activeObject));
-        this.createButtonTarget.disabled = !enabled;
-        this.createButtonTarget.title = enabled
-            ? 'Vytvořit kontejner'
-            : 'Kontejner vytvoříte z 2+ textů či obrázků; výběr prvků z existujících kontejnerů je vnoří jako celek';
+        const plan = isSelection ? this._classifySelection(activeObject) : { mode: 'none', reason: 'Vyberte alespoň dva prvky.' };
+        const titles = {
+            create: () => 'Vytvořit kontejner z vybraných prvků',
+            nest: () => 'Vytvořit kontejner — vybrané kontejnery se do něj vnoří jako celek',
+            add: () => `Přidat do kontejneru „${this._panelLabels().get(plan.targetId) || 'Kontejner'}“`,
+            none: () => `Kontejner — ${plan.reason}`,
+        };
+        const enabled = plan.mode !== 'none';
+        const title = titles[plan.mode]();
+        // Never `disabled` (like its siblings): a click says why it cannot.
+        this.createButtonTarget.setAttribute('aria-disabled', enabled ? 'false' : 'true');
+        this.createButtonTarget.classList.toggle('is-unavailable', !enabled);
+        this.createButtonTarget.title = title;
+        this.createButtonTarget.setAttribute('aria-label', title);
     }
 }

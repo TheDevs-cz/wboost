@@ -84,6 +84,43 @@ final class ContainerHideRenderTest extends KernelTestCase
         self::assertSame('#ffffff', self::hexAt($hidden, 340, 150));
     }
 
+    /** Two icons without a text are a container of their own (2026-12-22), attached below another one. */
+    public function testAContainerWithoutATextFollowsTheOneAbove(): void
+    {
+        self::bootKernel();
+        $variant = self::getContainer()->get(TemplateVariantRepository::class)
+            ->get(Uuid::fromString(TestDataFixture::SOCIAL_NETWORK_TEMPLATE_VARIANT_1_ID));
+        $rect = static fn (string $id, int $left, int $top, string $fill): array => [
+            'type' => 'Rect', 'left' => $left, 'top' => $top, 'width' => 80, 'height' => 40,
+            'originX' => 'left', 'originY' => 'top', 'fill' => $fill, 'inputId' => $id, 'shapeKind' => 'rectangle',
+        ];
+        $variant->canvas = json_encode([
+            'version' => '5.2.4',
+            'objects' => [
+                ['type' => 'Rect', 'left' => 0, 'top' => 0, 'width' => 1080, 'height' => 1080, 'fill' => '#ffffff', 'originX' => 'left', 'originY' => 'top'],
+                $rect('m1', 20, 20, '#ff0000'),
+                $rect('m2', 20, 80, '#ff0000'),
+                $rect('n', 20, 140, '#000000'),
+                $rect('ig', 20, 200, '#0000ff'),
+                $rect('fb', 120, 200, '#00ff00'),
+            ],
+            'containers' => [
+                ['id' => 'above', 'maxHeight' => 600, 'memberInputIds' => ['n'], 'memberContainerIds' => ['mid']],
+                ['id' => 'mid', 'maxHeight' => 600, 'memberInputIds' => ['m1', 'm2'], 'hidable' => true],
+                ['id' => 'icons', 'maxHeight' => 40, 'memberInputIds' => ['ig', 'fb'], 'follows' => ['containerId' => 'above', 'gap' => 20]],
+            ],
+        ], JSON_THROW_ON_ERROR);
+        $variant->inputs = [];
+
+        $shown = $this->render($variant, []);
+        self::assertSame(['#0000ff', '#00ff00'], [self::hexAt($shown, 60, 220), self::hexAt($shown, 160, 220)]);
+
+        // 120 px less above: both icons move up together, still side by side.
+        $hidden = $this->render($variant, ['mid']);
+        self::assertSame(['#0000ff', '#00ff00'], [self::hexAt($hidden, 60, 100), self::hexAt($hidden, 160, 100)]);
+        self::assertSame('#ffffff', self::hexAt($hidden, 60, 220));
+    }
+
     /**
      * @param list<string> $hiddenContainerIds
      */

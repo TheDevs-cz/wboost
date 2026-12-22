@@ -96,7 +96,17 @@ member stays an ordinary independent input. Since the 2026-08 nesting rework:
   public contract — OpenAPI + consumer-prompt.md). Web fill preview/download
   render LENIENT (overflow shown, fill page blocks the Export button instead).
 - **Editor UX** (`canvas_container_controller.js`): "Vytvořit kontejner" on the
-  multi-select bar accepts 2+ texts/images (decorative or fillable slots)/shapes — and selected objects
+  multi-select bar reads the selection through the pure
+  `container_membership.js` (2026-12-22; `ContainerMembershipTest`): 2+ FREE
+  elements of any kind = `create` (images / shapes only is fine — two icons
+  make a container that can be nested or attached with "Navázat pod"); free
+  elements + members of ONE root = `add`: they join the LOWEST container
+  holding every selected member; members of 2+ roots = `nest`. The bar's "+"
+  menu and the "Přidat do kontejneru" select in every free element's popover
+  (`_container_free_section.html.twig`) add to a picked container, nested ones
+  included. Adding grows the root's `maxHeight` by what the content grew
+  (otherwise an element below the bound blocks the export at once). The rest
+  of the nesting story: 2+ texts/images (decorative or fillable slots)/shapes — and selected objects
   that ALREADY belong to a container bring their whole ROOT container in as a
   nested child (that is how nesting is authored: build sections, select them,
   group). Dashed DOM zones in the unscaled stage layer (never on the canvas
@@ -104,7 +114,13 @@ member stays an ordinary independent input. Since the 2026-08 nesting rework:
   warning; NESTED zones (`--nested`, dotted) hug their content with no height
   handle. Both have LEFT/RIGHT side handles that resize the container width
   (textbox lefts + wrap widths rescale proportionally, non-text members only
-  follow with their left edge), a ⧉ duplicate button (clones the whole tree —
+  follow with their left edge), two bottom CORNER handles that scale the whole
+  container, content included, by one ratio (2026-12-22, `container_scale.js`:
+  fontSize + wrap width, picture / shape scale, strokes, shadows, text
+  background, list spacing, inner gaps, `maxHeight` / `minHeight`; NOT the
+  block's own `spaceAfter`, `follows` gap or `userMove` limits, which are page
+  distances; anchored at the opposite top corner; font sizes round DOWN so no
+  line re-wraps; in a parent the elements below shift with the height), a ⧉ duplicate button (clones the whole tree —
   objects incl. design-hidden members + definitions with fresh ids, spacing
   copied, nested originals join the same parent as a sibling; the +20/+20
   offset copy settles below the original via the normalize pass), a ⚙ button
@@ -127,7 +143,7 @@ member stays an ordinary independent input. Since the 2026-08 nesting rework:
   drag too). A plain CLICK on the label (≤3px slop) SELECTS the container's
   visible members as an ActiveSelection; Shift+click ADDS them to the current
   selection — label-click A + shift-label-click B is how two containers are
-  selected for nesting via "Vytvořit kontejner". Typing reflows live through
+  selected for nesting via "Vytvořit kontejner". Typing — and a font size / line height change (`wboost:text-resized`) — reflows live through
   the whole tree. After every design change the controller re-derives flow order and
   NORMALIZES positions through the shared engine (identity unless a gap is
   set / a child shifted); normalization is deferred while an ActiveSelection
@@ -352,7 +368,7 @@ Per surface:
   container guard — the slot is not an echo-capable text), so its texts stay
   settle-rendered; no echo change.
 - **Editor**: automatic via `isMemberCandidate` — "Vytvořit kontejner" accepts
-  slots (a text is still required), the image popover shows the "Kontejner"
+  slots (no text required since 2026-12-22), the image popover shows the "Kontejner"
   section, `sanitizedContainers` keeps them, group sync / ⧉ duplicate /
   nesting / normalize treat them like decorative images.
 - **API / MCP**: `containers[].memberImageInputIds` (direct slot members;
