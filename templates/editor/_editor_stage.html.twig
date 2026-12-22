@@ -125,6 +125,13 @@
                 <span><b>Vyplňuje klient</b><span class="cap">Klient tento text při exportu přepíše.</span></span>
             </label>
 
+            {# The name comes first in EVERY element popover (text / image /
+               shape), right under "Vyplňuje klient". #}
+            <div class="mb-2">
+                <label for="name-control" class="form-label small mb-1">Název <i class="i i-info s12 ed-tip" title="Označení pole pro uživatele při vyplňování. Text na plátně upravíte dvojklikem přímo na něj — dokud ho nezměníte, kopíruje název."></i></label>
+                <input type="text" id="name-control" class="form-control form-control-sm" placeholder="např. Nadpis, Datum…" data-canvas-input-properties-target="name" data-action="input->canvas-input-properties#updateName">
+            </div>
+
             <div class="row g-2">
                 <div class="col-12"><h3 class="ed-sec-h">Text</h3></div>
                 <!-- Font Family Control -->
@@ -248,14 +255,8 @@
                 <!-- Max Length Control -->
                 <div class="col-12">
                     <label for="max-length-control" class="form-label small mb-1">Max. délka</label>
-                    <input type="number" id="max-length-control" class="form-control form-control-sm" data-canvas-text-toolbar-target="maxLength" data-action="input->canvas-text-toolbar#updateMaxLength change->canvas-text-toolbar#updateMaxLength">
+                    <input type="number" id="max-length-control" class="form-control form-control-sm" data-canvas-text-toolbar-target="maxLength" min="0" data-action="input->canvas-text-toolbar#updateMaxLength change->canvas-text-toolbar#updateMaxLength">
                     <div class="form-text small mt-1 d-none" data-canvas-text-toolbar-target="maxLengthHint"></div>
-                </div>
-
-                <!-- Name Control -->
-                <div class="col-12">
-                    <label for="name-control" class="form-label small mb-1">Název pole <i class="i i-info s12 ed-tip" title="Označení pole pro uživatele při vyplňování. Text na plátně upravíte dvojklikem přímo na něj — dokud ho nezměníte, kopíruje název."></i></label>
-                    <input type="text" id="name-control" class="form-control form-control-sm" placeholder="např. Nadpis, Datum…" data-canvas-input-properties-target="name" data-action="input->canvas-input-properties#updateName">
                 </div>
 
                 <!-- Description Control -->
@@ -605,6 +606,11 @@
                 <button type="button" class="btn btn-ghost icon xs ed-ph-x" aria-label="Zavřít" title="Zavřít" data-action="canvas-floating-toolbar#closePopovers">{{ icon('x', 's14') }}</button>
             </div>
 
+            <div class="mb-2">
+                <label for="shape-name-control" class="form-label small mb-1">Název <i class="i i-info s12 ed-tip" title="Pro orientaci v panelu Vrstvy. Když uživatel může tvar přebarvit, zobrazí se mu tento název u výběru barvy."></i></label>
+                <input type="text" id="shape-name-control" class="form-control form-control-sm" placeholder="např. Podklad, Linka…" data-canvas-shape-properties-target="name" data-action="input->canvas-shape-properties#updateName">
+            </div>
+
             {# --- Výplň: plná barva nebo přechod ------------------------- #}
             <div class="d-flex align-items-center justify-content-between mb-1">
                 <label class="form-label small mb-0">Výplň</label>
@@ -743,11 +749,6 @@
                         Průhlednost <span class="text-muted" data-canvas-shape-properties-target="opacityValue">100 %</span>
                     </label>
                     <input type="range" id="shape-opacity-control" class="form-range" min="0" max="100" step="1" data-canvas-shape-properties-target="opacity" data-action="input->canvas-shape-properties#updateOpacity change->canvas-shape-properties#updateOpacity">
-                </div>
-
-                <div class="col-12">
-                    <label for="shape-name-control" class="form-label small mb-1">Název vrstvy <i class="i i-info s12 ed-tip" title="Pro orientaci v panelu Vrstvy. Když uživatel může tvar přebarvit, zobrazí se mu tento název u výběru barvy."></i></label>
-                    <input type="text" id="shape-name-control" class="form-control form-control-sm" placeholder="např. Podklad, Linka…" data-canvas-shape-properties-target="name" data-action="input->canvas-shape-properties#updateName">
                 </div>
 
                 <div class="col-12">
