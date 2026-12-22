@@ -15,6 +15,21 @@ readonly final class Logo
     ) {
     }
 
+    /**
+     * Deep: an {@see SvgImage} is mutable, and Doctrine (ORM 3.8+) decides
+     * whether to UPDATE by comparing the stored value of the ORIGINAL logo with
+     * the new one. A copy sharing its images would change the original too, and
+     * the save would silently write nothing.
+     */
+    public function __clone(): void
+    {
+        $this->horizontal = $this->horizontal === null ? null : clone $this->horizontal;
+        $this->vertical = $this->vertical === null ? null : clone $this->vertical;
+        $this->horizontalWithClaim = $this->horizontalWithClaim === null ? null : clone $this->horizontalWithClaim;
+        $this->verticalWithClaim = $this->verticalWithClaim === null ? null : clone $this->verticalWithClaim;
+        $this->symbol = $this->symbol === null ? null : clone $this->symbol;
+    }
+
     public static function withoutImages(): self
     {
         return new self(

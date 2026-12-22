@@ -253,7 +253,9 @@ final class AiScanNotificationsAndAccessTest extends WebTestCase
         self::assertTrue(self::connection()->fetchOne('SELECT ai_scan_enabled FROM project WHERE id = :id', ['id' => self::PROJECT]));
         self::assertSame(10, self::connection()->fetchOne('SELECT ai_scan_monthly_limit FROM project WHERE id = :id', ['id' => self::PROJECT]));
 
-        $mail = self::getMailerMessage();
+        // Mails of the earlier requests are listed too — the last one is the approval.
+        $mails = self::getMailerMessages();
+        $mail = end($mails);
         self::assertInstanceOf(Email::class, $mail);
         self::assertSame('AI sken je zapnutý', $mail->getSubject());
         self::assertSame(TestDataFixture::USER_1_EMAIL, $mail->getTo()[0]->getAddress());
