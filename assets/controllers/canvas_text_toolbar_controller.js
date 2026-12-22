@@ -1,5 +1,8 @@
 import { Controller } from "@hotwired/stimulus";
 
+import { percentToSlider, sliderToPercent } from './canvas_geometry.js';
+import { designHeight } from './canvas_viewport.js';
+
 // Fabric's native default line-height multiplier. New textboxes are created
 // with this value and legacy boxes with no explicit lineHeight fall back to it,
 // so the field is never blank and the export renders identically.
@@ -16,6 +19,8 @@ export default class extends Controller {
     static targets = [
         "fontFamily", "fontSize", "fontColor", "swatch", "colorPicker",
         "textAlign", "textDecoration", "maxLength", "maxLengthHint", "lineHeight",
+        // Mini-toolbar font size slider (hidden for anything but a text).
+        "quickSize", "sizeSlider", "sizeValue",
     ];
 
     static values = {
@@ -51,6 +56,7 @@ export default class extends Controller {
         const activeObject = event.detail.activeObject;
         const isTextbox = activeObject && (activeObject.type || '').toLowerCase() === 'textbox';
 
+        this._syncSizeSlider(isTextbox ? activeObject : null);
         if (!isTextbox) {
             return;
         }
@@ -95,11 +101,80 @@ export default class extends Controller {
         // that consumers mirror for their own text measurement.
         const fontSize = parseFloat(event.target.value);
         if (!(fontSize > 0)) return;
-        activeObject.set({ fontSize });
-        this.canvasEditorOutlet.canvas.renderAll();
+        this._setFontSize(activeObject, fontSize);
+        this._syncSizeSlider(activeObject);
         this.canvasEditorOutlet.markUnsaved();
+    }
+
+    _setFontSize(textbox, fontSize) {
+        const canvas = this.canvasEditorOutlet.canvas;
+        textbox.set({ fontSize });
+        textbox.setCoords();
+        // The container (if any) moves what is below the resized text.
+        canvas.fire('wboost:text-resized', { target: textbox });
+        canvas.renderAll();
         // Bigger glyphs → fewer characters per line; keep the hint honest.
         this._updateMaxLengthHint();
+    }
+
+    // --- Font size slider in the mini-toolbar (2026-12-22) ------------------
+    // Same undo contract as the image slider: a live drag only repaints, the
+    // release / keyboard step is ONE `object:modified`.
+
+    /** Log scale: 8 px … a quarter of the canvas height, widened to hold the
+     *  current size. */
+    _sizeRange(fontSize) {
+        const height = designHeight(this.canvasEditorOutlet.canvas) || 1000;
+        return { min: Math.min(8, fontSize), max: Math.max(height / 4, 72, fontSize) };
+    }
+
+    _syncSizeSlider(textbox) {
+        if (!this.hasQuickSizeTarget || !this.hasSizeSliderTarget || !this.hasCanvasEditorOutlet) return;
+        const el = this.quickSizeTarget;
+        if (el.classList.contains('d-none') === Boolean(textbox)) {
+            el.classList.toggle('d-none', !textbox);
+            // The mini-toolbar changed height: re-anchor it to the element.
+            this.dispatch('geometry-live');
+        }
+        if (!textbox) return;
+        const fontSize = Number(textbox.fontSize) || 0;
+        const label = `${Math.round(fontSize)} px`;
+        if (this.hasSizeValueTarget) this.sizeValueTarget.textContent = label;
+        this.sizeSliderTarget.setAttribute('aria-valuetext', label);
+        if (this._slideRange || !(fontSize > 0)) return;
+        const { min, max } = this._sizeRange(fontSize);
+        this.sizeSliderTarget.value = String(percentToSlider(fontSize, min, max));
+    }
+
+    slideSize(event) {
+        const textbox = this._getActiveTextbox();
+        if (!textbox) return;
+        // The range is fixed for the gesture, or the thumb would run away.
+        if (!this._slideRange) this._slideRange = this._sizeRange(Number(textbox.fontSize) || 24);
+        const { min, max } = this._slideRange;
+        const fontSize = Math.max(1, Math.round(sliderToPercent(Number(event.target.value), min, max)));
+        this._setFontSize(textbox, fontSize);
+        if (this.hasFontSizeTarget) this.fontSizeTarget.value = fontSize;
+        this._syncSizeSlider(textbox);
+        this.dispatch('geometry-live');
+    }
+
+    commitSize(event) {
+        const textbox = this._getActiveTextbox();
+        if (!textbox) return;
+        if (!this._slideRange) this.slideSize(event);
+        this._slideRange = null;
+        this.canvasEditorOutlet.markUnsaved();
+        this.canvasEditorOutlet.canvas.fire('object:modified', { target: textbox });
+    }
+
+    /** Released: give the keyboard back to the canvas (Delete, arrows). */
+    releaseSize(event) {
+        const slider = event.target;
+        setTimeout(() => {
+            slider.blur();
+            this.dispatch('geometry-live');
+        }, 0);
     }
 
     updateFontColor(event) {
@@ -171,6 +246,8 @@ export default class extends Controller {
         if (!(lineHeight > 0)) return;
 
         activeObject.set({ lineHeight });
+        activeObject.setCoords();
+        this.canvasEditorOutlet.canvas.fire('wboost:text-resized', { target: activeObject });
         this.canvasEditorOutlet.canvas.renderAll();
         this.canvasEditorOutlet.markUnsaved();
     }

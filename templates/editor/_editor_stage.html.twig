@@ -67,6 +67,19 @@
             </label>
             <output class="canvas-mini-toolbar__size-value" for="image-quick-size-control" data-canvas-image-properties-target="sizeValue">100 %</output>
         </div>
+        {# The same slider for a text: font size in px, logarithmic
+           (canvas-text-toolbar). The box keeps its width, the text re-wraps. #}
+        <div class="canvas-mini-toolbar__size d-none" data-canvas-text-toolbar-target="quickSize">
+            <label class="sz-ctl" title="Velikost písma">
+                {{ icon('type', 's12') }}
+                <span class="visually-hidden">Velikost písma</span>
+                <input type="range" id="text-quick-size-control" min="0" max="1000" step="1" value="500"
+                       data-canvas-text-toolbar-target="sizeSlider"
+                       data-action="input->canvas-text-toolbar#slideSize change->canvas-text-toolbar#commitSize pointerup->canvas-text-toolbar#releaseSize">
+                {{ icon('type', 's18') }}
+            </label>
+            <output class="canvas-mini-toolbar__size-value" for="text-quick-size-control" data-canvas-text-toolbar-target="sizeValue"></output>
+        </div>
     </div>
 
     {# Floating multi-select bar (activeSelection): 6-way align +

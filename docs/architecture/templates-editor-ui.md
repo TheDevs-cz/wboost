@@ -399,7 +399,9 @@ math in `canvas_geometry.js` (node-testable; unit helpers re-exported from
   mini-toolbar's icons (images only, `quickSize` target), not in the popover.
   It sits in the SHARED mini-toolbar, so `updateFromSelection` must re-sync it
   on every selection, non-images included (an image → text click used to leave
-  the image's slider on the text).
+  the image's slider on the text). A text has its own slider in the same place (2026-12-22,
+  `canvas-text-toolbar` `quickSize`): font size in px, log scale, box width kept,
+  one `object:modified` per release.
   The bar holds still while its slider is pressed (`reposition` skips it on
   `input:active`) and the release blurs the slider so canvas shortcuts keep
   working.
