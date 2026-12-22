@@ -397,6 +397,9 @@ math in `canvas_geometry.js` (node-testable; unit helpers re-exported from
   Rotation is about the centre and normalised to (-180, 180].
 - **Slider location (2026-11-10)**: the `sizeSlider` sits under the
   mini-toolbar's icons (images only, `quickSize` target), not in the popover.
+  It sits in the SHARED mini-toolbar, so `updateFromSelection` must re-sync it
+  on every selection, non-images included (an image → text click used to leave
+  the image's slider on the text).
   The bar holds still while its slider is pressed (`reposition` skips it on
   `input:active`) and the release blurs the slider so canvas shortcuts keep
   working.

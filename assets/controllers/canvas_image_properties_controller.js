@@ -64,6 +64,11 @@ export default class extends Controller {
         const isImage = activeObject && (activeObject.type || '').toLowerCase() === 'image';
 
         if (!isImage) {
+            // The geometry controls live partly in the SHARED mini-toolbar
+            // (the quick size slider), not only in the image popover: going
+            // straight from an image to a text / shape must hide them, or the
+            // slider keeps the previous image's value and moves nothing.
+            this._syncGeometry();
             return;
         }
 
