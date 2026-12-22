@@ -15,6 +15,9 @@ name: Scanner
 #          pushed as `weekly-YYYYMMDD` — never as sha-<commit>, main or latest: a tag production pins keeps
 #          its content. When its packages differ from the image of `main`, ONE issue labelled
 #          `scanner-image` is opened (or refreshed) that names the tag to pin and what changed.
+#   python-advisories  same schedule: the pinned python packages (requirements.lock) against the public
+#          advisories. ONE issue labelled `scanner-python` once a known hole HAS a fixed release; a hole
+#          without one stays quiet (nothing to do yet; Dependabot's alert lists it).
 #
 # Nothing is deployed from here: the box pins the image tag in apps/wboost/compose.yaml (lily.srv).
 on:
@@ -215,4 +218,59 @@ jobs:
                   else
                       gh issue create --repo "${REPO}" --label scanner-image \
                         --title "Scanner image: system package updates in ${TAG}" --body-file body.md
+                  fi
+
+    # requirements.lock is bumped by hand (a new OCR package can move every measured box), so somebody has to
+    # say when a fixed release exists.
+    python-advisories:
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+            issues: write
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/setup-python@v6
+              with:
+                  python-version: '3.11'
+            - name: Known holes that have a fixed release
+              id: audit
+              shell: bash
+              run: |
+                  set -euo pipefail
+                  python -m venv "${RUNNER_TEMP}/audit"
+                  "${RUNNER_TEMP}/audit/bin/pip" install -q pip-audit
+                  # exit 1 = "found something"; a run that failed leaves no usable report and stops at the next line
+                  "${RUNNER_TEMP}/audit/bin/pip-audit" --disable-pip --no-deps -r scanner/requirements.lock \
+                      --progress-spinner off -f json -o audit.json || true
+                  jq -e '.dependencies | length > 0' audit.json >/dev/null
+                  jq -r '.dependencies[] | . as $d | .vulns[]? | "\($d.name) \($d.version): \(.id) \(.aliases | join(" ")) — fixed in \(if (.fix_versions | length) > 0 then (.fix_versions | join(", ")) else "(no release yet)" end)"' audit.json | tee -a "$GITHUB_STEP_SUMMARY"
+                  jq -r '.dependencies[] | . as $d | .vulns[]? | select(.fix_versions | length > 0) | "- `\($d.name)` \($d.version) → \(.fix_versions | join(", ")) (\(.id) \(.aliases | join(" ")))"' audit.json > fixable.txt
+                  echo "fixable=$(wc -l < fixable.txt | tr -d ' ')" >> "$GITHUB_OUTPUT"
+            - name: Open or refresh the issue that asks for the update
+              if: steps.audit.outputs.fixable != '0'
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  REPO: ${{ github.repository }}
+              run: |
+                  set -euo pipefail
+                  {
+                      echo "A fixed release exists for python packages the scanner image pins:"
+                      echo
+                      cat fixable.txt
+                      echo
+                      echo "Bump \`scanner/requirements.txt\` / \`scanner/requirements.lock\` (the note at the top of the lock says how, and when to re-run \`eval/\`), then pin the new image: docs/ai-scan/runbook.md, \"Scanner image\"."
+                      echo
+                      echo "_Updated by .github/workflows/scanner.yml (job \`python-advisories\`) on $(date -u +%Y-%m-%d)._"
+                  } > body.md
+                  title="Scanner: python packages with a security fix to take"
+                  gh label create scanner-python --repo "${REPO}" --color d93f0b \
+                    --description "A python package of the scanner image has a security fix" 2>/dev/null || true
+                  number=$(gh issue list --repo "${REPO}" --label scanner-python --state open --json number --jq '.[0].number // empty')
+                  if [ -n "${number}" ]; then
+                      gh issue edit "${number}" --repo "${REPO}" --title "${title}" --body-file body.md
+                  else
+                      gh issue create --repo "${REPO}" --label scanner-python --title "${title}" --body-file body.md
                   fi

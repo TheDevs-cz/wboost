@@ -194,6 +194,11 @@ tested commit of `main` is rebuilt without the layer cache, self-tested and push
 differ from the image of `main`, one issue labelled `scanner-image` is opened (or refreshed) with the tag to
 pin and the packages that moved; production changes only when the pin is bumped.
 
+The same schedule checks the pinned python packages against the public advisories (job
+`python-advisories`): **one** issue, label `scanner-python`, once a known hole has a fixed release. A hole
+without a fix stays quiet — on 2026-12-22 that was `pillow` 13.0.0 (GHSA-rr9w-vmjp-9cg9, `ImageMath`, which
+the scanner does not use).
+
 What the deployment needs (`~/www/lily.srv/apps/wboost/compose.yaml`, phase P4):
 
 | | |
