@@ -954,11 +954,33 @@ export default class extends Controller {
     }
 
     _applyUppercase(textbox) {
-        if (textbox.uppercase) {
-            textbox.text = textbox.text.toUpperCase();
+        const canvas = this.canvasEditorOutlet.canvas;
+        const upper = textbox.uppercase ? (textbox.text || '').toUpperCase() : textbox.text;
+        let rewrapped = false;
+        if (upper !== textbox.text) {
+            const height = textbox.height;
+            textbox.set('text', upper);
+            // Fabric has already split the TYPED text into lines when
+            // `text:changed` fires, and draws those cached lines: without
+            // re-wrapping, the canvas kept showing lowercase until something
+            // else (a font size change) rebuilt them. The hidden textarea is
+            // left alone on purpose: rewriting it mid-composition would
+            // break dead keys (ˇ + c), and every keystroke is uppercased
+            // again here anyway.
+            if (typeof textbox.initDimensions === 'function') textbox.initDimensions();
+            textbox.setCoords();
+            textbox.dirty = true;
+            rewrapped = textbox.height !== height;
         }
         applySampleStyles(textbox);
-        this.canvasEditorOutlet.canvas.renderAll();
+        // Capitals are wider, so the box may have gained a line AFTER the
+        // container reflow handled this keystroke; announce the final height.
+        if (rewrapped && !this._syncingText) {
+            this._syncingText = true;
+            canvas.fire('text:changed', { target: textbox });
+            this._syncingText = false;
+        }
+        canvas.renderAll();
     }
 
     _getActiveTextbox() {
