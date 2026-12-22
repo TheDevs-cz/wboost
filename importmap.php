@@ -28,7 +28,7 @@ return [
         'version' => '3.2.2',
     ],
     '@hotwired/turbo' => [
-        'version' => '8.0.5',
+        'version' => '8.0.23',
     ],
     'bootstrap' => [
         'version' => '5.3.3',
@@ -41,7 +41,7 @@ return [
         'type' => 'css',
     ],
     'fabric' => [
-        'version' => '7.3.1',
+        'version' => '7.4.0',
     ],
     'sortablejs' => [
         'version' => '1.15.7',

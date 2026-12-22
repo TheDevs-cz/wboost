@@ -83,7 +83,7 @@ final class TemplateVariantImageRenderer implements TemplateVariantImageRenderer
         private readonly TextInputObjectBinder $textInputObjectBinder,
         private readonly ImagePlacement $imagePlacement,
         private readonly UploaderHelper $uploaderHelper,
-        #[Autowire('%kernel.project_dir%/assets/fabric/fabric-7.3.1.min.js')]
+        #[Autowire('%kernel.project_dir%/assets/fabric/fabric-7.4.0.min.js')]
         private readonly string $fabricUmdBundlePath,
         #[Autowire('%kernel.project_dir%/assets/editor/fabric_break_word.js')]
         private readonly string $breakWordScriptPath,

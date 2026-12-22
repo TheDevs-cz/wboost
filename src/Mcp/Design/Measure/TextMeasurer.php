@@ -78,7 +78,7 @@ readonly final class TextMeasurer
 {
     /**
      * Fabric `Text::_fontSizeMult` — the ratio between a line's glyph box and
-     * the font size. Pinned to Fabric v7.3.1's default (the committed bundle),
+     * the font size. Pinned to Fabric v7.4.0's default (the committed bundle),
      * same constant the editor, the fill overlay and
      * `assets/editor/rich_text_blocks.js` all hard-code.
      */

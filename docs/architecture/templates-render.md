@@ -13,7 +13,7 @@ template runs the **same Fabric v7 build** the editor uses, so admin and
 export **layout** match — note they are no longer byte-identical, because
 on-screen previews use a different output format (below). Post-Stage 6 the
 Fabric UMD bundle is committed at
-`assets/fabric/fabric-7.3.1.min.js` and inlined as a `<script>` tag — the
+`assets/fabric/fabric-7.4.0.min.js` and inlined as a `<script>` tag — the
 renderer no longer fetches Fabric from jsDelivr at render time.
 
 **Embedding rule — data in the render page stays data (security, 2026-11-13)**

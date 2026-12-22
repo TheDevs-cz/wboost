@@ -218,7 +218,7 @@ final class TemplateVariantImageRendererCacheTest extends KernelTestCase
             new TextInputObjectBinder($geometry),
             new ImagePlacement(),
             $uploaderHelper,
-            $projectDir . '/assets/fabric/fabric-7.3.1.min.js',
+            $projectDir . '/assets/fabric/fabric-7.4.0.min.js',
             $projectDir . '/assets/editor/fabric_break_word.js',
             $projectDir . '/assets/editor/container_layout.js',
             $projectDir . '/assets/editor/rich_text_runs.js',

@@ -78,7 +78,7 @@ readonly final class DesignCompiler
     /**
      * Fabric document version stamped on the canvas and on every object.
      *
-     * '5.2.4' rather than the running Fabric 7.3.1 on purpose: it is what
+     * '5.2.4' rather than the running Fabric 7.4.0 on purpose: it is what
      * {@see BackgroundLayer::buildObject()} writes and what every canvas in the
      * database carries, `loadFromJSON` ignores it, and a compiler that emitted
      * a different string would make its output trivially distinguishable from

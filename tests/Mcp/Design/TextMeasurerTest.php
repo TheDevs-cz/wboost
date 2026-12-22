@@ -24,7 +24,7 @@ use WBoost\Web\Tests\DataFixtures\TestDataFixture;
  * **How the ground truth was obtained.** A rendered PNG does not tell you how
  * many lines a text wrapped to, so {@see testRecordedChromiumMeasurementsStillHold()}
  * asks Chromium directly. It builds a probe page carrying the same three things
- * the production render carries — the committed Fabric v7.3.1 UMD bundle, the
+ * the production render carries — the committed Fabric v7.4.0 UMD bundle, the
  * `fabric_break_word.js` patch and the face as a base64 `FontFace` — lays every
  * fixture string out in a real `fabric.Textbox`, and reports
  * `_textLines.length` + `calcTextHeight()` back out of the browser through the
@@ -462,7 +462,7 @@ final class TextMeasurerTest extends KernelTestCase
                 </script>
                 </body></html>
                 HTML,
-            self::readProjectFile('assets/fabric/fabric-7.3.1.min.js'),
+            self::readProjectFile('assets/fabric/fabric-7.4.0.min.js'),
             self::readProjectFile('assets/editor/fabric_break_word.js'),
             base64_encode(self::fixtureFontBytes()),
             json_encode($cases, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
