@@ -13,6 +13,7 @@ use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Cache\Adapter\TagAwareAdapter;
 use WBoost\Web\Entity\Template;
 use WBoost\Web\Entity\TemplateVariant;
+use WBoost\Web\Exceptions\ContainerOverflow;
 use WBoost\Web\Query\GetFonts;
 use WBoost\Web\Repository\TemplateVariantRepository;
 use WBoost\Web\Services\Editor\TemplateVariantImageRenderer;
@@ -75,6 +76,21 @@ final class ElementOffsetsRenderTest extends KernelTestCase
         self::assertGreaterThan(1e-4, self::mse(self::crop($moved, self::SESTAVA_BAND), self::crop($unmoved, self::SESTAVA_BAND)), 'the moved root pushes the lower root');
     }
 
+    public function testAMoveBelowTheCanvasIsNotOverflow(): void
+    {
+        $template = $this->template();
+        $renderer = $this->realRenderer();
+        $offsets = (new ResolvedInputOverrides([], []))->withOffsets([ContainerFixtures::TURNAJ_ROOT => ['x' => 0.0, 'y' => 5000.0]]);
+
+        // The strict export the API and the download button use.
+        $png = $renderer->renderToBytes($this->movable($template), $offsets, ResolvedImageOverrides::none(), strictContainerOverflow: true);
+        self::assertStringStartsWith("\x89PNG", $png);
+
+        // Control: a design DRAWN over the bottom edge still fails.
+        $this->expectException(ContainerOverflow::class);
+        $renderer->renderToBytes($this->drawnAtTheMovedPositions($template, 800.0), new ResolvedInputOverrides([], []), ResolvedImageOverrides::none(), strictContainerOverflow: true);
+    }
+
     public function testAnAllowanceAloneMovesNothing(): void
     {
         $template = $this->template();
@@ -116,9 +132,9 @@ final class ElementOffsetsRenderTest extends KernelTestCase
      * The expectation, hand-made: the headline's `left` and every deep
      * member of the root (its rows' texts) translated in the stored JSON.
      */
-    private function drawnAtTheMovedPositions(Template $template): TemplateVariant
+    private function drawnAtTheMovedPositions(Template $template, float $down = self::DOWN): TemplateVariant
     {
-        return ContainerFixtures::variant(ContainerFixtures::TURNAJ, $template, static function (array $canvas): array {
+        return ContainerFixtures::variant(ContainerFixtures::TURNAJ, $template, static function (array $canvas) use ($down): array {
             /** @var list<array{id: string, memberInputIds: list<string>, memberContainerIds?: list<string>}> $containers */
             $containers = $canvas['containers'];
             $byId = array_column($containers, null, 'id');
@@ -136,7 +152,7 @@ final class ElementOffsetsRenderTest extends KernelTestCase
                     $objects[$i]['left'] = $object['left'] + self::LEFT;
                 }
                 if (in_array($id, $rootMembers, true)) {
-                    $objects[$i]['top'] = $object['top'] + self::DOWN;
+                    $objects[$i]['top'] = $object['top'] + $down;
                 }
             }
             $canvas['objects'] = $objects;

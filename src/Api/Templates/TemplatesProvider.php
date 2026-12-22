@@ -292,7 +292,7 @@ final readonly class TemplatesProvider implements ProviderInterface
     }
 
     /**
-     * @param array<string, array{id: string, kind: string, designerName: null|string, frame: array{x: float, y: float, width: float, height: float}, allowance: array{vertical: bool, horizontal: bool, maxUp: null|float, maxDown: null|float, maxLeft: null|float, maxRight: null|float}, bounds: array{minX: float, maxX: float, minY: float, maxY: float}, members: list<string>, name: string, echo: bool, hints: array{vertical: null|string, horizontal: null|string}}> $rows
+     * @param array<string, array{id: string, kind: string, designerName: null|string, frame: array{x: float, y: float, width: float, height: float}, allowance: array{vertical: bool, horizontal: bool, maxUp: null|float, maxDown: null|float, maxLeft: null|float, maxRight: null|float, offCanvas?: false}, bounds: array{minX: float, maxX: float, minY: float, maxY: float}, members: list<string>, name: string, echo: bool, hints: array{vertical: null|string, horizontal: null|string}}> $rows
      *
      * @return list<TemplateVariantMovableElementResponse>
      */
@@ -312,6 +312,7 @@ final readonly class TemplatesProvider implements ProviderInterface
                 limits: ['up' => $allowance['maxUp'], 'down' => $allowance['maxDown'], 'left' => $allowance['maxLeft'], 'right' => $allowance['maxRight']],
                 range: $row['bounds'],
                 memberIds: $row['members'],
+                offCanvas: ($allowance['offCanvas'] ?? true) !== false,
             );
         }
 

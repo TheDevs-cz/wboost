@@ -70,7 +70,8 @@ final class ElementMoveToolFillTest extends WebTestCase
         self::assertIsArray($rows[self::ROOT]['frame']);
         self::assertIsNumeric($rows[self::ROOT]['frame']['y']);
         self::assertIsNumeric($rows[self::ROOT]['bounds']['minY']);
-        self::assertEqualsWithDelta(-$rows[self::ROOT]['frame']['y'], $rows[self::ROOT]['bounds']['minY'], 0.01, 'unlimited up = up to the artwork edge');
+        self::assertIsNumeric($rows[self::ROOT]['frame']['height']);
+        self::assertEqualsWithDelta(-$rows[self::ROOT]['frame']['y'] - $rows[self::ROOT]['frame']['height'], $rows[self::ROOT]['bounds']['minY'], 0.01, 'unlimited up = completely off the canvas');
 
         self::assertSame('text', $rows[self::HEADLINE]['kind']);
         self::assertEquals(['minX' => -50, 'maxX' => 50, 'minY' => 0, 'maxY' => 0], $rows[self::HEADLINE]['bounds']);

@@ -75,7 +75,7 @@ the design tools refuse with a message saying exactly that. Uploading pictures
 
 ## `get_context(skillVersion?)`
 
-`skillVersion`: the version your wboost skill states (`"0.23.1"`); omit it when
+`skillVersion`: the version your wboost skill states (`"0.24.0"`); omit it when
 you have no wboost skill. Changes nothing. Returns:
 
 ```jsonc
@@ -99,7 +99,7 @@ you have no wboost skill. Changes nothing. Returns:
     }]
   }],
   "skill": {                                        // the version check — see SKILL.md
-    "latestVersion": "0.23.1", "installedVersion",   // null when no skillVersion was sent
+    "latestVersion": "0.24.0", "installedVersion",   // null when no skillVersion was sent
     "status",                                       // "current" | "outdated" | "unknown"
     "message", "whatsNew",                          // null when current; tell the user once
     "updateClaudeCode", "updateClaudeAi"            // the update routes; null when current
@@ -249,7 +249,7 @@ of the canvas size a design must be authored at.
     "name",                // nullable designer name
     "frame": { "x", "y", "width", "height" },  // the DESIGNED box; add your offset yourself
     "vertical", "horizontal",                  // the axes it may move along
-    "limits": { "up", "down", "left", "right" }, // designer max in px; null = to the artwork edge
+    "limits": { "up", "down", "left", "right" }, // designer max in px; null = no limit; see offCanvas
     "range": { "minX", "maxX", "minY", "maxY" }, // what the server accepts — stay inside it
     "memberIds"            // a container's members (they move with it, never alone)
   }]

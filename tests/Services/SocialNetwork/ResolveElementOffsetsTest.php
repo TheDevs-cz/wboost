@@ -25,9 +25,9 @@ final class ResolveElementOffsetsTest extends TestCase
     {
         $canvas = self::canvas();
 
-        // title: ↕ only, maxUp 50, maxDown unlimited (stays on the artwork).
+        // title: ↕ only, maxUp 50, maxDown unlimited (completely off).
         self::assertSame(['title' => ['x' => 0.0, 'y' => -50.0]], self::lenient($canvas, ['title' => ['x' => 30, 'y' => -80]]), 'up capped at 50, ↔ not allowed');
-        self::assertSame(['title' => ['x' => 0.0, 'y' => 1100.0]], self::lenient($canvas, ['title' => ['x' => 0, 'y' => 5000]]), 'down: until the frame bottom meets the canvas bottom');
+        self::assertSame(['title' => ['x' => 0.0, 'y' => 1150.0]], self::lenient($canvas, ['title' => ['x' => 0, 'y' => 5000]]), 'down: until the frame is completely below the canvas');
         self::assertSame(['title' => ['x' => 0.0, 'y' => 12.35]], self::lenient($canvas, ['title' => ['y' => '12.345']]), 'form strings + 1/100 px rounding');
 
         // shape: ↔ only, maxLeft 10, maxRight 0 (only to the left).
@@ -35,12 +35,24 @@ final class ResolveElementOffsetsTest extends TestCase
         self::assertSame(['shape' => ['x' => -10.0, 'y' => 0.0]], self::lenient($canvas, ['shape' => ['x' => -20, 'y' => 99]]));
     }
 
-    public function testUnlimitedStaysOnTheArtworkAndAnOverhangCannotGrow(): void
+    public function testUnlimitedGoesOffTheCanvasUnlessTheDesignerKeepsItOn(): void
     {
         $canvas = self::canvas();
 
         // deco: both axes unlimited; its designed box hangs 20 px over the
-        // LEFT edge → it may not go further left, only back in.
+        // LEFT edge.
+        $element = ResolveElementOffsets::movableElements($canvas)['deco'];
+        self::assertSame(['minX' => -180.0, 'maxX' => 1100.0, 'minY' => -300.0, 'maxY' => 1250.0], $element->bounds(self::W, self::H));
+
+        // Kept on the canvas it may not go further left, only back in.
+        /** @var list<array{inputId: string, userMove?: array<string, mixed>}> $objects */
+        $objects = $canvas['objects'];
+        foreach ($objects as $i => $object) {
+            if ($object['inputId'] === 'deco') {
+                $objects[$i]['userMove'] = ['offCanvas' => false] + ($object['userMove'] ?? []);
+            }
+        }
+        $canvas['objects'] = $objects;
         $element = ResolveElementOffsets::movableElements($canvas)['deco'];
         self::assertSame(['minX' => 0.0, 'maxX' => 900.0, 'minY' => -100.0, 'maxY' => 1050.0], $element->bounds(self::W, self::H));
         self::assertSame(['deco' => ['x' => 900.0, 'y' => -100.0]], self::lenient($canvas, ['deco' => ['x' => 99999, 'y' => -99999]]));
@@ -84,7 +96,7 @@ final class ResolveElementOffsetsTest extends TestCase
         // m1 (100,400 300×50) ∪ m2 ∪ the nested child's m3 + m5 (bottom 620);
         // the design-hidden member m4 (at 1300) is not part of the frame.
         self::assertSame(['left' => 100.0, 'top' => 400.0, 'width' => 300.0, 'height' => 220.0], $root->frame);
-        self::assertSame(['minX' => 0.0, 'maxX' => 0.0, 'minY' => -400.0, 'maxY' => 730.0], $root->bounds(self::W, self::H));
+        self::assertSame(['minX' => 0.0, 'maxX' => 0.0, 'minY' => -620.0, 'maxY' => 950.0], $root->bounds(self::W, self::H));
 
         // The container keeps its offset, a member never carries its own.
         $offsets = self::lenient($canvas, ['root' => ['x' => 0, 'y' => 40], 'm1' => ['x' => 0, 'y' => 999]]);
@@ -144,7 +156,7 @@ final class ResolveElementOffsetsTest extends TestCase
         self::assertStrictError($canvas, ['m1' => ['x' => 0, 'y' => 1]], 'move_not_allowed', ['elementId' => 'm1', 'reason' => 'in_container']);
         self::assertStrictError($canvas, ['ghost' => ['x' => 0, 'y' => 1]], 'move_not_allowed', ['elementId' => 'ghost', 'reason' => 'hidden']);
         self::assertStrictError($canvas, ['title' => ['x' => 3, 'y' => 0]], 'move_not_allowed', ['elementId' => 'title', 'reason' => 'not_allowed', 'axis' => 'x']);
-        self::assertStrictError($canvas, ['title' => ['x' => 0, 'y' => -80]], 'offset_out_of_range', ['elementId' => 'title', 'axis' => 'y', 'min' => -50.0, 'max' => 1100.0, 'value' => -80.0]);
+        self::assertStrictError($canvas, ['title' => ['x' => 0, 'y' => -80]], 'offset_out_of_range', ['elementId' => 'title', 'axis' => 'y', 'min' => -50.0, 'max' => 1150.0, 'value' => -80.0]);
         self::assertStrictError($canvas, ['title' => ['x' => 0, 'y' => 'up']], 'invalid_value', ['elementId' => 'title']);
 
         // In range, the exact bound, and zero offsets on anything are fine.

@@ -3,7 +3,7 @@ import { isShapeObject } from "./canvas_shapes.js";
 import { designHeight, designWidth, trimOriginRect } from "./canvas_viewport.js";
 import {
     AXIS_OF, bandRect, displayMax, formatLimit, normalizeAllowance, normalizeUnit,
-    parseMax, withAxis, withMax,
+    parseMax, withAxis, withMax, withOffCanvas,
 } from "./canvas_user_move.js";
 
 /**
@@ -37,7 +37,7 @@ import {
  */
 export default class extends Controller {
     static outlets = ["canvas-editor"];
-    static targets = ["layer", "section", "body", "toggle", "limits", "max", "unit", "memberHint", "placeholderHint"];
+    static targets = ["layer", "section", "body", "toggle", "limits", "max", "offCanvas", "unit", "memberHint", "placeholderHint"];
 
     initialize() {
         this._band = null;
@@ -80,8 +80,15 @@ export default class extends Controller {
                 const px = parseMax(input.value, this._unit());
                 if (px !== undefined) fieldMaxima[input.dataset.dir] = px;
             });
+            const offCanvas = section.querySelector('[data-canvas-user-move-target="offCanvas"]');
+            if (offCanvas) fieldMaxima.offCanvas = offCanvas.checked;
         }
         this._commit(obj, withAxis(obj.userMove, axis, event.target.checked, fieldMaxima));
+    }
+
+    toggleOffCanvas(event) {
+        const obj = this._editable();
+        if (obj) this._commit(obj, withOffCanvas(obj.userMove, event.target.checked));
     }
 
     updateMax(event) {
@@ -186,6 +193,11 @@ export default class extends Controller {
             } else if (!sameObject) {
                 input.value = '';
             }
+        });
+        this.offCanvasTargets.forEach((input) => {
+            input.disabled = state !== 'element' || !allowance;
+            if (allowance) input.checked = allowance.offCanvas !== false;
+            else if (!sameObject) input.checked = true;
         });
         this.unitTargets.forEach((el) => { el.textContent = unit; });
 

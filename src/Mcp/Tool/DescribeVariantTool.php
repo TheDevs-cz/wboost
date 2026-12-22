@@ -263,6 +263,7 @@ readonly final class DescribeVariantTool
                 limits: ['up' => $allowance['maxUp'], 'down' => $allowance['maxDown'], 'left' => $allowance['maxLeft'], 'right' => $allowance['maxRight']],
                 range: $row['bounds'],
                 memberIds: $row['members'],
+                offCanvas: ($allowance['offCanvas'] ?? true) !== false,
             );
         }
 

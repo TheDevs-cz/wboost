@@ -218,7 +218,9 @@
                 });
                 prepared = layoutModule.prepareFabricContainers(
                     boxes.map(function (entry) { return entry.box; }),
-                    options.containers,
+                    mover && typeof mover.movedContainers === 'function'
+                        ? mover.movedContainers(options.containers, offsets)
+                        : options.containers,
                     { canvasHeight: options.canvasHeight || options.height },
                 );
             }

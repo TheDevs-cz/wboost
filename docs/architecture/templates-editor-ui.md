@@ -316,8 +316,9 @@ only: nothing on the fill page / render / API reads the allowance yet (M2–M5).
 
 - **Data**: custom prop `userMove` on the object (`CANVAS_CUSTOM_PROPERTIES`)
   or a `userMove` key on a `containers[]` definition — `{vertical, horizontal,
-  maxUp, maxDown, maxLeft, maxRight}`, canvas px, null = anywhere but the
-  element stays on the artwork, 0 = not that way. Absent = fixed. Canonical
+  maxUp, maxDown, maxLeft, maxRight, offCanvas?: false}`, canvas px, null = no
+  limit, 0 = not that way; the "Může přes okraj plátna" switch (on by default)
+  stores `offCanvas: false` when turned off. Absent = fixed. Canonical
   shape / bounds / clamp / group scaling / bake live in the classic script
   `assets/editor/element_move.js` (`window.WBoostElementMove`, loaded by
   `_editor_scripts`) with the PHP twin `Value/ElementMoveAllowance` +
@@ -343,7 +344,7 @@ only: nothing on the fill page / render / API reads the allowance yet (M2–M5).
 - **Range band** (`.umove-band`, stage DOM layer, z 897, `after:render` like the
   zones; hidden by the clean-preview eye): the designed bounding box swept by
   `WBoostElementMove.bounds` — asymmetric per direction, an unlimited direction
-  runs to the trim edge — with a solid "home" outline and caps "↑ 15 mm" /
+  runs one element size past the trim edge (to it with `offCanvas` off) — with a solid "home" outline and caps "↑ 15 mm" /
   "→ ∞". Shown for the active movable element, and for a movable top-level
   container while its ⚙ popover is open (`data-container-id` on the popover) or
   its members are label-selected. Container frame = union of its visible deep

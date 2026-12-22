@@ -146,7 +146,7 @@ final class DslParser
      *
      * @var list<string>
      */
-    public const array USER_MOVE_KEYS = ['vertical', 'horizontal', 'maxUp', 'maxDown', 'maxLeft', 'maxRight'];
+    public const array USER_MOVE_KEYS = ['vertical', 'horizontal', 'maxUp', 'maxDown', 'maxLeft', 'maxRight', 'offCanvas'];
 
     /** "Styl vrstvy" › stín / záře block on text, image and shape. */
     public const array SHADOW_KEYS = ['kind', 'color', 'opacity', 'angle', 'distance', 'size'];
@@ -729,9 +729,9 @@ final class DslParser
     }
 
     /**
-     * `userMove: {vertical, horizontal, maxUp?, maxDown?, maxLeft?, maxRight?}`
+     * `userMove: {vertical, horizontal, maxUp?, maxDown?, maxLeft?, maxRight?, offCanvas?}`
      * — absent / null = fixed in place. Maxima are px ≥ 0 (0 = not that way,
-     * null / absent = anywhere on the artwork). A maximum on an axis that is
+     * null / absent = no limit); `offCanvas: false` keeps it on the artwork. A maximum on an axis that is
      * not allowed is refused rather than silently dropped: it says the agent
      * meant something the flags do not.
      *
@@ -757,6 +757,7 @@ final class DslParser
 
         $vertical = $this->readBool($blockPath, $value, 'vertical', false);
         $horizontal = $this->readBool($blockPath, $value, 'horizontal', false);
+        $offCanvas = $this->readBool($blockPath, $value, 'offCanvas', true);
         $maxima = [];
         foreach (['maxUp' => $vertical, 'maxDown' => $vertical, 'maxLeft' => $horizontal, 'maxRight' => $horizontal] as $key => $axisAllowed) {
             $maxima[$key] = $this->readNonNegativeNumber($blockPath, $value, $key);
@@ -781,6 +782,7 @@ final class DslParser
             'vertical' => $vertical,
             'horizontal' => $horizontal,
             ...$maxima,
+            'offCanvas' => $offCanvas,
         ]);
     }
 

@@ -212,6 +212,9 @@ document pages (M4, below). Contracts:
   (container deep inputIds), `echo` (repaintable by the text echo), `hints`
   (Czech limit captions in the unit). Shipped as the stage's `data-movable`
   + `data-unit` — only when non-empty, every other design renders nothing new.
+- **Off the canvas (2026-12-22).** An element may be moved completely off;
+  `_separateIcons` then keeps the icon cluster of a MOVABLE box inside the
+  preview at the nearest edge, so it can be dragged back.
 - **Markup** (all behaviour-free, wired by delegation):
   `_fill_move_tool.html.twig` — the ✥ dot (↕ / ↔ glyph `i-move-v` / `i-move-h`
   for one axis) after the pencil in the element's box (unlocked text,

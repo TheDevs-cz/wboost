@@ -17,9 +17,12 @@ namespace WBoost\Web\Api\Templates;
  *   members). It does not include the offset: add it yourself when drawing.
  * - `vertical` / `horizontal` — the allowed axes.
  * - `limits` — the designer's per-direction maximum in canvas px
- *   (`up` / `down` / `left` / `right`): null = unlimited, but the element
- *   stays on the artwork (inside the trim for print); 0 = not that way.
+ *   (`up` / `down` / `left` / `right`): null = no limit of its own; 0 = not
+ *   that way.
  *   A disabled axis carries nulls.
+ * - `offCanvas` — may the element leave the canvas (completely, if the user
+ *   wants)? A container moved past the bottom edge is then no overflow.
+ *   false = it stays on the artwork whatever `limits` say.
  * - `range` — the EFFECTIVE offset range the server validates against
  *   (`minX`/`minY` ≤ 0 ≤ `maxX`/`maxY`, a disabled axis is 0…0): clamp to
  *   it client-side and an export never answers `offset_out_of_range`.
@@ -42,6 +45,7 @@ final readonly class TemplateVariantMovableElementResponse
         public array $limits,
         public array $range,
         public array $memberIds = [],
+        public bool $offCanvas = true,
     ) {
     }
 }

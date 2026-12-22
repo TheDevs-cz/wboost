@@ -34,6 +34,7 @@ use WBoost\Web\Value\CanvasSlice;
 use WBoost\Web\Value\PrintLayer;
 use WBoost\Web\Value\PlaceholderFrame;
 use WBoost\Web\Value\EditorTextInput;
+use WBoost\Web\Value\ElementOffsets;
 use WBoost\Web\Value\RenderImageFormat;
 use WBoost\Web\Value\ResolvedImageOverride;
 use WBoost\Web\Value\ResolvedImageOverrides;
@@ -631,6 +632,9 @@ final class TemplateVariantImageRenderer implements TemplateVariantImageRenderer
         }
 
         $containers = $this->extractContainers($variant);
+        // The user's own move past the bottom edge is not overflow (clamped
+        // like the bake in buildCanvasJson).
+        $movedDown = ElementOffsets::movedDown($containers, ResolveElementOffsets::forVariant($variant, $overrides->offsets, lenient: true));
 
         $builder = $this->gotenberg->html()
             ->content('api/template_variant_render.html.twig', [
@@ -651,7 +655,8 @@ final class TemplateVariantImageRenderer implements TemplateVariantImageRenderer
                 'hidden_overrides' => $overrides->effectiveHidden($containers)
                     + self::hiddenMemberSlots($imageOverrides, $containers),
                 'containers' => array_map(
-                    static fn (CanvasContainer $container): array => $container->toArray(),
+                    static fn (CanvasContainer $container): array => $container->toArray()
+                        + (isset($movedDown[$container->id]) ? ['movedDown' => $movedDown[$container->id]] : []),
                     $containers,
                 ),
                 'strict_container_overflow' => $strictContainerOverflow,

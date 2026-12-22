@@ -250,7 +250,7 @@ within the document. Slugs carry input identity across saves.
 | `image` border block | `color`, `width` |
 | `adjust` block | `brightness`, `contrast`, `saturation`, `hue`, `grayscale`, `blur` |
 | `shadow` block | `kind`, `color`, `opacity`, `angle`, `distance`, `size` |
-| `userMove` block | `vertical`, `horizontal`, `maxUp`, `maxDown`, `maxLeft`, `maxRight` |
+| `userMove` block | `vertical`, `horizontal`, `maxUp`, `maxDown`, `maxLeft`, `maxRight`, `offCanvas` |
 
 ### Enumerated values
 
@@ -457,8 +457,10 @@ within the document. Slugs carry input identity across saves.
   filling the template may move that element (a container: the whole block).
   `{"vertical": true, "horizontal": false, "maxUp": 120, "maxDown": 0}` — the
   two axes are toggled separately and each DIRECTION has its own optional
-  limit in canvas px: `null` / omitted = anywhere, but the element stays on
-  the artwork; `0` = not that way (the example: only upwards, at most 120 px).
+  limit in canvas px: `null` / omitted = no limit; `0` = not that way (the
+  example: only upwards, at most 120 px). The element may go over the canvas
+  edge, completely off if the user wants; `"offCanvas": false` keeps it on the
+  artwork (use it for a logo or a legal line that must stay visible).
   A limit on an axis that is not allowed is refused, and so is a block that
   allows neither axis. Refused on a fillable placeholder (its
   `input.allowMove` pans the picture inside the frame). On a container

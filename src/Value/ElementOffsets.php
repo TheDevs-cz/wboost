@@ -23,7 +23,8 @@ namespace WBoost\Web\Value;
  * written: object order, visibility and every input binding are untouched, so
  * the positional textbox ↔ input contract cannot break. Called BEFORE the
  * container layout's phase A, a moved root therefore takes part in sibling
- * collision-push and page-bottom overflow like any designed position.
+ * collision-push and page-bottom overflow like any designed position — except
+ * that its own downward move does not count as overflow ({@see self::movedDown()}).
  *
  * JS twin: `WBoostElementMove.bake` in `assets/editor/element_move.js`
  * (parity-pinned by `ElementMoveParityTest`).
@@ -67,6 +68,30 @@ final class ElementOffsets
         }
 
         return $canvas;
+    }
+
+    /**
+     * Container id → how far (px) the user pushed it DOWN, for those that may
+     * leave the canvas: the layout engine does not count that distance as
+     * page-bottom overflow (`movedDown` on the definition it gets; ≡ JS
+     * `WBoostElementMove.movedContainers`). `$offsets` already clamped.
+     *
+     * @param list<CanvasContainer> $containers
+     * @param array<string, array{x: float, y: float}> $offsets
+     *
+     * @return array<string, float>
+     */
+    public static function movedDown(array $containers, array $offsets): array
+    {
+        $result = [];
+        foreach ($containers as $container) {
+            $down = self::number($offsets[$container->id]['y'] ?? 0);
+            if ($down > 0.0 && $container->userMove?->offCanvas === true) {
+                $result[$container->id] = $down;
+            }
+        }
+
+        return $result;
     }
 
     /**

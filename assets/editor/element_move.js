@@ -13,10 +13,14 @@
  * definition, present only when at least one axis is allowed:
  *
  *   { vertical: bool, horizontal: bool,
- *     maxUp: px|null, maxDown: px|null, maxLeft: px|null, maxRight: px|null }
+ *     maxUp: px|null, maxDown: px|null, maxLeft: px|null, maxRight: px|null,
+ *     offCanvas?: false }
  *
  * Maxima are canvas px of the variant that stores them, rounded to 1/100;
- * null = unlimited but the element stays on the artwork; 0 = not that way.
+ * null = unlimited; 0 = not that way. `offCanvas: false` („Může přes okraj
+ * plátna" switched off) keeps the element on the artwork whatever the maxima
+ * say; ABSENT = it may leave the canvas completely (2026-12-22, the default
+ * for templates old and new).
  * A disabled axis always carries null maxima. Treat the object as IMMUTABLE
  * (Fabric clones share the reference): always assign a fresh one.
  */
@@ -44,14 +48,20 @@
         var vertical = raw.vertical === true;
         var horizontal = raw.horizontal === true;
         if (!vertical && !horizontal) return null;
-        return {
+        return keepOnCanvas({
             vertical: vertical,
             horizontal: horizontal,
             maxUp: vertical ? maxOrNull(raw.maxUp) : null,
             maxDown: vertical ? maxOrNull(raw.maxDown) : null,
             maxLeft: horizontal ? maxOrNull(raw.maxLeft) : null,
             maxRight: horizontal ? maxOrNull(raw.maxRight) : null,
-        };
+        }, raw.offCanvas === false);
+    }
+
+    /** `offCanvas` is stored only when it is switched OFF. */
+    function keepOnCanvas(allowance, on) {
+        if (on) allowance.offCanvas = false;
+        return allowance;
     }
 
     /** Group projection: vertical maxima × ry, horizontal × rx. */
@@ -59,14 +69,14 @@
         var allowance = normalize(raw);
         if (!allowance) return null;
         var by = function (value, ratio) { return value === null ? null : round2(value * ratio); };
-        return {
+        return keepOnCanvas({
             vertical: allowance.vertical,
             horizontal: allowance.horizontal,
             maxUp: by(allowance.maxUp, ry),
             maxDown: by(allowance.maxDown, ry),
             maxLeft: by(allowance.maxLeft, rx),
             maxRight: by(allowance.maxRight, rx),
-        };
+        }, allowance.offCanvas === false);
     }
 
     /**
@@ -76,13 +86,21 @@
     function bounds(raw, frame, canvasWidth, canvasHeight) {
         var allowance = normalize(raw);
         var minX = 0, maxX = 0, minY = 0, maxY = 0;
+        var onCanvas = Boolean(allowance && allowance.offCanvas === false);
+        // One direction: `inside` = px until the box touches that edge,
+        // `size` = px more until it is completely past it.
+        var reach = function (max, inside, size) {
+            var room = Math.max(0, onCanvas ? inside : inside + size);
+            if (max === null) return room;
+            return onCanvas ? Math.min(max, room) : max;
+        };
         if (allowance && allowance.horizontal) {
-            minX = -(allowance.maxLeft !== null ? allowance.maxLeft : Math.max(0, frame.left));
-            maxX = allowance.maxRight !== null ? allowance.maxRight : Math.max(0, canvasWidth - (frame.left + frame.width));
+            minX = -reach(allowance.maxLeft, frame.left, frame.width);
+            maxX = reach(allowance.maxRight, canvasWidth - (frame.left + frame.width), frame.width);
         }
         if (allowance && allowance.vertical) {
-            minY = -(allowance.maxUp !== null ? allowance.maxUp : Math.max(0, frame.top));
-            maxY = allowance.maxDown !== null ? allowance.maxDown : Math.max(0, canvasHeight - (frame.top + frame.height));
+            minY = -reach(allowance.maxUp, frame.top, frame.height);
+            maxY = reach(allowance.maxDown, canvasHeight - (frame.top + frame.height), frame.height);
         }
         return { minX: round2(minX), maxX: round2(maxX), minY: round2(minY), maxY: round2(maxY) };
     }
@@ -160,6 +178,22 @@
     }
 
     /**
+     * The container definitions with `movedDown` (px) on every one the user
+     * pushed DOWN and that may leave the canvas: container_layout.js does not
+     * count that distance as page-bottom overflow. ≡ PHP
+     * ElementOffsets::movedDown(). Returns new definitions where they differ.
+     */
+    function movedContainers(containers, offsets) {
+        return (Array.isArray(containers) ? containers : []).map(function (container) {
+            var allowance = container ? normalize(container.userMove) : null;
+            var offset = container && offsets ? offsets[container.id] : null;
+            var down = offset ? num(offset.y) : 0;
+            if (!allowance || allowance.offCanvas === false || !(down > 0)) return container;
+            return Object.assign({}, container, { movedDown: down });
+        });
+    }
+
+    /**
      * Translate the offset elements of a canvas document (plain JSON, not
      * Fabric objects). Returns a NEW document; the input is not mutated.
      * offsets = { <inputId | containerId>: {x, y} } — already clamped.
@@ -195,6 +229,7 @@
         bounds: bounds,
         clamp: clamp,
         deltas: deltas,
+        movedContainers: movedContainers,
         bake: bake,
     };
 })(typeof window !== 'undefined' ? window : globalThis);

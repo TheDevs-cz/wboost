@@ -9,7 +9,7 @@ namespace WBoost\Web\Value;
  * being filled: a free text (locked ones too), a free shape, a free decorative
  * image, or a TOP-LEVEL container moved as one block — with the designer's
  * {@see ElementMoveAllowance} and the DESIGNED frame the allowance's
- * "unlimited = stays on the artwork" bounds are measured from.
+ * "unlimited" / "stays on the artwork" bounds are measured from.
  *
  * Built only by {@see \WBoost\Web\Services\SocialNetwork\ResolveElementOffsets::movableElements()},
  * the single eligibility source.

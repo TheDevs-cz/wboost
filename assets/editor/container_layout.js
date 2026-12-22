@@ -528,6 +528,9 @@
                 gap: normalizeGap(def.gap),
                 spaceAfter: normalizeGap(def.spaceAfter),
                 minHeight: normalizeGap(def.minHeight),
+                // Fill time only: px the USER pushed this root down (never
+                // stored — element_move.js movedContainers / PHP twin).
+                movedDown: normalizeGap(def.movedDown) || 0,
                 // Only meaningful on a ROOT (applyFabricLayout ignores it on
                 // nested nodes — a nested container already flows).
                 follows: normalizeFollows(def.follows, def.id),
@@ -760,6 +763,8 @@
                 delta = Math.max(0, delta);
             }
             root._rootDelta = delta;
+            // A follower goes wherever its target was moved.
+            root._movedDown = target ? target._movedDown : root.movedDown;
             root._pushedBottom = root._contentBottom + delta;
             placed.push(root);
         };
@@ -776,7 +781,9 @@
             let overflowPx = Math.max(0, finalBottom - (finalTop + root.maxHeight));
             if (root.canvasHeight !== null) {
                 const clearance = root.spaceAfter !== null ? root.spaceAfter : 0;
-                overflowPx = Math.max(overflowPx, finalBottom - (root.canvasHeight - clearance));
+                // The user's own move past the bottom edge is their choice,
+                // not content that does not fit.
+                overflowPx = Math.max(overflowPx, finalBottom - root._movedDown - (root.canvasHeight - clearance));
             }
 
             const rootResult = {

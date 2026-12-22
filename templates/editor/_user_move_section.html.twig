@@ -46,6 +46,10 @@
                 </label>
             </div>
         </div>
-        <p class="ed-umove__hint">Prázdné pole = kamkoli, prvek ale zůstane na ploše. 0 = tímto směrem ne. Rozsah ukazuje čárkovaný rámeček na plátně.</p>
+        <div class="form-check form-switch mb-0" title="Vypnuto = prvek zůstane celý na plátně">
+            <input type="checkbox" role="switch" id="umove-off-canvas-{{ s }}" class="form-check-input" data-canvas-user-move-target="offCanvas" data-action="change->canvas-user-move#toggleOffCanvas" checked>
+            <label for="umove-off-canvas-{{ s }}" class="form-check-label small">Může přes okraj plátna</label>
+        </div>
+        <p class="ed-umove__hint">Prázdné pole = kamkoli, 0 = tímto směrem ne. Rozsah ukazuje čárkovaný rámeček na plátně.</p>
     </div>
 </div>

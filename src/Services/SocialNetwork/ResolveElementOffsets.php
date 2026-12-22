@@ -30,7 +30,7 @@ use WBoost\Web\Value\MovableElement;
  *   materialised slots included — is a member, so inert), moved as one
  *   block: its whole deep tree.
  *
- * **Frames.** The allowance's "unlimited = stays on the artwork" bound is
+ * **Frames.** The allowance's "unlimited" / "stays on the artwork" bound is
  * measured from the DESIGNED frame: Fabric's `getBoundingRect()` of the
  * object (stroke included, rotation-aware); for a container the union of its
  * design-visible deep members' boxes. Measured on the canvas the render uses

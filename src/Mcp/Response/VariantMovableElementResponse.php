@@ -21,7 +21,10 @@ namespace WBoost\Web\Mcp\Response;
  *   the offset.
  * - `vertical` / `horizontal` — the allowed axes.
  * - `limits` — the designer's per-direction maximum (`up` / `down` /
- *   `left` / `right`, canvas px): null = up to the artwork edge.
+ *   `left` / `right`, canvas px): null = no limit of its own.
+ * - `offCanvas` — may the element leave the canvas (completely, if the user
+ *   wants)? A container moved past the bottom edge is then no overflow.
+ *   false = it stays on the artwork whatever `limits` say.
  * - `range` — the EFFECTIVE offset range the server validates against
  *   (`minX`/`minY` ≤ 0 ≤ `maxX`/`maxY`, a disabled axis is 0…0): stay
  *   inside it and no call answers `offset_out_of_range`.
@@ -43,6 +46,7 @@ readonly final class VariantMovableElementResponse
         public array $limits,
         public array $range,
         public array $memberIds = [],
+        public bool $offCanvas = true,
     ) {
     }
 }

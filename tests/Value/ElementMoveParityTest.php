@@ -30,6 +30,9 @@ final class ElementMoveParityTest extends TestCase
             ['vertical' => true, 'horizontal' => true, 'maxUp' => null, 'maxDown' => 0, 'maxLeft' => 33.333, 'maxRight' => null],
             ['vertical' => false, 'horizontal' => true, 'maxUp' => 1, 'maxDown' => 1, 'maxLeft' => 0.005, 'maxRight' => 177.165354],
             ['vertical' => true, 'horizontal' => true],
+            ['vertical' => true, 'horizontal' => true, 'offCanvas' => false],
+            ['vertical' => true, 'horizontal' => true, 'maxUp' => 5000, 'maxDown' => 15.5, 'maxLeft' => null, 'maxRight' => 0, 'offCanvas' => false],
+            ['vertical' => true, 'horizontal' => false, 'offCanvas' => 0],
             ['vertical' => true, 'horizontal' => true, 'maxUp' => -1, 'maxDown' => '20', 'maxLeft' => true, 'maxRight' => 1e9],
         ];
         $raw = [...$allowances, null, [], ['vertical' => 'true'], ['horizontal' => 1], 'x', [1, 2]];

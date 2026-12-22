@@ -71,8 +71,15 @@ export function withAxis(current, axis, on, fieldMaxima = {}) {
         DIRECTIONS.filter((dir) => AXIS_OF[dir] === axis).forEach((dir) => {
             if (fieldMaxima[dir] !== undefined) next[dir] = fieldMaxima[dir];
         });
+        if (fieldMaxima.offCanvas === false) next.offCanvas = false;
     }
     return normalizeAllowance(next);
+}
+
+/** Next allowance after the „Může přes okraj plátna" switch. */
+export function withOffCanvas(current, on) {
+    const allowance = normalizeAllowance(current);
+    return allowance ? normalizeAllowance({ ...allowance, offCanvas: on ? undefined : false }) : null;
 }
 
 /** Next allowance after a typed maximum (px or null). */
@@ -124,6 +131,25 @@ export function buildContainerMoveSection(container, { unit, idPrefix, onChange 
     const toggles = {};
     const limitRows = {};
 
+    const offRow = document.createElement('div');
+    offRow.className = 'form-check form-switch mb-0 mt-1';
+    const offCanvas = document.createElement('input');
+    offCanvas.type = 'checkbox';
+    offCanvas.setAttribute('role', 'switch');
+    offCanvas.className = 'form-check-input';
+    offCanvas.id = `${idPrefix}-off-canvas`;
+    offCanvas.checked = true;
+    const offLabel = document.createElement('label');
+    offLabel.className = 'form-check-label small';
+    offLabel.htmlFor = offCanvas.id;
+    offLabel.textContent = 'Může přes okraj plátna';
+    offRow.append(offCanvas, offLabel);
+    offCanvas.addEventListener('change', () => {
+        container.userMove = withOffCanvas(container.userMove, offCanvas.checked) || undefined;
+        onChange(container.userMove || null);
+        sync();
+    });
+
     const sync = () => {
         const allowance = normalizeAllowance(container.userMove);
         ['vertical', 'horizontal'].forEach((axis) => {
@@ -138,6 +164,8 @@ export function buildContainerMoveSection(container, { unit, idPrefix, onChange 
             if (document.activeElement === input) return;
             if (allowance && allowance[AXIS_OF[dir]]) input.value = displayMax(allowance[dir], unit);
         });
+        offCanvas.disabled = !allowance;
+        if (allowance) offCanvas.checked = allowance.offCanvas !== false;
     };
 
     const fieldMaxima = (axis) => {
@@ -146,6 +174,7 @@ export function buildContainerMoveSection(container, { unit, idPrefix, onChange 
             const px = parseMax(fields[dir].value, unit);
             if (px !== undefined) out[dir] = px;
         });
+        out.offCanvas = offCanvas.checked;
         return out;
     };
 
@@ -224,6 +253,7 @@ export function buildContainerMoveSection(container, { unit, idPrefix, onChange 
 
     wrap.appendChild(axisRow('vertical', '↕ Svisle', [['maxUp', '↑', 'Maximální posun nahoru'], ['maxDown', '↓', 'Maximální posun dolů']]));
     wrap.appendChild(axisRow('horizontal', '↔ Vodorovně', [['maxLeft', '←', 'Maximální posun doleva'], ['maxRight', '→', 'Maximální posun doprava']]));
+    wrap.appendChild(offRow);
 
     sync();
     return wrap;

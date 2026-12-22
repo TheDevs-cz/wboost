@@ -283,7 +283,8 @@ Returns a **plain JSON array** (no pagination; null fields are kept on purpose):
             "name": "Nadpis",                            // nullable designer name
             "frame": { "x": 80, "y": 120, "width": 920, "height": 140 }, // DESIGNED bounding box, canvas px
             "vertical": false, "horizontal": true,       // allowed axes
-            "limits": { "up": null, "down": null, "left": 50, "right": 50 }, // designer's max per direction (px); null = anywhere on the artwork, 0 = not that way
+            "limits": { "up": null, "down": null, "left": 50, "right": 50 }, // designer's max per direction (px); null = no limit, 0 = not that way
+            "offCanvas": true,                                               // may leave the canvas completely; false = stays on the artwork
             "range": { "minX": -50, "maxX": 50, "minY": 0, "maxY": 0 },      // EFFECTIVE offset range — clamp to this
             "memberIds": []                              // a container's member ids (move their boxes along)
           }
@@ -997,8 +998,10 @@ the block below it down.
 - **Clamp every offset to `range`** (`minX ≤ x ≤ maxX`, `minY ≤ y ≤ maxY`,
   canvas px relative to the designed position; a disabled axis is `0…0`).
   `range` is the server's own bound — derived from `limits` and, for an
-  unlimited direction (`null`), from where the element's box would leave the
-  artwork (the trim box for print) — so a clamped value is never refused.
+  unlimited direction (`null`), from where the element is completely off the
+  canvas (with `offCanvas: false`: from where its box would leave the artwork,
+  the trim box for print) — so a clamped value is never refused. Keep the
+  handle of an element that is off the canvas reachable at the nearest edge.
   `limits` is informational ("nahoru až 15 px · dolů bez omezení").
 - `frame` is the DESIGNED box; draw the moved box at `frame.x + x`,
   `frame.y + y`. A container's members (`memberIds` — text inputs, image
@@ -1008,8 +1011,10 @@ the block below it down.
   1/100 px. Errors: `unknown_element`, `move_not_allowed`,
   `offset_out_of_range`, `invalid_value` (see the 400 table).
 - A moved top-level container takes part in the container reflow: moved down
-  it may push the containers below it, and running past the canvas bottom is
-  a `400 container_overflow` like any overflow.
+  it may push the containers below it, and content running past the canvas bottom
+  is a `400 container_overflow` — but the distance the user moved the
+  container down does not count while its `offCanvas` is true (a predictor
+  subtracts it, also for the containers attached below it via `follows`).
 - There is no client-side echo: a move needs a new `/preview` (show the
   outline at the new place meanwhile).
 - **Groups:** offsets are PER DIMENSION (`offsets: { "<variantId>": { "<id>":

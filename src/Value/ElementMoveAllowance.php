@@ -12,10 +12,14 @@ namespace WBoost\Web\Value;
  * Two independently toggled axes (↕ vertical, ↔ horizontal), each with its own
  * optional maximum PER DIRECTION (Jan's decision 2026-11-09: separate up /
  * down / left / right limits, not a symmetric ±). Maxima are canvas px of the
- * variant that stores them; `null` = unlimited, but the element stays on the
- * artwork (its bounding box may not leave the canvas — or, when the design
- * already hangs it over an edge, may not go further out than designed).
- * `0` in a direction = "not this way" (e.g. `maxDown: 0` = only upwards).
+ * variant that stores them; `null` = unlimited, `0` in a direction = "not this
+ * way" (e.g. `maxDown: 0` = only upwards).
+ *
+ * `offCanvas` ("Může přes okraj plátna", 2026-12-22): the element may be moved
+ * over the canvas edge, completely off if the user wants — the default, for
+ * templates old and new. Switched off, its bounding box stays on the artwork
+ * whatever the maxima say (or, when the design already hangs it over an edge,
+ * may not go further out than designed).
  *
  * Canvas JSON contract (custom property `userMove` on the Fabric object, or a
  * `userMove` key on a `containers[]` definition), emitted ONLY when at least
@@ -24,6 +28,7 @@ namespace WBoost\Web\Value;
  *     "userMove": {"vertical": true, "horizontal": false,
  *                  "maxUp": 120, "maxDown": null, "maxLeft": null, "maxRight": null}
  *
+ * plus `"offCanvas": false` ONLY when that is switched off (absent = allowed).
  * A disabled axis always carries null maxima. Values are rounded to 1/100 px.
  *
  * The JS twin is `assets/editor/element_move.js` (`window.WBoostElementMove`):
@@ -44,6 +49,7 @@ readonly final class ElementMoveAllowance
         public null|float $maxDown = null,
         public null|float $maxLeft = null,
         public null|float $maxRight = null,
+        public bool $offCanvas = true,
     ) {
     }
 
@@ -73,6 +79,7 @@ readonly final class ElementMoveAllowance
             $vertical ? self::maxOrNull($data['maxDown'] ?? null) : null,
             $horizontal ? self::maxOrNull($data['maxLeft'] ?? null) : null,
             $horizontal ? self::maxOrNull($data['maxRight'] ?? null) : null,
+            ($data['offCanvas'] ?? null) !== false,
         );
     }
 
@@ -85,7 +92,7 @@ readonly final class ElementMoveAllowance
     }
 
     /**
-     * @return array{vertical: bool, horizontal: bool, maxUp: null|float, maxDown: null|float, maxLeft: null|float, maxRight: null|float}
+     * @return array{vertical: bool, horizontal: bool, maxUp: null|float, maxDown: null|float, maxLeft: null|float, maxRight: null|float, offCanvas?: false}
      */
     public function toArray(): array
     {
@@ -96,7 +103,7 @@ readonly final class ElementMoveAllowance
             'maxDown' => $this->maxDown,
             'maxLeft' => $this->maxLeft,
             'maxRight' => $this->maxRight,
-        ];
+        ] + ($this->offCanvas ? [] : ['offCanvas' => false]);
     }
 
     /**
@@ -115,15 +122,17 @@ readonly final class ElementMoveAllowance
             self::scaleMax($this->maxDown, $ry),
             self::scaleMax($this->maxLeft, $rx),
             self::scaleMax($this->maxRight, $rx),
+            $this->offCanvas,
         );
     }
 
     /**
      * The offset range (canvas px, relative to the designed position) the
      * element may be moved within. `minX`/`minY` ≤ 0 ≤ `maxX`/`maxY` always:
-     * the designed position is always allowed. An unlimited direction stops
-     * where the element's bounding box would leave the artwork (0 when the
-     * design already hangs it over that edge).
+     * the designed position is always allowed. An unlimited direction ends
+     * where the element is completely off the canvas; with `offCanvas` off
+     * every direction ends where its bounding box would leave the artwork
+     * (0 when the design already hangs it over that edge).
      *
      * @param array{left: float, top: float, width: float, height: float} $frame the element's designed axis-aligned bounding box
      *
@@ -137,13 +146,13 @@ readonly final class ElementMoveAllowance
         $maxY = 0.0;
 
         if ($this->horizontal) {
-            $minX = -($this->maxLeft ?? max(0.0, $frame['left']));
-            $maxX = $this->maxRight ?? max(0.0, $canvasWidth - ($frame['left'] + $frame['width']));
+            $minX = -$this->reach($this->maxLeft, $frame['left'], $frame['width']);
+            $maxX = $this->reach($this->maxRight, $canvasWidth - ($frame['left'] + $frame['width']), $frame['width']);
         }
 
         if ($this->vertical) {
-            $minY = -($this->maxUp ?? max(0.0, $frame['top']));
-            $maxY = $this->maxDown ?? max(0.0, $canvasHeight - ($frame['top'] + $frame['height']));
+            $minY = -$this->reach($this->maxUp, $frame['top'], $frame['height']);
+            $maxY = $this->reach($this->maxDown, $canvasHeight - ($frame['top'] + $frame['height']), $frame['height']);
         }
 
         return [
@@ -194,6 +203,21 @@ readonly final class ElementMoveAllowance
         }
 
         return $value < 0 ? -$rounded : $rounded;
+    }
+
+    /**
+     * How far one direction goes: `$inside` = px until the box touches that
+     * edge, `$size` = px more until it is completely past it.
+     */
+    private function reach(null|float $max, float $inside, float $size): float
+    {
+        $room = max(0.0, $this->offCanvas ? $inside + $size : $inside);
+
+        return match (true) {
+            $max === null => $room,
+            $this->offCanvas => $max,
+            default => min($max, $room),
+        };
     }
 
     private static function maxOrNull(mixed $value): null|float

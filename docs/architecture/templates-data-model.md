@@ -53,9 +53,21 @@ Contract:
 - The two axes are toggled separately; each DIRECTION has its own optional
   limit (Jan 2026-11-09: separate up/down/left/right, not a symmetric ±), in
   canvas px of the variant that stores it, rounded to 1/100. `null` = no
-  limit, but the element's bounding box stays on the artwork (an element the
-  design already hangs over an edge may not go further out); `0` = not that
-  way. A disabled axis always carries null maxima.
+  limit; `0` = not that way. A disabled axis always carries null maxima.
+- **`offCanvas`** ("Může přes okraj plátna", 2026-12-22): the element may be
+  moved over the canvas edge, completely off if the user wants. ABSENT =
+  allowed — the default for old and new templates (Jan) — and only `false` is
+  ever stored, so existing JSON stays byte-identical. Allowed: an unlimited
+  direction ends where the box is completely outside. `false`: EVERY direction,
+  explicit maxima included, stops where the box would leave the artwork (an
+  element the design already hangs over an edge may not go further out).
+- **A user's own downward move is not overflow** (while `offCanvas` is allowed):
+  the definition handed to `container_layout.js` carries a fill-time
+  `movedDown` (px; PHP `ElementOffsets::movedDown` in the renderer ≡ JS
+  `WBoostElementMove.movedContainers` in the overlay + echo; never stored) and
+  the page-bottom check subtracts it; a "Navázat pod" follower inherits its
+  target's. Content that grew, or a container pushed off by another, still
+  overflows.
 - Single source of maths: PHP `Value/ElementMoveAllowance` (`fromArray`
   lenient normalisation, `bounds`, `clamp`, `scaled`) + `Value/ElementOffsets::bake`
   (translate `left`/`top` + an `absolutePositioned` clipPath; container keys

@@ -205,7 +205,8 @@ editor — and then "fixed" with a hand-drawn rectangle; both are now linted, an
 se nevejde"): put `userMove` on the text, shape, decorative image or
 **top-level** container — `{"vertical": true, "maxUp": 120, "maxDown": 0}` —
 axes toggled separately, one optional limit per direction in canvas px (`null`
-= anywhere on the artwork, `0` = not that way). It is the editor's "Uživatel
+= no limit, `0` = not that way); it may leave the canvas unless
+`"offCanvas": false`. It is the editor's "Uživatel
 může posunout" section, byte for byte. On a container member or a nested
 container it is inert and linted (`user_move_on_container_member`,
 `user_move_on_nested_container`); on a fillable placeholder it is refused (its

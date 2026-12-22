@@ -5,6 +5,21 @@ every deploy. When the server is newer than your skill, Claude tells you once
 per session how to update (see the README). Versions follow `x.y.z`: a new or
 changed tool or parameter is at least a minor bump.
 
+## 0.24.0 — 2026-12-22
+
+**Movable elements may leave the canvas.**
+
+Changed parameters
+- `set_design` / `preview_design` `userMove` takes `offCanvas` (default `true`):
+  the user may move the element over the canvas edge, completely off if they
+  want. `false` keeps it on the artwork.
+
+Changed behaviour
+- A `null` limit in `userMove` now reaches past the canvas edge, for existing
+  templates too. A container the user moved below the bottom edge is no
+  `container_overflow` any more.
+- `describe_variant` lists `movableElements[].offCanvas`.
+
 ## 0.23.1 — 2026-12-21
 
 **Publishing to Instagram and Facebook.**

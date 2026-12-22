@@ -82,7 +82,7 @@ final class TemplateElementOffsetsTest extends ApiTestCase
         self::assertFalse($root['horizontal']);
         self::assertEquals(['up' => null, 'down' => 300, 'left' => null, 'right' => null], $root['limits']);
         $bounds = $expected[self::ROOT]->bounds((float) $variant->dimension->width(), (float) $variant->dimension->height());
-        self::assertEqualsWithDelta($bounds['minY'], $root['range']['minY'], 1e-6, 'unlimited up = up to the artwork edge');
+        self::assertEqualsWithDelta($bounds['minY'], $root['range']['minY'], 1e-6, 'unlimited up = the server bound');
         self::assertEquals(300, $root['range']['maxY']);
         self::assertContains(self::SOUPER, $root['memberIds']);
         self::assertEqualsWithDelta($expected[self::ROOT]->frame['top'], $root['frame']['y'], 1e-6);

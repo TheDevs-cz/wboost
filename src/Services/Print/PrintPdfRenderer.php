@@ -250,8 +250,8 @@ final readonly class PrintPdfRenderer
         }
 
         // User-moved elements: the passes render the moved geometry, so the
-        // scan sees it too (same clamp — an unlimited move stays inside the
-        // TRIM box, never in the bleed / crop-mark band).
+        // scan sees it too (same clamp). A move over the edge may reach into
+        // the bleed, like any element designed there.
         if ($overrides->offsets !== []) {
             $canvas = ResolveElementOffsets::bake($canvas, (float) $variant->dimension->width(), (float) $variant->dimension->height(), $overrides->offsets);
         }

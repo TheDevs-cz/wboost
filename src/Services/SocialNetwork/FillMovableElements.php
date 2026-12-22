@@ -52,7 +52,7 @@ final readonly class FillMovableElements
      *     name: string,
      *     designerName: null|string,
      *     frame: array{x: float, y: float, width: float, height: float},
-     *     allowance: array{vertical: bool, horizontal: bool, maxUp: null|float, maxDown: null|float, maxLeft: null|float, maxRight: null|float},
+     *     allowance: array{vertical: bool, horizontal: bool, maxUp: null|float, maxDown: null|float, maxLeft: null|float, maxRight: null|float, offCanvas?: false},
      *     bounds: array{minX: float, maxX: float, minY: float, maxY: float},
      *     members: list<string>,
      *     echo: bool,
@@ -133,8 +133,8 @@ final readonly class FillMovableElements
     }
 
     /**
-     * "nahoru až 15 mm · dolů bez omezení" — null = no limit (the element
-     * still stays on the artwork), 0 = not that way.
+     * "nahoru až 15 mm · dolů bez omezení" — null = no limit,
+     * 0 = not that way.
      */
     private static function hint(string $lessLabel, null|float $less, string $moreLabel, null|float $more, DimensionUnit $unit): string
     {

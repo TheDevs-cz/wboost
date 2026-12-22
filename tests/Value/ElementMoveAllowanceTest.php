@@ -6,6 +6,7 @@ namespace WBoost\Web\Tests\Value;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use WBoost\Web\Value\CanvasContainer;
 use WBoost\Web\Value\ElementMoveAllowance;
 use WBoost\Web\Value\ElementOffsets;
 
@@ -64,9 +65,28 @@ final class ElementMoveAllowanceTest extends TestCase
         self::assertSame(['x' => 0.0, 'y' => -40.0], $onlyUp->clamp(-500, -500, self::FRAME, 1080, 1350));
     }
 
-    public function testUnlimitedDirectionsStopAtTheArtworkEdges(): void
+    public function testUnlimitedDirectionsGoCompletelyOffTheCanvas(): void
     {
-        $free = new ElementMoveAllowance(true, true);
+        // The default, also for allowances stored before the switch existed.
+        $free = ElementMoveAllowance::fromArray(['vertical' => true, 'horizontal' => true]);
+        self::assertNotNull($free);
+        self::assertTrue($free->offCanvas);
+        self::assertArrayNotHasKey('offCanvas', $free->toArray());
+
+        self::assertSame(
+            ['minX' => -400.0, 'maxX' => 980.0, 'minY' => -250.0, 'maxY' => 1150.0],
+            $free->bounds(self::FRAME, 1080, 1350),
+        );
+        // Designed completely outside: it may come in, not go further out.
+        self::assertSame(
+            ['minX' => 0.0, 'maxX' => 1600.0, 'minY' => -110.0, 'maxY' => 1350.0],
+            $free->bounds(['left' => -520.0, 'top' => 0.0, 'width' => 500.0, 'height' => 110.0], 1080, 1350),
+        );
+    }
+
+    public function testKeptOnTheCanvasUnlimitedDirectionsStopAtTheEdges(): void
+    {
+        $free = new ElementMoveAllowance(true, true, offCanvas: false);
 
         self::assertSame(
             ['minX' => -100.0, 'maxX' => 680.0, 'minY' => -200.0, 'maxY' => 1100.0],
@@ -76,7 +96,7 @@ final class ElementMoveAllowanceTest extends TestCase
 
     public function testADesignedOverhangIsNeverPushedFurtherOut(): void
     {
-        $free = new ElementMoveAllowance(true, true);
+        $free = new ElementMoveAllowance(true, true, offCanvas: false);
         $overhanging = ['left' => -20.0, 'top' => 1300.0, 'width' => 200.0, 'height' => 100.0];
 
         self::assertSame(
@@ -90,6 +110,33 @@ final class ElementMoveAllowanceTest extends TestCase
         $limited = new ElementMoveAllowance(true, false, maxUp: 500.0, maxDown: 15.5);
 
         self::assertSame(['minX' => 0.0, 'maxX' => 0.0, 'minY' => -500.0, 'maxY' => 15.5], $limited->bounds(self::FRAME, 1080, 1350));
+
+        // Unless the designer keeps the element on the canvas.
+        $kept = new ElementMoveAllowance(true, false, maxUp: 500.0, maxDown: 15.5, offCanvas: false);
+        self::assertSame(['minX' => 0.0, 'maxX' => 0.0, 'minY' => -200.0, 'maxY' => 15.5], $kept->bounds(self::FRAME, 1080, 1350));
+        self::assertFalse($kept->scaled(2.0, 2.0)->offCanvas);
+        self::assertSame(['offCanvas' => false], array_slice($kept->toArray(), -1));
+    }
+
+    public function testOnlyAMoveThatMayLeaveTheCanvasIsNotOverflow(): void
+    {
+        $container = static fn (string $id, null|array $userMove): array => ['id' => $id, 'maxHeight' => 100, 'memberInputIds' => [$id . '1', $id . '2']] + ($userMove === null ? [] : ['userMove' => $userMove]);
+        $containers = CanvasContainer::collectionFromCanvas([
+            'objects' => array_map(static fn (string $id): array => ['type' => 'textbox', 'inputId' => $id], ['a1', 'a2', 'b1', 'b2', 'c1', 'c2', 'd1', 'd2']),
+            'containers' => [
+                $container('a', ['vertical' => true]),
+                $container('b', ['vertical' => true, 'offCanvas' => false]),
+                $container('c', ['vertical' => true]),
+                $container('d', null),
+            ],
+        ]);
+
+        self::assertSame(['a' => 40.0], ElementOffsets::movedDown($containers, [
+            'a' => ['x' => 0.0, 'y' => 40.0],
+            'b' => ['x' => 0.0, 'y' => 40.0],
+            'c' => ['x' => 0.0, 'y' => -40.0],
+            'd' => ['x' => 0.0, 'y' => 40.0],
+        ]));
     }
 
     /**

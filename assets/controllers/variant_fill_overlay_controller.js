@@ -2139,6 +2139,15 @@ export default class extends Controller {
                 rect.x -= shift.dx * z;
                 rect.y -= shift.dy * z;
                 const frame = local(box.getBoundingClientRect());
+                // A movable element may be off the canvas: its icons wait at
+                // the nearest edge, or it could never be dragged back.
+                const home = { dx: 0, dy: 0 };
+                if (box.querySelector("[data-move-tool]")) {
+                    home.dx = Math.min(Math.max(rect.x, 0), Math.max(0, origin.width - rect.width)) - rect.x;
+                    home.dy = Math.min(Math.max(rect.y, 0), Math.max(0, origin.height - rect.height)) - rect.y;
+                    rect.x += home.dx;
+                    rect.y += home.dy;
+                }
                 const left = Math.max(frame.x, 0);
                 const top = Math.max(frame.y, 0);
                 // The DESIGNED size, so typing never swaps two icons' places.
@@ -2147,6 +2156,7 @@ export default class extends Controller {
                 entries.push({
                     box,
                     rect,
+                    home,
                     frame: {
                         x: left,
                         y: top,
@@ -2164,8 +2174,10 @@ export default class extends Controller {
                 entries.map(({ rect, frame, area }) => ({ rect, box: frame, area })),
                 { width: origin.width, height: origin.height },
                 chips,
-            ).forEach(({ dx, dy }, index) => {
-                const { box } = entries[index];
+            ).forEach((shift, index) => {
+                const { box, home } = entries[index];
+                const dx = shift.dx + home.dx;
+                const dy = shift.dy + home.dy;
                 box._iconShift = { dx: dx / z, dy: dy / z };
                 box.style.setProperty("--fill-shift-x", `${dx / z}px`);
                 box.style.setProperty("--fill-shift-y", `${dy / z}px`);
@@ -2411,7 +2423,10 @@ export default class extends Controller {
             if (isSlot) slotPojos[inputId] = { pojo, frame: decoration.frame };
         });
 
-        const prepared = layoutModule.prepareFabricContainers(pojos, data.containers || [], {
+        const containers = this._mover && moveModule && typeof moveModule.movedContainers === "function"
+            ? moveModule.movedContainers(data.containers || [], this._offsets(surface))
+            : data.containers || [];
+        const prepared = layoutModule.prepareFabricContainers(pojos, containers, {
             canvasHeight: typeof data.canvasHeight === 'number' ? data.canvasHeight : null,
         });
 
