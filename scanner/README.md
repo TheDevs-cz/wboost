@@ -175,7 +175,7 @@ docker build --platform linux/amd64 --build-arg SCANNER_BUILD=$(git rev-parse HE
 docker run --rm --network none --read-only --tmpfs /tmp:rw,exec,size=256m wboost-scanner node bin/scanner.mjs selftest
 ```
 
-`node:24.22.3-bookworm-slim` pinned by digest · production `node_modules` with the one engine binary
+`node:24.24.0-bookworm-slim` pinned by digest · production `node_modules` with the one engine binary
 (linux-x64, glibc) · a virtualenv with the OCR stack pinned to the package (`requirements.lock`), the
 OCR models fetched at build time · `libheif-examples` for HEIC · `poppler-utils` for page 1 of a PDF (both run under util-linux's `prlimit`, part of the base image — the build and the self-test check it) · `tini` · user `node` (uid 1000) ·
 no `npm`, no tests, no evaluation, no prompt, no credential. It writes under `/tmp` only (scratch,

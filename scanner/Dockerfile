@@ -8,8 +8,8 @@
 # HEIC uploads, poppler's pdftoppm / pdfinfo for page 1 of a PDF upload, tini. What is NOT: a prompt or a schema (the app sends the definition with every claim),
 # a credential (ANTHROPIC_API_KEY and SCANNER_TOKEN come from the environment), tests, the evaluation.
 #
-# The base is pinned by digest (node 24.22.3, Debian bookworm); bump tag and digest together.
-ARG BASE=node:24.22.3-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54
+# The base is pinned by digest (node 24.24.0, Debian bookworm); bump tag and digest together.
+ARG BASE=node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 
 # ---- node dependencies: production only, one engine binary -------------------------------------------
 FROM ${BASE} AS node-deps
