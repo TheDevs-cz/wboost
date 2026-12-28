@@ -4,7 +4,10 @@ ENV APP_ENV="prod" \
     APP_DEBUG=0 \
     PHP_OPCACHE_VALIDATE_TIMESTAMPS=0
 
-RUN rm $PHP_INI_DIR/conf.d/docker-php-ext-xdebug.ini
+# No xdebug in production. The base image has renamed this ini before, so match any
+# prefix and fail the build if the extension is still loaded.
+RUN rm $PHP_INI_DIR/conf.d/*php-ext-xdebug.ini \
+    && ! php -m | grep -qi xdebug
 
 COPY --link --chmod=755 .docker/on-startup.sh /docker-entrypoint.d/
 COPY --link .docker/php/wboost.ini $PHP_INI_DIR/conf.d/zz-wboost.ini
