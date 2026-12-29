@@ -440,7 +440,7 @@ anonymous figure is the sign of a leak, and the remedy is a restart of Gotenberg
 
 ## Gotenberg's restriction (renderer isolation)
 
-Since 2026-11-14 the stack's Gotenberg is pinned by digest (9.10.1 since 2026-11-25; 8.34.0, then 8.40.0 before) and started with a deny list and
+Since 2026-11-14 the stack's Gotenberg is pinned by digest (9.18.0 since 2026-12-29; 8.34.0, 8.40.0, then 9.10.1 before) and started with a deny list and
 `--chromium-deny-private-ips` (infra `apps/wboost/compose.yaml`, D90; the rule and the flags:
 `docs/architecture/templates-render.md`, "Renderer isolation"). A render page gets its own file and
 `data:` URLs, plus `https://img.wboost.cz/` for a picture storage could not hand over — nothing else.

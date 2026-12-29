@@ -76,7 +76,7 @@ coerce it to its type first, or use `textContent`.
 
 The second layer under the embedding rule: a script that did get into a render
 page finds nothing to talk to. Gotenberg runs **pinned by digest**
-(`gotenberg/gotenberg:9.10.1@sha256:7d04e465…` since 2026-11-25; 8.34.0 before) with three flags — the same in
+(`gotenberg/gotenberg:9.18.0@sha256:6073304b…` since 2026-12-29; 9.10.1 and 8.34.0 before) with three flags — the same in
 production (`lily.srv/apps/wboost/compose.yaml`, decision D90), in the dev
 `compose.yaml` and in CI's `calendar-render` service (there as environment
 variables: a service container takes no command):
